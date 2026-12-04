@@ -51,6 +51,54 @@ document.querySelectorAll('.card .fold').forEach(b => b.addEventListener('click'
 }));
 function openCard(id) { const c = $(id); if (c.classList.contains('closed')) c.querySelector('.fold').click(); }
 
+/* ---------- 라이브러리 불러오기 (내장 → CDN 순) ---------- */
+function loadScript(src) {
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error(src)); document.head.appendChild(sc); });
+}
+const CDN_PDF = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfP = null;
+function getPdfjs() {
+  if (pdfP) return pdfP;
+  pdfP = (async () => {
+    const pick = () => window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+    let lib = pick(), fromCdn = false;
+    for (const src of ['lib/pdf.min.js', CDN_PDF + 'pdf.min.js']) {
+      if (lib) break;
+      // 다른 스크립트가 만든 AMD/CommonJS 전역이 있으면 pdf.js가 window에 붙지 않으므로 잠시 숨김
+      const saved = {}; for (const k of ['define', 'module', 'exports']) { saved[k] = window[k]; try { window[k] = undefined; } catch (e) {} }
+      try { await loadScript(src); } catch (e) {}
+      for (const k in saved) if (saved[k] !== undefined) try { window[k] = saved[k]; } catch (e) {}
+      lib = pick(); if (lib && src.startsWith('http')) fromCdn = true;
+    }
+    if (!lib) throw new Error('PDF 엔진(pdf.js)을 불러오지 못했습니다. 앱 폴더의 lib 파일이 빠졌거나 막혀 있습니다.');
+    // 워커: 내장 파일을 blob으로 → 실패하면 CDN
+    let ws = null;
+    if (!fromCdn) try { const r = await fetch('lib/pdf.worker.min.js'); if (r.ok) ws = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); } catch (e) {}
+    lib.GlobalWorkerOptions.workerSrc = ws || CDN_PDF + 'pdf.worker.min.js';
+    return lib;
+  })();
+  pdfP.catch(() => { pdfP = null; });
+  return pdfP;
+}
+getPdfjs().catch(() => {});
+let leafP = null;
+function getLeaflet() {
+  if (window.L && L.map) return Promise.resolve(L);
+  if (!leafP) leafP = loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js').then(() => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(l); return window.L;
+  }).catch(() => { leafP = null; return null; });
+  return leafP;
+}
+
+/* ---------- 주간/야간 ---------- */
+function applyTheme(t) {
+  document.documentElement.dataset.fb = t;
+  $('#thmT').textContent = t === 'day' ? '주간' : '야간';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'day' ? '#eef2f7' : '#0b1220';
+  if (map && S) { styleWorld(); renderMap(); }
+}
+$('#thm').onclick = () => { const t = document.documentElement.dataset.fb === 'day' ? 'night' : 'day'; LS.set('fb_theme', t); applyTheme(t); };
+
 /* ---------- 파일 ---------- */
 const drop = $('#drop'), fileIn = $('#file');
 fileIn.addEventListener('change', () => { if (fileIn.files[0]) readFile(fileIn.files[0]); fileIn.value = ''; });
@@ -66,8 +114,8 @@ async function readFile(f) {
   bar.style.display = 'block'; bi.style.width = '2%'; msg('PDF 여는 중…');
   try {
     const buf = new Uint8Array(await f.arrayBuffer());
-    if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-    const pages = await PdfText.extractPdf(pdfjsLib, buf, (p, n) => { bi.style.width = Math.round(p / n * 100) + '%'; msg('PDF 읽는 중 ' + p + ' / ' + n + '쪽'); });
+    const pdfjs = await getPdfjs();
+    const pages = await PdfText.extractPdf(pdfjs, buf, (p, n) => { bi.style.width = Math.round(p / n * 100) + '%'; msg('PDF 읽는 중 ' + p + ' / ' + n + '쪽'); });
     await processPages(pages, f.name, false);
   } catch (e) { console.error(e); msg('PDF를 읽지 못했습니다: ' + e.message, true); }
   bar.style.display = 'none';
@@ -96,7 +144,8 @@ async function processPages(pages, name, fromCache) {
     .map(([k, v]) => '<div><b>' + v + '</b>' + k + '</div>').join('');
   $('#topChip').innerHTML = '<b>' + esc(fl) + '</b><span>' + dmy(ofp.etd.getTime()) + String(ofp.etd.getUTCFullYear()).slice(2) + '</span><span><b>' + esc(ofp.dep) + '→' + esc(ofp.dest) + '</b></span><span>' + esc(ofp.acType || ofp.type) + ' ' + esc(ofp.reg) + '</span><span>ETD ' + esc(ofp.etdZ) + 'Z</span>';
   crewFromOfp();
-  renderInfo(); renderNotam(); renderMap(); renderCrew();
+  renderInfo(); renderNotam(); renderCrew();
+  if (await getLeaflet()) renderMap(); else $('#map').innerHTML = '<div style="padding:20px" class="muted">지도 엔진을 불러오지 못했습니다. 인터넷 연결 후 다시 열어 주세요.</div>';
 }
 
 /* ---------- 02 운항 정보 ---------- */
@@ -227,7 +276,15 @@ function renderNList() {
 }
 
 /* ---------- 04 ROUTE MAP ---------- */
-let map = null, worldP = null, LY = {}, refLon = 0;
+let map = null, worldP = null, LY = {}, refLon = 0, WL = [];
+const day = () => document.documentElement.dataset.fb === 'day';
+const MP = () => day()
+  ? { land: '#f4f1e8', landLn: '#9fb3c8', bord: '#b3c2d3', grat: '#bfd2e4', case: '#ffffff', route: '#0b8aa0', wFill: '#ffffff', wLn: '#0b6070', ap: '#ffffff' }
+  : { land: '#1c3050', landLn: '#3a5a84', bord: '#4a6a96', grat: '#1a2c45', case: '#0b1220', route: '#2fd0e6', wFill: '#0b1220', wLn: '#bfefff', ap: '#0b1220' };
+function styleWorld() {
+  const c = MP();
+  for (const [kind, l] of WL) l.setStyle(kind === 'land' ? { color: c.landLn, fillColor: c.land } : kind === 'bord' ? { color: c.bord } : { color: c.grat });
+}
 const MF = { lbl: LS.get('fb_mf_lbl', true), near: LS.get('fb_mf_near', true), out: LS.get('fb_mf_out', false), pts: false, turb: true, fir: true };
 const U = lon => { while (lon - refLon > 180) lon -= 360; while (lon - refLon < -180) lon += 360; return lon; };
 function ensureMap() {
@@ -240,11 +297,11 @@ function ensureMap() {
     if (S && S.A.route.pts.some(p => p.lonU > 180)) shifts.push(360);
     if (S && S.A.route.pts.some(p => p.lonU < -180)) shifts.push(-360);
     for (const sh of shifts) {
-      L.geoJSON({ type: 'MultiPolygon', coordinates: w.land }, { coordsToLatLng: c => L.latLng(c[1], c[0] + sh), style: { color: '#3a5a84', weight: 0.7, fillColor: '#1c3050', fillOpacity: 1 }, interactive: false }).addTo(map).bringToBack();
-      L.geoJSON({ type: 'MultiLineString', coordinates: w.borders }, { coordsToLatLng: c => L.latLng(c[1], c[0] + sh), style: { color: '#4a6a96', weight: 0.6, dashArray: '3 3' }, interactive: false }).addTo(map);
+      WL.push(['land', L.geoJSON({ type: 'MultiPolygon', coordinates: w.land }, { coordsToLatLng: c => L.latLng(c[1], c[0] + sh), style: { color: MP().landLn, weight: 0.7, fillColor: MP().land, fillOpacity: 1 }, interactive: false }).addTo(map).bringToBack()]);
+      WL.push(['bord', L.geoJSON({ type: 'MultiLineString', coordinates: w.borders }, { coordsToLatLng: c => L.latLng(c[1], c[0] + sh), style: { color: MP().bord, weight: 0.6, dashArray: '3 3' }, interactive: false }).addTo(map)]);
     }
     const g = []; for (let la = -80; la <= 80; la += 10) g.push([[la, -540], [la, 540]]); for (let lo = -540; lo <= 540; lo += 10) g.push([[-85, lo], [85, lo]]);
-    L.polyline(g, { color: '#1a2c45', weight: 0.5, interactive: false }).addTo(map).bringToBack();
+    WL.push(['grat', L.polyline(g, { color: MP().grat, weight: 0.5, interactive: false }).addTo(map).bringToBack()]);
   }).catch(() => {});
 }
 function renderMap() {
@@ -255,12 +312,13 @@ function renderMap() {
   refLon = R.pts.reduce((s, p) => s + p.lonU, 0) / R.pts.length;
   const ll = R.pts.map(p => [p.lat, p.lonU]);
   const dest = AP[o.dest]; if (dest && ll.length && R.pts[R.pts.length - 1].id !== o.dest) ll.push([dest[0], U(dest[1])]);
-  L.polyline(ll, { color: '#0b1220', weight: 6, opacity: .7 }).addTo(LY.route);
-  L.polyline(ll, { color: '#2fd0e6', weight: 2.5 }).addTo(LY.route);
+  const mp = MP();
+  L.polyline(ll, { color: mp.case, weight: 6, opacity: .7 }).addTo(LY.route);
+  L.polyline(ll, { color: mp.route, weight: 2.5 }).addTo(LY.route);
   R.pts.forEach((p, i) => {
     if (i === 0 && p.id === o.dep) return;
     const sp = p.id === 'TOC' || p.id === 'TOD';
-    const m = L.circleMarker([p.lat, p.lonU], { radius: sp ? 5 : 3, color: sp ? '#ffb547' : '#bfefff', weight: 1, fillColor: sp ? '#ffb547' : '#0b1220', fillOpacity: 1 }).addTo(LY.route);
+    const m = L.circleMarker([p.lat, p.lonU], { radius: sp ? 5 : 3, color: sp ? '#ffb547' : mp.wLn, weight: 1, fillColor: sp ? '#ffb547' : mp.wFill, fillOpacity: 1 }).addTo(LY.route);
     m.bindPopup(`<b class="mono">${esc(p.id)}</b> ${p.name && p.name !== p.id ? esc(p.name) : ''}<br><span class="mono">${p.lat.toFixed(3)}, ${p.lon.toFixed(3)}</span><br>FL ${esc(p.fl)} · ETO ${p.el != null ? hhmm(t0 + p.el * 6e4) + 'Z (+' + hmStr(p.el) + ')' : '–'}${p.rf ? '<br>잔여연료 ' + fmtN(p.rf * (o.unitMul || 1)) + ' ' + esc(o.unit || '') : ''}${p.wind ? ' · 바람 ' + esc(p.wind) : ''}`);
     if (sp || p.id === 'FIR' || /^\d/.test(p.id)) return;
     L.marker([p.lat, p.lonU], { pane: 'labels', interactive: false, icon: L.divIcon({ className: 'wlbl', html: esc(p.id), iconSize: null, iconAnchor: [-5, 6] }) }).addTo(LY.wl);
@@ -274,7 +332,7 @@ function renderMap() {
   const aps = [[o.dep, '#4fd1a1'], [o.dest, '#4fd1a1'], ...o.alts.map(a => [a.icao, '#ffb547']), ...((o.rif || '').match(/\b[A-Z]{4}$/) ? [[(o.rif.match(/\b([A-Z]{4})$/) || [])[1], '#b07cff']] : [])];
   for (const [ic, c] of aps) {
     const a = AP[ic]; if (!a) continue;
-    L.circleMarker([a[0], U(a[1])], { radius: 6, color: c, weight: 2, fillColor: '#0b1220', fillOpacity: 1 }).bindPopup('<b>' + esc(ic) + '</b> ' + esc(a[4])).addTo(LY.ap);
+    L.circleMarker([a[0], U(a[1])], { radius: 6, color: c, weight: 2, fillColor: mp.ap, fillOpacity: 1 }).bindPopup('<b>' + esc(ic) + '</b> ' + esc(a[4])).addTo(LY.ap);
     L.marker([a[0], U(a[1])], { pane: 'labels', interactive: false, icon: L.divIcon({ className: 'aplbl', html: esc(ic), iconSize: null, iconAnchor: [-8, 18] }) }).addTo(LY.ap);
   }
   // 난기류 구간
@@ -317,7 +375,7 @@ function renderMap() {
   $('#mapbar').innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? ' on' : ''}" data-mf="${k}">${t}</button>`).join('') + '<button class="btn copy" id="fitR">경로 전체 보기</button>';
   $('#mapbar').querySelectorAll('[data-mf]').forEach(b => b.onclick = () => { const k = b.dataset.mf; MF[k] = !MF[k]; LS.set('fb_mf_' + k, MF[k]); renderMap(); });
   $('#fitR').onclick = () => map.fitBounds(L.latLngBounds(ll), { padding: [20, 20] });
-  $('#legend').innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '<span><i style="background:#2fd0e6"></i>계획 경로</span><span><i style="background:#ffb547;opacity:.6"></i>난기류 예보</span><span><i style="background:#ff4d5e"></i>폐쇄·제한 항로 구간</span><span class="muted">점선 = 비행 시간 외</span>';
+  $('#legend').innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '<span><i style="background:' + MP().route + '"></i>계획 경로</span><span><i style="background:#ffb547;opacity:.6"></i>난기류 예보</span><span><i style="background:#ff4d5e"></i>폐쇄·제한 항로 구간</span><span class="muted">점선 = 비행 시간 외</span>';
   const ar = list.filter(n => S.layers[n.key] && (n.dist != null || n.segs.length)).sort((a, b) => (a.dist ?? 0) - (b.dist ?? 0));
   $('#arealist').innerHTML = `<details open><summary>지도에 표시되는 NOTAM ${ar.length}건 (경로에서 가까운 순)</summary><div class="scroll"><table class="alist"><tr><th>NOTAM</th><th>종류</th><th class="n">거리</th><th class="n">최근접</th><th>고도</th><th>상태</th></tr>
     ${ar.map(n => `<tr data-k="${esc(n.key)}"><td class="mono"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span> ${esc(n.loc)} ${esc(n.id)}</td><td style="color:${KIND[n.akind || 'O'][1]}">${n.segs.length && !n.shapes.length ? '항로 구간' : KIND[n.akind || 'O'][0]}</td><td class="n">${n.dist != null ? Math.round(n.dist) + 'NM' : '경로상'}</td><td class="n">${n.etoMin != null ? hhmm(t0 + n.etoMin * 6e4) + 'Z' : '–'}</td><td class="mono" style="font-size:12px">${n.F ? esc(n.F + '~' + n.G) : '–'}${n.levelHit === false ? ' <span class="muted">(범위 밖)</span>' : ''}</td><td><span class="tag ${ST[n.status][1]}">${ST[n.status][0]}</span></td></tr>`).join('')}</table></div></details>
@@ -450,6 +508,7 @@ function crewText() {
   return head + '\n' + P.segs.map((s, i) => (i + 1) + '. ' + hhmm(P.t0 + s.s * 6e4, off) + '-' + hhmm(P.t0 + s.e * 6e4, off) + ' (' + hmStr(s.e - s.s) + ') L ' + who(s.L) + ' / R ' + who(s.R) + ' / 휴식 ' + s.rest.map(who).join(', ')).join('\n');
 }
 renderCrew();
+applyTheme(LS.get('fb_theme', 'night'));
 
 /* ---------- 오프라인 앱 ---------- */
 try { if ('serviceWorker' in navigator && window.top === window && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
