@@ -122,7 +122,7 @@
     const tz = tzOf2(ic), off = offOf2(tz, ms), a = AP[ic];
     const gate = opt.gate ? `<label class="gate" title="\uAC8C\uC774\uD2B8 \uBC88\uD638 \uC785\uB825"><span>GATE</span><input type="text" data-gate="${esc(ic)}" maxlength="5" value="${esc(LS.get(gateKey2(ic), ""))}" placeholder="\u2014" autocomplete="off" inputmode="text"></label>` : "";
     return `<div class="aprow${opt.alt ? " alt" : ""}"><div class="role">${role}</div>
-    <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>
+    <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>${enName(ic) ? '<div class="en">' + esc(enName(ic)) + "</div>" : ""}
       <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.note || ""}</div>${gate}</div>`;
   }, tafDate2 = function(dd, hh, mm, ref) {
     const r = new Date(ref);
@@ -155,10 +155,12 @@
       const nx = info.slice(i + 1).find((x) => x.kind === "FM");
       info[i].en = nx ? nx.st : info[0].en;
     }
-    return info.map((x) => {
-      let c = "";
-      if (x.st != null && x.en != null && t >= x.st && t <= x.en) c = x.kind === "BASE" ? "base" : "now";
-      else if (x.kind === "BECMG" && x.en != null && t > x.en) c = "done";
+    let pick = -1;
+    info.forEach((x, i) => {
+      if ((x.kind === "BECMG" || x.kind === "FM") && x.st != null && x.st <= t && (pick < 0 || x.st >= info[pick].st)) pick = i;
+    });
+    return info.map((x, i) => {
+      const c = i === pick ? "now" : "";
       return '<div class="tl ' + c + '">' + x.g.map(wxHi2).join("\n") + "</div>";
     }).join("");
   }, wxHi2 = function(t) {
@@ -191,8 +193,8 @@
     const alts = o.alts.length ? o.alts : (o.fplAlts || []).map((i) => ({ icao: i }));
     const altRows = alts.map((a) => {
       const m = a.time ? hm(a.time) : null, ta = t1 + (m || 0) * 6e4;
-      const note = '<div class="altnote">\uB3C4\uCC29 \u2192 \uAD50\uCCB4 <b class="mono">' + (m != null ? hmStr(m) : "\u2013") + "</b>" + (a.dist ? " \xB7 " + a.dist + " NM" : "") + (a.fl ? " \xB7 FL" + p2(a.fl).padStart(3, "0") : "") + (a.fuel ? " \xB7 \uC5F0\uB8CC " + fmtN(a.fuel) : "") + "</div>";
-      return apRow2("\uAD50\uCCB4", a.icao, ta, { alt: true, note });
+      const note = '<div class="altnote">\uB3C4\uCC29 \u2192 \uAD50\uCCB4' + (a.dist ? " \xB7 " + a.dist + " NM" : "") + (a.fl ? " \xB7 FL" + p2(a.fl).padStart(3, "0") : "") + (a.fuel ? " \xB7 \uC5F0\uB8CC " + fmtN(a.fuel) : "") + "</div>";
+      return `<div class="trip alt"><span class="mono">ALTN</span><i></i><b class="mono">${m != null ? hmStr(m) : "\u2013"}</b><span class="muted">\u2192 ${esc(a.icao)}</span><i></i></div>` + apRow2("\uAD50\uCCB4", a.icao, ta, { alt: true, note });
     }).join("");
     const turb = (o.turb || []).map((t) => "<span>" + esc(t[0]) + " \u2192 " + esc(t[1]) + ' <b class="mono">' + el(t[0]) + " ~ " + el(t[1]) + "</b></span>").join("");
     const sr = (o.srSegs || []).map((t) => "<span>" + esc(t.a) + (t.b !== t.a ? " \u2192 " + esc(t.b) : "") + ' <b class="mono">' + (t.ea != null ? hmStr(t.ea) : "?") + (t.eb !== t.ea ? " ~ " + hmStr(t.eb) : "") + '</b> <small class="muted">SR' + t.max + "</small></span>").join("");
@@ -206,7 +208,7 @@
       ${apRow2("\uB3C4\uCC29", o.dest, t1, { gate: true })}
       ${altRows}
     </div>
-    <div class="kv">${kv.map(([k, v]) => "<div><span>" + k + "</span><b>" + esc(v) + "</b></div>").join("")}</div>
+    <div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : "") + "><span>" + k + "</span><b>" + esc(v) + "</b></div>").join("")}</div>
   </div>
   <div class="grid2">
     <div class="sub"><h3>\uC5F0\uB8CC (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uC5F0\uB8CC</th><th class="n">\uC2DC\uAC04</th></tr>${fuel}</table></div>
@@ -221,7 +223,7 @@
   <div class="grid2">
     <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
     <div class="sub">${wxBlk("\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1", ["ALTERNATE"], altT, "\uAD50\uCCB4 \uB3C4\uCC29")}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${o.wx.filter((w) => w.grp === "ENROUTE").map((w) => '<div class="wx">' + wxHi2(w.text) + "</div>").join("")}</details>
-      <div class="muted" style="font-size:12px;margin-top:6px">\uC9C4\uD55C \uD45C\uC2DC = \uD574\uB2F9 \uC2DC\uAC01\uC5D0 \uAC78\uB9AC\uB294 TAF \uAD6C\uAC04 \xB7 \uC605\uC740 \uD45C\uC2DC = \uC774\uBBF8 \uBC14\uB010 BECMG</div></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">\uC8FC\uD669 \uD45C\uC2DC = \uC608\uC815 \uC2DC\uAC01 \uC774\uC804\uC5D0 \uBC14\uB00C\uAE30 \uC2DC\uC791\uD55C \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 BECMG</div></div>
   </div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
@@ -363,30 +365,43 @@
     for (const s of n.shapes || []) if (s.kind !== "poly" && (!S || !AP[n.place] || OFPParser.hav(s.c, [AP[n.place][0], AP[n.place][1]]) < 8)) R.pts.push(s.c);
     R.n = R.rwy.size + R.twy.size + R.std.size + R.pts.length;
     return n._amm = R;
+  }, ammNeeded2 = function() {
+    const o = S.ofp, order3 = ["DEP", "DEST", "ALTN", "REFILE", "ERA"], out = [];
+    const add = (i, sec) => {
+      if (i && !out.some((x) => x[0] === i)) out.push([i, sec]);
+    };
+    add(o.dep, "DEP");
+    add(o.dest, "DEST");
+    o.alts.forEach((a) => add(a.icao, "ALTN"));
+    add(o.rifApt, "REFILE");
+    for (const sec of order3) for (const p of S.N.places) if (p.sec === sec && S.N.list.some((n) => n.place === p.icao && n.sec === sec && !n.coad && ammRefs2(n).n)) add(p.icao, sec);
+    return out;
   }, ammPaneHtml2 = function() {
-    const o = S.ofp, aps = [[o.dep, "\uCD9C\uBC1C"], [o.dest, "\uB3C4\uCC29"], ...o.alts.map((a) => [a.icao, "\uAD50\uCCB4"])];
-    if (o.rifApt) aps.push([o.rifApt, "\uB9AC\uD30C\uC77C"]);
-    return `<aside class="amm" id="amm"><div class="ammh"><b>AMM</b><select id="ammSel">${aps.map(([i, r]) => `<option value="${esc(i)}">${r} ${esc(i)}</option>`).join("")}</select>
-    <button class="btn copy" id="ammDl">AMM \uBBF8\uB9AC \uBC1B\uAE30</button><button class="btn copy ammx" id="ammX" aria-label="\uB2EB\uAE30">\uB2EB\uAE30</button></div>
+    const aps = ammNeeded2();
+    return `<aside class="amm" id="amm"><div class="ammh"><b>AMM</b><select id="ammSel">${aps.map(([i, r]) => `<option value="${esc(i)}">${esc(SEC[r] || r)} ${esc(i)}</option>`).join("")}</select>
+    <button class="btn copy" id="ammDl">AMM \uBBF8\uB9AC \uBC1B\uAE30</button><span id="ammSt" class="ammst"></span><button class="btn copy ammx" id="ammX" aria-label="\uB2EB\uAE30">\uB2EB\uAE30</button></div>
     <div id="ammMap"></div><div id="ammInfo" class="ammi">\uACF5\uD56D NOTAM\uC744 \uB204\uB974\uBA74 \uAD00\uB828 \uD65C\uC8FC\uB85C\xB7\uC720\uB3C4\uB85C\xB7\uC8FC\uAE30\uC7A5\uC774 \uC5EC\uAE30\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4.</div></aside>`;
   }, ammInit2 = function() {
     AMM.map = null;
     $("#ammSel").onchange = (e) => ammShow(e.target.value, null);
     $("#ammX").onclick = () => $("#amm").classList.remove("open");
-    $("#ammDl").onclick = async (e) => {
-      const b = e.target, o = S.ofp, list = [...new Set([o.dep, o.dest, ...o.alts.map((a) => a.icao), o.rifApt].filter(Boolean))];
-      let ok = 0;
-      for (const i of list) {
-        b.textContent = i + " \uBC1B\uB294 \uC911\u2026";
+    $("#ammDl").onclick = async () => {
+      if (AMM.busy) return;
+      AMM.busy = true;
+      ammStatus();
+      for (const [i] of ammNeeded2()) {
+        if (await ammHave(i)) continue;
         try {
           await ammData(i);
-          ok++;
         } catch (er) {
         }
+        ammStatus();
+        await new Promise((r) => setTimeout(r, 1200));
       }
-      b.textContent = ok + "/" + list.length + "\uAC1C \uC800\uC7A5\uB428";
-      setTimeout(() => b.textContent = "AMM \uBBF8\uB9AC \uBC1B\uAE30", 2500);
+      AMM.busy = false;
+      ammStatus();
     };
+    ammStatus();
   }, showAmm2 = function(key) {
     const n = S.N.list.find((x) => x.key === key);
     if (!n) return;
@@ -703,10 +718,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, vText = vText2, ntCard = ntCard2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, vText = vText2, ntCard = ntCard2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v5";
+  const APP_VER = "v7";
   const LS = {
     get(k, d) {
       try {
@@ -851,7 +866,8 @@
     else $("#map").innerHTML = '<div style="padding:20px" class="muted">\uC9C0\uB3C4 \uC5D4\uC9C4\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC778\uD130\uB137 \uC5F0\uACB0 \uD6C4 \uB2E4\uC2DC \uC5F4\uC5B4 \uC8FC\uC138\uC694.</div>';
   }
   const WD = ["\uC77C", "\uC6D4", "\uD654", "\uC218", "\uBAA9", "\uAE08", "\uD1A0"];
-  const koName = (i) => window.KO_AP && KO_AP[i] || AP[i] && AP[i][5] || i;
+  const koName = (i) => window.KO_OFF && KO_OFF[i] && KO_OFF[i][0] || window.KO_AP && KO_AP[i] || AP[i] && AP[i][5] || i;
+  const enName = (i) => window.KO_OFF && KO_OFF[i] && KO_OFF[i][1] || "";
   const ltFull = (ms, off) => {
     const d = new Date(ms + off * 6e4);
     return p2(d.getUTCMonth() + 1) + "/" + p2(d.getUTCDate()) + "(" + WD[d.getUTCDay()] + ") " + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes());
@@ -867,6 +883,35 @@
   const AMM_SEC = ["DEP", "DEST", "ALTN", "REFILE", "ERA"];
   const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null };
   const STOP = /* @__PURE__ */ new Set(["CL", "ON", "OF", "TO", "AT", "IS", "IN", "BY", "FM", "AND", "BTN", "LTD", "FOR", "NR", "U", "S", "AS", "OR", "NO", "THE", "WI", "DUE", "MAX", "EXC", "ALL", "PPR", "CLSD", "AVBL"]);
+  async function ammHave(icao) {
+    if (AMM.cache[icao]) return true;
+    try {
+      const c = await caches.open("fb-amm");
+      return !!await c.match("amm-" + icao);
+    } catch (e) {
+      return false;
+    }
+  }
+  async function ammStatus() {
+    const el = $("#ammSt");
+    if (!el) return;
+    const need = ammNeeded2(), N = need.length;
+    let k = 0;
+    for (const [i] of need) if (await ammHave(i)) k++;
+    if (AMM.busy) {
+      el.textContent = k + "/" + N + " \uBC1B\uB294 \uC911";
+      el.className = "ammst amb";
+    } else if (k === N) {
+      el.textContent = k + "/" + N + " \uBC1B\uAE30 \uC644\uB8CC";
+      el.className = "ammst grn";
+    } else if (k === 0) {
+      el.textContent = "0/" + N + " \uBC1B\uC740 \uACF5\uD56D \uC5C6\uC74C";
+      el.className = "ammst amb";
+    } else {
+      el.textContent = k + "/" + N + " \uC77C\uBD80\uB9CC \uBC1B\uC74C";
+      el.className = "ammst amb";
+    }
+  }
   async function ammData(icao) {
     if (AMM.cache[icao]) return AMM.cache[icao];
     try {
@@ -884,6 +929,11 @@
     for (const url of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
       try {
         const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        if (r.status === 429 || r.status === 504) {
+          err = "HTTP " + r.status;
+          await new Promise((z) => setTimeout(z, 4e3));
+          continue;
+        }
         if (!r.ok) {
           err = "HTTP " + r.status;
           continue;
@@ -922,6 +972,7 @@
     let d;
     try {
       d = await ammData(icao);
+      ammStatus();
     } catch (e) {
       info.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + "</span>";
       if (AMM.lay) AMM.lay.clearLayers();
