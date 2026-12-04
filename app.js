@@ -114,6 +114,22 @@
     const m = $("#loadMsg");
     m.textContent = t;
     m.style.color = isErr ? "var(--red)" : "";
+  }, flOf2 = function(l) {
+    let m = /\bS(\d{4})\b/.exec(l);
+    if (m) {
+      const mt = +m[1] * 10;
+      return M2F[mt] != null ? M2F[mt] : Math.round(mt * 3.28084 / 100);
+    }
+    m = /\bF(\d{3})\b/.exec(l);
+    return m ? +m[1] : null;
+  }, lvSummary2 = function(lv) {
+    const f = lv.map(flOf2).filter((x) => x != null);
+    if (!f.length) return "";
+    const F = (x) => "F" + String(x).padStart(3, "0"), a = f[0], mx = Math.max(...f), z = f[f.length - 1];
+    let t = F(a);
+    if (mx !== a) t += " ~ " + F(mx);
+    if (z !== mx) t += " ~ " + F(z);
+    return t;
   }, metricFt2 = function(l) {
     return esc(l).replace(/\bS(\d{4})\b/, (m, x) => {
       const mt = +x * 10, f = M2F[mt] != null ? M2F[mt] : Math.round(mt * 3.28084 / 100);
@@ -123,7 +139,7 @@
     return "fb_gate_" + S.fl + "_" + dmy(S.ofp.etd.getTime()) + "_" + ic;
   }, apRow2 = function(role, ic, ms, opt) {
     const tz = tzOf2(ic), off = offOf2(tz, ms), a = AP[ic];
-    const gate = opt.gate ? `<label class="gate" title="\uAC8C\uC774\uD2B8 \uBC88\uD638 \uC785\uB825"><span>GATE</span><input type="text" data-gate="${esc(ic)}" maxlength="5" value="${esc(LS.get(gateKey2(ic), ""))}" placeholder="\u2014" autocomplete="off" inputmode="text"></label>` : "";
+    const gate = opt.gate ? `<label class="gate" title="\uAC8C\uC774\uD2B8 \uBC88\uD638 \uC785\uB825"><span>GATE</span><em class="gsrc" data-gs="${esc(ic)}"></em><input type="text" data-gate="${esc(ic)}" maxlength="5" value="${esc(LS.get(gateKey2(ic), ""))}" placeholder="\u2014" autocomplete="off" inputmode="text"></label>` : "";
     return `<div class="aprow${opt.alt ? " alt" : ""}"><div class="role">${role}</div>
     <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>${enName(ic) ? '<div class="en">' + esc(enName(ic)) + "</div>" : ""}
       <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.note || ""}</div>${gate}</div>`;
@@ -175,8 +191,9 @@
     return esc(t).replace(/(\s)((?:\+|-|VC)?(?:TS|FZ|SN|GR|FG|SQ|FC|\+RA)\w*)(?=\s|$)/g, "$1<strong>$2</strong>").replace(/(\s)((?:-)?(?:RA|DZ|SH\w+|BR|HZ|BLSN|DU|SA))(?=\s|$)/g, "$1<em>$2</em>").replace(/\b((?:BKN|OVC)00\d|VV00\d)\b/g, "<strong>$1</strong>").replace(/(\s)(0[0-9]00|1[0-4]00)(?=\s|$)/g, "$1<strong>$2</strong>").replace(/\b(\d{3}\d{2}G\d{2}(?:KT|MPS))\b/g, "<em>$1</em>");
   }, renderInfo2 = function() {
     const o = S.ofp, t0 = o.etd.getTime(), t1 = o.eta.getTime();
-    const fuel = o.fuel.map((f) => "<tr><td>" + esc(f.k) + '</td><td class="n">' + fmtN(f.v) + '</td><td class="n">' + esc(f.t.replace(".", ":")) + "</td></tr>").join("");
-    const wt = [["ZFW", "MZFW"], ["TOW", "MTOW"], ["LDW", "MLDW"], ["TOF", null], ["TIF", null], ["PLD", null], ["SOW", null], ["AGTOW", null]].filter(([a]) => o.wt[a] != null).map(([a, b]) => "<tr><td>" + a + '</td><td class="n">' + fmtN(o.wt[a]) + '</td><td class="n">' + (b && o.wt[b] ? fmtN(o.wt[b]) : "") + '</td><td class="n" style="color:var(--grn)">' + (b && o.wt[b] ? fmtN(o.wt[b] - o.wt[a]) : "") + "</td></tr>").join("");
+    const FH = { "RAMP OUT": "hl-o", "RQD TAKEOFF": "hl-o", "FOD": "hl-g", "PLN TAKEOFF": "hl-g" };
+    const fuel = o.fuel.map((f) => '<tr class="' + (FH[f.k] || "") + '"><td>' + esc(f.k) + '</td><td class="n">' + fmtN(f.v) + '</td><td class="n">' + esc(f.t.replace(".", ":")) + "</td></tr>").join("");
+    const wt = [["ZFW", "MZFW"], ["TOW", "MTOW"], ["LDW", "MLDW"], ["TOF", null], ["TIF", null], ["PLD", null], ["SOW", null], ["AGTOW", null]].filter(([a]) => o.wt[a] != null).map(([a, b]) => "<tr" + (a === "TOW" ? ' class="hl-o"' : "") + "><td>" + a + '</td><td class="n">' + fmtN(o.wt[a]) + '</td><td class="n">' + (b && o.wt[b] ? fmtN(o.wt[b]) : "") + '</td><td class="n" style="color:var(--grn)">' + (b && o.wt[b] ? fmtN(o.wt[b] - o.wt[a]) : "") + "</td></tr>").join("");
     const firName = {};
     for (const p of S.N.places) if (p.sec === "FIR") firName[p.icao] = p.name.split(",")[0];
     for (const w of o.wpts) if (w.firEntry && !firName[w.firEntry]) firName[w.firEntry] = w.firName;
@@ -216,17 +233,17 @@
       ${apRow2("\uB3C4\uCC29", o.dest, t1, { gate: true })}
       ${altRows}
     </div>
-    <div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : "") + "><span>" + k + "</span><b>" + esc(v) + "</b></div>").join("")}</div>
+    <div class="rcol"><div class="live" id="live"></div><div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : "") + "><span>" + k + "</span><b>" + esc(v) + "</b></div>").join("")}</div></div>
   </div>
   <div class="grid2">
     <div class="sub"><h3>\uC5F0\uB8CC (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uC5F0\uB8CC</th><th class="n">\uC2DC\uAC04</th></tr>${fuel}</table></div>
     <div class="sub"><h3>\uC911\uB7C9 (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uACC4\uD68D</th><th class="n">\uD55C\uACC4</th><th class="n">\uC5EC\uC720</th></tr>${wt}</table>
-      <h3 style="margin-top:14px">\uC21C\uD56D \uACE0\uB3C4</h3><div class="lv">${(o.levels || []).map((l) => "<span>" + metricFt2(l) + "</span>").join("") || "\u2013"}</div></div>
-    <div class="sub"><h3>MEL / CDL</h3>${o.melcdl && o.melcdl.length ? '<ul style="margin:0;padding-left:18px">' + o.melcdl.map((m) => '<li class="mono" style="font-size:13px">' + esc(m) + "</li>").join("") + "</ul>" : '<div class="muted">\uC5C6\uC74C</div>'}
-      <h3 style="margin-top:14px">\uB09C\uAE30\uB958 \uC608\uBCF4 \uAD6C\uAC04 <small class="muted">(\uC774\uB959 \uD6C4 \uC2DC\uAC04)</small></h3>${turb ? '<div class="lv">' + turb + '</div><div class="muted" style="font-size:12px;margin-top:4px">' + esc(o.turbLvl) + "</div>" : '<div class="muted">\uC5C6\uC74C</div>'}
+      <h3 style="margin-top:14px">\uC21C\uD56D \uACE0\uB3C4 <span class="lvsum mono">${esc(lvSummary2(o.levels || []))}</span></h3><div class="lv">${(o.levels || []).map((l) => "<span>" + metricFt2(l) + "</span>").join("") || "\u2013"}</div></div>
+    <div class="sub"><h3>\uB09C\uAE30\uB958 \uC608\uBCF4 \uAD6C\uAC04 <small class="muted">(\uC774\uB959 \uD6C4 \uC2DC\uAC04)</small></h3>${turb ? '<div class="lv turb">' + turb + '</div><div class="muted" style="font-size:12px;margin-top:4px">' + esc(o.turbLvl) + "</div>" : '<div class="muted">\uC5C6\uC74C</div>'}
       <h3 style="margin-top:14px">LGT-MOD TURB \uC608\uC0C1 (SR 4 \uC774\uC0C1)</h3>${sr ? '<div class="lv">' + sr + "</div>" : '<div class="muted">\uC5C6\uC74C</div>'}
       ${o.release ? '<details style="margin-top:10px"><summary>\uB514\uC2A4\uD328\uCE58 \uB9B4\uB9AC\uC988 \uC804\uBB38</summary><pre>' + esc(o.release) + "</pre></details>" : ""}</div>
   </div>
+  <div class="sub melpart" id="melPart" style="margin-top:14px"><h3>MEL / CDL</h3><div class="muted">\uBD88\uB7EC\uC624\uB294 \uC911\u2026</div></div>
   <details class="sub" style="margin-top:14px"><summary style="font-size:13px;font-weight:600">FIR \uD1B5\uACFC (EET \uAE30\uC900) \xB7 ${(o.eet || []).length}\uAC1C</summary><div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th class="n">EET</th><th class="n">UTC</th><th class="n">KST</th></tr>${firs}</table></div></details>
   <div class="grid2">
     <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
@@ -236,7 +253,17 @@
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
     $("#info").querySelector("[data-copy=route]").onclick = (e) => copyText2(o.routeStr || "", e.target);
-    $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => LS.set(gateKey2(i.dataset.gate), i.value.toUpperCase()));
+    $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => {
+      const v = i.value.toUpperCase().trim();
+      LS.set(gateKey2(i.dataset.gate), v);
+      LS.set(gateKey2(i.dataset.gate) + "_m", !!v);
+      if (!v) liveFetch(true);
+      gateTags2();
+    });
+    gateTags2();
+    renderMel();
+    liveRender2();
+    liveFetch(false);
   }, copyText2 = function(t, btn) {
     const done = (ok) => {
       if (btn) {
@@ -250,6 +277,74 @@
     } catch (e) {
       done(false);
     }
+  }, gateTags2 = function() {
+    document.querySelectorAll("[data-gs]").forEach((e) => {
+      const k = gateKey2(e.dataset.gs), v = LS.get(k, "");
+      e.textContent = !v ? "" : LS.get(k + "_m", false) ? "\uC218\uB3D9" : "\uC790\uB3D9";
+    });
+  }, liveRender2 = function() {
+    const el = $("#live");
+    if (!el || !S) return;
+    const o = S.ofp;
+    const keyForm = '<div class="row" style="margin-top:6px"><input type="text" id="adbKey" placeholder="RapidAPI \uD0A4 \uBD99\uC5EC\uB123\uAE30" autocomplete="off" style="flex:1 1 160px" value="' + esc(LIVE.key) + '"><button class="btn copy" id="adbSave">\uC800\uC7A5</button></div>';
+    if (!LIVE.key || LIVE.editKey) {
+      el.innerHTML = '<div class="lh"><b>\uC2E4\uC2DC\uAC04 \uC815\uBCF4</b><span class="muted">\uAC8C\uC774\uD2B8 \xB7 \uAE30\uCCB4 \uC9C1\uC804 \uD3B8</span></div><div class="muted" style="font-size:12px">AeroDataBox(RapidAPI) \uBB34\uB8CC \uD0A4\uB97C \uB123\uC73C\uBA74 \uC778\uD130\uB137\uC774 \uB420 \uB54C \uAC8C\uC774\uD2B8\uC640 ' + esc(o.reg) + "\uC758 \uC9C1\uC804 \uD3B8\uC744 \uC790\uB3D9\uC73C\uB85C \uCC3E\uC544\uC635\uB2C8\uB2E4. \uD0A4\uB294 \uC774 \uAE30\uAE30\uC5D0\uB9CC \uC800\uC7A5\uB3FC\uC694.</div>" + keyForm;
+      $("#adbSave").onclick = () => {
+        LIVE.key = $("#adbKey").value.trim();
+        LS.set("fb_adb_key", LIVE.key);
+        LIVE.editKey = false;
+        LIVE.fk = "";
+        liveFetch(true);
+      };
+      return;
+    }
+    let body = "";
+    if (LIVE.busy) body += '<div class="muted">\uCC3E\uB294 \uC911\u2026</div>';
+    if (LIVE.err) body += '<div style="color:var(--amb);font-size:13px">' + esc(LIVE.err) + "</div>";
+    const p = LIVE.prev;
+    if (p) {
+      const arr = p.arrival || {}, dep = p.departure || {}, ai = (arr.airport || {}).icao || "", di = (dep.airport || {}).icao || "";
+      const ta = adbT(arr.runwayTime) || adbT(arr.revisedTime) || adbT(arr.predictedTime) || adbT(arr.scheduledTime);
+      const off = ai ? offOf2(tzOf2(ai), ta || Date.now()) : 0, done = !!arr.runwayTime || /arrived/i.test(p.status || "");
+      const loc = p.location && p.location.lat != null ? "\uBE44\uD589 \uC911 " + (+p.location.lat).toFixed(2) + ", " + (+p.location.lon).toFixed(2) + (p.location.altitude && p.location.altitude.feet ? " \xB7 " + Math.round(p.location.altitude.feet / 100) * 100 + "ft" : "") : done && ai ? ai + " \uC9C0\uC0C1" : "";
+      body += '<div class="lp"><div class="mono"><b>' + esc(o.reg) + "</b> \uC9C1\uC804 \uD3B8 " + esc(p.number || "") + '</div><div class="lroute mono">' + esc(di) + " \u2192 " + esc(ai) + "</div><div>" + (done ? "\uB3C4\uCC29" : "\uB3C4\uCC29 \uC608\uC815") + ' <b class="mono">' + (ta ? ltFull(ta, off) + " LT" : "\u2013") + '</b> <span class="mono muted">' + (ta ? hhmm(ta) + "Z" : "") + '</span></div><div class="muted" style="font-size:12px">\uC0C1\uD0DC ' + esc(p.status || "\u2013") + (loc ? " \xB7 \uD604\uC7AC \uC704\uCE58 " + esc(loc) : "") + "</div></div>";
+    } else if (LIVE.at && !LIVE.busy) body += '<div class="muted" style="font-size:13px">' + esc(o.reg) + "\uC758 \uC9C1\uC804 \uD3B8\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.</div>";
+    if (LIVE.me && !LIVE.busy) {
+      const d = LIVE.me.departure || {}, a = LIVE.me.arrival || {};
+      body += '<div class="muted" style="font-size:12px;margin-top:4px">\uC774 \uD3B8: \uCD9C\uBC1C ' + esc([d.terminal ? "T" + d.terminal : "", d.gate ? "GATE " + d.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + " \xB7 \uB3C4\uCC29 " + esc([a.terminal ? "T" + a.terminal : "", a.gate ? "GATE " + a.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + "</div>";
+    }
+    el.innerHTML = '<div class="lh"><b>\uC2E4\uC2DC\uAC04 \uC815\uBCF4</b><span class="muted">' + (LIVE.at ? hhmm(LIVE.at) + "Z \uAC31\uC2E0" : "") + '</span><button class="btn copy" id="adbRe">\uB2E4\uC2DC \uCC3E\uAE30</button><button class="btn copy" id="adbKeyEd">\uD0A4</button></div>' + body;
+    $("#adbRe").onclick = () => liveFetch(true);
+    $("#adbKeyEd").onclick = () => {
+      LIVE.editKey = true;
+      liveRender2();
+    };
+  }, melType2 = function() {
+    const t = (S.ofp.acType || S.ofp.type || "").toUpperCase();
+    if (/A35|35[19K]/.test(t)) return "A350";
+    if (/A33|33[239]/.test(t)) return "A330";
+    if (/A38|388/.test(t)) return "A380";
+    if (/A32|32[01N]/.test(t)) return "A321";
+    if (/77/.test(t)) return "B777";
+    if (/74/.test(t)) return "B747";
+    if (/76/.test(t)) return "B767";
+    return t;
+  }, openMel2 = function() {
+    let ov = $("#melOv");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "melOv";
+      ov.innerHTML = '<div class="melbar"><b>MEL / CDL</b><span class="muted" style="font-size:12px">OFP\uC758 MEL\xB7CDL \uC904\uC744 \uC790\uB3D9\uC73C\uB85C \uB123\uC5B4 \uC870\uD68C\uD569\uB2C8\uB2E4</span><button class="btn copy" id="melX">\uB2EB\uAE30</button></div><iframe id="melF" title="MEL / CDL"></iframe>';
+      document.body.appendChild(ov);
+      $("#melX").onclick = () => {
+        ov.classList.remove("open");
+        document.body.style.overflow = "";
+        if (S) renderMel();
+      };
+    }
+    $("#melF").src = "mel/index.html?t=" + Date.now() + (S ? "#ofp" : "");
+    ov.classList.add("open");
+    document.body.style.overflow = "hidden";
   }, vText2 = function(n) {
     const a = n.from ? dmy(n.from.getTime()) + " " + hhmm(n.from.getTime()) : "";
     const b = n.to ? dmy(n.to.getTime()) + " " + hhmm(n.to.getTime()) + (n.est ? " EST" : "") : n.toTxt;
@@ -259,14 +354,32 @@
     const eto = n.etoMin != null && n.dist != null && n.dist < 400 ? '<span class="v">\uCD5C\uADFC\uC811 ' + hhmm(t0 + n.etoMin * 6e4) + "Z \xB7 " + (n.etoFL ? "FL" + n.etoFL : n.etoPhase) + "</span>" : "";
     const fg = n.F ? '<span class="v">\uACE0\uB3C4 ' + esc(n.F) + " ~ " + esc(n.G) + "</span>" : "";
     return `<div class="nt${n.level === 1 && n.status === "outside" ? " dim" : ""}${AMM_SEC.includes(n.sec) ? " ammable" : ""}"${AMM_SEC.includes(n.sec) ? ' data-k="' + esc(n.key) + '"' : ""} id="nt-${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}">
-    <div class="h"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="id">${esc(n.loc)} ${esc(n.id)}</span><span class="cat">${esc(n.cat)}</span>
+    <div class="h"><button class="star${isStar(n) ? " on" : ""}" data-star="${esc(n.key)}" aria-label="\uC911\uC694 NOTAM \uD45C\uC2DC">${isStar(n) ? "\u2605" : "\u2606"}</button><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="id">${esc(n.loc)} ${esc(n.id)}</span><span class="cat">${esc(n.cat)}</span>
     <span class="tag ${ST[n.status][1]}">${ST[n.status][0]}</span>${n.tags.map((t) => '<span class="tag">' + esc(t) + "</span>").join("")}
     ${n.shapes.length || n.segs.length ? '<button class="lnk" data-map="' + esc(n.key) + '">\uC9C0\uB3C4</button>' : ""}${AMM_SEC.includes(n.sec) ? '<button class="lnk amm-b" data-amm="' + esc(n.key) + '">AMM' + (ammRefs2(n).n ? " \u25CF" : "") + "</button>" : ""}</div>
     <div class="row" style="gap:12px;margin-top:3px"><span class="v">${esc(vText2(n))}</span>${n.D ? '<span class="v">D) ' + esc(n.D.replace(/\n/g, " ")) + "</span>" : ""}${fg}${eto}</div>
     ${n.why.length ? '<div class="why">' + esc(n.why.join(" \xB7 ")) + "</div>" : ""}
     ${n.also ? '<div class="why" style="color:var(--mut)">\uAC19\uC740 NOTAM: ' + esc(n.also.join(", ")) + " FIR\uC5D0\uB3C4 \uAC8C\uC7AC</div>" : ""}
     <div class="ko">${esc(n.sum)}</div>
-    <details${n.level === 3 ? " open" : ""}><summary>\uC6D0\uBB38</summary><pre>${esc(n.body)}</pre></details></div>`;
+    <details${n.level === 3 ? " open" : ""}><summary>\uC6D0\uBB38</summary><pre>${esc(n.body)}</pre></details>${abbrHtml2(n)}</div>`;
+  }, abbrHtml2 = function(n) {
+    if (!window.ABBR) return "";
+    const T = ((n.E || n.body) + " " + (n.comment || "")).toUpperCase(), seen = [];
+    for (const m of T.matchAll(/[A-Z][A-Z0-9\/-]{1,7}/g)) {
+      const w = m[0].replace(/[-\/]+$/, "");
+      if (ABBR[w] && !ABBR_SKIP.has(w) && !seen.includes(w)) seen.push(w);
+    }
+    if (!seen.length) return "";
+    return '<div class="abbr"><b>\uC57D\uC5B4</b>' + seen.map((w) => '<span><i class="mono">' + esc(w) + "</i> " + esc(ABBR[w][1]) + " <small>(" + esc(ABBR[w][0]) + ")</small></span>").join("") + "</div>";
+  }, starKey2 = function() {
+    return "fb_star_" + S.fl + "_" + dmy(S.ofp.etd.getTime());
+  }, stars2 = function() {
+    if (!STARS) STARS = new Set(LS.get(starKey2(), []));
+    return STARS;
+  }, toggleStar2 = function(k) {
+    const st = stars2();
+    st.has(k) ? st.delete(k) : st.add(k);
+    LS.set(starKey2(), [...st]);
   }, renderNotam2 = function() {
     const L2 = S.N.list.filter((n) => !n.dup);
     const cnt = (l) => L2.filter((n) => n.level === l).length;
@@ -279,7 +392,7 @@
     <div class="box"><span class="lbl">D) \uC2DC\uAC04 \uD655\uC778</span><b>${L2.filter((n) => n.status === "check").length}</b></div></div>
     <div class="lbl" style="margin-bottom:6px">\uD575\uC2EC \uCCB4\uD06C ${key.length}\uAC74 \u2014 \uB204\uB974\uBA74 \uD574\uB2F9 NOTAM\uC73C\uB85C \uC774\uB3D9</div>
     <div class="keylist">${key.map((n) => `<div class="key" data-go="${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="mono" style="font-weight:700">${esc(SEC[n.sec] || n.sec)} ${esc(n.loc)}</span><span>${esc(n.sum)}${n.why.length ? ' <span class="why">' + esc(n.why.join(" \xB7 ")) + "</span>" : ""}</span><span class="w">${esc(n.id)}</span></div>`).join("") || '<div class="muted">\uC5C6\uC74C</div>'}</div>
-    <div class="filters">${[3, 2, 1].map((l) => `<button class="fchip${NF.lv.includes(l) ? " on" : ""}" data-lv="${l}">${LVL[l][0]}</button>`).join("")}
+    <div class="filters"><button class="fchip starc${NF.star ? " on" : ""}" id="starF">\u2605 \uC911\uC694 \uD45C\uC2DC <b id="starN">${stars2().size}</b></button>${[3, 2, 1].map((l) => `<button class="fchip${NF.lv.includes(l) ? " on" : ""}" data-lv="${l}">${LVL[l][0]}</button>`).join("")}
       <button class="fchip${NF.hideOut ? " on" : ""}" data-out="1">\uC2DC\uAC04 \uC678 \uC228\uAE30\uAE30</button>
       <select id="nfSec" aria-label="\uAD6C\uBD84">${secs.map((s) => `<option value="${s}"${NF.sec === s ? " selected" : ""}>${s === "ALL" ? "\uC804\uCCB4 \uAD6C\uBD84" : SEC[s] || s}</option>`).join("")}</select>
       <input type="search" id="nfQ" placeholder="\uAC80\uC0C9 (\uC608: RWY, ILS, W69)" value="${esc(NF.q)}" style="flex:1 1 180px"></div>
@@ -300,6 +413,11 @@
     };
     $("#nfSec").onchange = (e) => {
       NF.sec = e.target.value;
+      renderNList2();
+    };
+    $("#starF").onclick = (e) => {
+      NF.star = !NF.star;
+      e.currentTarget.classList.toggle("on", NF.star);
       renderNList2();
     };
     $("#nfQ").oninput = (e) => {
@@ -326,11 +444,11 @@
     return ["DEP", "DEST", "ALTN", "REFILE", "ERA", "FIR"].indexOf(n.sec) * 1e3 + (n.sec === "FIR" && S.ofp.eet ? S.ofp.eet.findIndex((e) => e.fir === n.place) + 1 || 99 : 0);
   }, renderNList2 = function() {
     const q = NF.q.trim().toUpperCase();
-    const L2 = S.N.list.filter((n) => !n.dup && NF.lv.includes(n.level) && !(NF.hideOut && n.status === "outside") && (NF.sec === "ALL" || n.sec === NF.sec) && (!q || (n.body + " " + n.key + " " + n.cat).toUpperCase().includes(q)));
+    const L2 = S.N.list.filter((n) => !n.dup && (NF.star ? isStar(n) : NF.lv.includes(n.level)) && !(NF.hideOut && n.status === "outside") && (NF.sec === "ALL" || n.sec === NF.sec) && (!q || (n.body + " " + n.key + " " + n.cat).toUpperCase().includes(q)));
     const groups = [];
     for (const p of S.N.places) {
       const items = L2.filter((n) => n.sec === p.sec && n.place === p.icao).sort((a, b) => b.level - a.level);
-      if (!items.length && (q || NF.sec !== "ALL" || p.seeRef)) continue;
+      if (!items.length && (q || NF.star || NF.sec !== "ALL" || p.seeRef)) continue;
       groups.push({ p, items });
     }
     $("#nlist").innerHTML = groups.map(({ p, items }) => {
@@ -344,6 +462,14 @@
     $("#nlist").querySelectorAll("[data-map]").forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
       showOnMap2(b.dataset.map);
+    });
+    $("#nlist").querySelectorAll("[data-star]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      toggleStar2(b.dataset.star);
+      const on = stars2().has(b.dataset.star);
+      b.classList.toggle("on", on);
+      b.textContent = on ? "\u2605" : "\u2606";
+      $("#starN").textContent = stars2().size;
     });
     $("#nlist").querySelectorAll("[data-amm]").forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
@@ -410,6 +536,10 @@
       ammStatus();
     };
     ammStatus();
+    if (navigator.onLine !== false && !AMM.auto) {
+      AMM.auto = true;
+      setTimeout(() => $("#ammDl") && $("#ammDl").click(), 1500);
+    }
   }, showAmm2 = function(key) {
     const n = S.N.list.find((x) => x.key === key);
     if (!n) return;
@@ -461,7 +591,7 @@
   }, renderMap2 = function() {
     ensureMap2();
     for (const k in LY) map.removeLayer(LY[k]);
-    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup() };
+    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup() };
     const o = S.ofp, R = S.A.route, t0 = o.etd.getTime();
     refLon = R.pts.reduce((s, p) => s + p.lonU, 0) / R.pts.length;
     const ll = R.pts.map((p) => [p.lat, p.lonU]);
@@ -481,6 +611,13 @@
     for (const p of R.pts.filter((p3) => p3.firEntry)) {
       L.circleMarker([p.lat, p.lonU], { radius: 5, color: "#ffd27a", weight: 1.5, fillOpacity: 0 }).addTo(LY.fir);
       L.marker([p.lat, p.lonU], { pane: "labels", interactive: false, icon: L.divIcon({ className: "firlbl", html: esc(p.firEntry) + " " + esc(p.firName || ""), iconSize: null, iconAnchor: [-6, -8] }) }).addTo(LY.fir);
+    }
+    const mainAp = /* @__PURE__ */ new Set([o.dep, o.dest, ...o.alts.map((a) => a.icao), o.rifApt]);
+    for (const p of S.N.places.filter((p3) => p3.sec === "ERA" && !mainAp.has(p3.icao))) {
+      const a = AP[p.icao];
+      if (!a) continue;
+      L.circleMarker([a[0], U(a[1])], { radius: 4, color: "#c9a2ff", weight: 1.5, fillColor: "#c9a2ff", fillOpacity: 0.35 }).bindPopup("<b>ERA " + esc(p.icao) + "</b> " + esc(koName(p.icao))).addTo(LY.era);
+      L.marker([a[0], U(a[1])], { pane: "labels", interactive: false, icon: L.divIcon({ className: "eralbl", html: "<span>" + esc(p.icao) + "</span>", iconSize: null }) }).addTo(LY.era);
     }
     const aps = [[o.dep, "#4fd1a1"], [o.dest, "#4fd1a1"], ...o.alts.map((a) => [a.icao, "#ffb547"]), ...(o.rif || "").match(/\b[A-Z]{4}$/) ? [[(o.rif.match(/\b([A-Z]{4})$/) || [])[1], "#b07cff"]] : []];
     for (const [ic, c] of aps) {
@@ -529,13 +666,13 @@
       }
       if (lays.length) S.layers[n.key] = lays;
     }
-    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir)) LY[k].addTo(map);
+    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era)) LY[k].addTo(map);
     zoomLabels2();
     LY.route.bringToFront && LY.route.eachLayer((l) => l.bringToFront && l.bringToFront());
     const b = L.latLngBounds(ll);
     if (b.isValid()) map.fitBounds(b, { padding: [20, 20] });
     setTimeout(() => map.invalidateSize(), 80);
-    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
+    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
     $("#mapbar").innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? " on" : ""}" data-mf="${k}">${t}</button>`).join("") + '<button class="btn copy" id="fitR">\uACBD\uB85C \uC804\uCCB4 \uBCF4\uAE30</button>';
     $("#mapbar").querySelectorAll("[data-mf]").forEach((b2) => b2.onclick = () => {
       const k = b2.dataset.mf;
@@ -544,7 +681,7 @@
       renderMap2();
     });
     $("#fitR").onclick = () => map.fitBounds(L.latLngBounds(ll), { padding: [20, 20] });
-    $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
+    $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span><i style="background:#c9a2ff"></i>ERA \uACF5\uD56D</span><span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
     const ar = list.filter((n) => S.layers[n.key] && (n.dist != null || n.segs.length)).sort((a, b2) => {
       var _a, _b;
       return ((_a = a.dist) != null ? _a : 0) - ((_b = b2.dist) != null ? _b : 0);
@@ -730,10 +867,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, vText = vText2, ntCard = ntCard2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v8";
+  const APP_VER = "v9";
   const LS = {
     get(k, d) {
       try {
@@ -859,6 +996,9 @@
       } else seen[k] = n;
     }
     S = { ofp, N, A, name };
+    STARS = null;
+    NF.star = false;
+    AMM.auto = false;
     const fl = (AIRLINE[ofp.flight.slice(0, 3)] || ofp.flight.slice(0, 3)) + ofp.flight.slice(3).replace(/^0+/, "");
     S.fl = fl;
     if (!fromCache) {
@@ -890,9 +1030,146 @@
     const m = /(\d{1,2})[.:](\d{2})/.exec(s || "");
     return m ? +m[1] * 60 + +m[2] : null;
   };
+  const LIVE = { key: LS.get("fb_adb_key", ""), err: "", at: 0, busy: false, timer: null, prev: null, me: null, fk: "" };
+  const adbT = (t) => {
+    if (!t) return null;
+    const m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(t.utc || t);
+    return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  };
+  async function adb(path) {
+    const r = await fetch("https://aerodatabox.p.rapidapi.com" + path, { headers: { "X-RapidAPI-Key": LIVE.key, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com" } });
+    if (r.status === 204) return [];
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "\uD0A4\uAC00 \uB9DE\uC9C0 \uC54A\uAC70\uB098 AeroDataBox \uAD6C\uB3C5\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (HTTP " + r.status + ")" : r.status === 429 ? "\uC0AC\uC6A9 \uD55C\uB3C4\uB97C \uB118\uC5C8\uC2B5\uB2C8\uB2E4 (HTTP 429)" : "\uC751\uB2F5 \uC624\uB958 HTTP " + r.status);
+    return r.json();
+  }
+  const ymd = (ms, off) => {
+    const d = new Date(ms + off * 6e4);
+    return d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate());
+  };
+  async function liveFetch(force) {
+    if (!S || !LIVE.key || LIVE.busy) {
+      liveRender2();
+      return;
+    }
+    if (navigator.onLine === false) {
+      LIVE.err = "\uC778\uD130\uB137 \uC5F0\uACB0 \uC5C6\uC74C";
+      liveRender2();
+      return;
+    }
+    const o = S.ofp, t0 = o.etd.getTime(), fk = S.fl + t0;
+    if (!force && LIVE.fk === fk && Date.now() - LIVE.at < 25 * 6e4) {
+      liveRender2();
+      return;
+    }
+    if (LIVE.fk !== fk) {
+      LIVE.prev = null;
+      LIVE.me = null;
+      LIVE.at = 0;
+    }
+    LIVE.busy = true;
+    LIVE.err = "";
+    liveRender2();
+    try {
+      const dOff = offOf2(tzOf2(o.dep), t0);
+      const fl = await adb("/flights/number/" + encodeURIComponent(S.fl) + "/" + ymd(t0, dOff) + "?withAircraftImage=false&withLocation=false");
+      const arr0 = Array.isArray(fl) ? fl : [];
+      const me = arr0.find((f) => f.departure && f.departure.airport && f.departure.airport.icao === o.dep) || arr0[0] || null;
+      LIVE.me = me;
+      if (me) {
+        const set = (ic, mv) => {
+          const k = gateKey2(ic);
+          if (LS.get(k + "_m", false)) return;
+          const g = mv && mv.gate ? String(mv.gate).toUpperCase() : "";
+          if (g) {
+            LS.set(k, g);
+            const inp = document.querySelector('[data-gate="' + ic + '"]');
+            if (inp) inp.value = g;
+          }
+        };
+        set(o.dep, me.departure);
+        set(o.dest, me.arrival);
+        gateTags2();
+      }
+      let prev = null;
+      for (let back = 0; back < 2 && !prev; back++) {
+        const to = t0 - back * 12 * 36e5, from = to - 12 * 36e5;
+        const r = await adb("/flights/reg/" + encodeURIComponent(o.reg) + "/" + ymd(from, 0) + "T" + hhmm(from) + "/" + ymd(to, 0) + "T" + hhmm(to) + "?withLocation=true&withAircraftImage=false");
+        const L2 = (Array.isArray(r) ? r : []).filter((f) => f.departure && adbT(f.departure.scheduledTime) != null && adbT(f.departure.scheduledTime) < t0 - 30 * 6e4);
+        L2.sort((a, b) => adbT(b.departure.scheduledTime) - adbT(a.departure.scheduledTime));
+        prev = L2[0] || null;
+      }
+      LIVE.prev = prev;
+      LIVE.at = Date.now();
+      LIVE.fk = fk;
+    } catch (e) {
+      LIVE.err = e instanceof TypeError ? "\uC678\uBD80 \uC811\uC18D\uC774 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4 (\uC6F9 \uB9C1\uD06C \uBC84\uC804\uC740 \uD648 \uD654\uBA74 \uC571\uC5D0\uC11C\uB9CC \uB3D9\uC791)" : e.message || String(e);
+    }
+    LIVE.busy = false;
+    liveRender2();
+    clearTimeout(LIVE.timer);
+    if (o.eta && Date.now() < o.eta.getTime()) LIVE.timer = setTimeout(() => liveFetch(true), 30 * 6e4);
+  }
+  const MELD = { p: null };
+  const b64u8 = (b) => {
+    const s = atob(b), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return u;
+  };
+  async function melData(type) {
+    let full = null;
+    try {
+      const g = localStorage.getItem("melF_" + type);
+      if (g && window.fflate) full = JSON.parse(fflate.strFromU8(fflate.gunzipSync(b64u8(g))));
+    } catch (e) {
+    }
+    if (!MELD.p) MELD.p = fetch("data/mel_a350.b64").then((r) => r.ok ? r.text() : null).then((t) => t && window.fflate ? JSON.parse(fflate.strFromU8(fflate.gunzipSync(b64u8(t.trim())))) : null).catch(() => null);
+    const base = await MELD.p, b = base && base.type === type ? base : null;
+    let U2 = {};
+    try {
+      U2 = ((JSON.parse(localStorage.getItem("melU") || "null") || { types: {} }).types || {})[type] || {};
+    } catch (e) {
+    }
+    if (!full && !b && !(U2.mel && Object.keys(U2.mel).length)) return null;
+    const items = (k) => {
+      const src = full && full[k] || b && b[k];
+      const m = new Map((src && src.items || []).map((x) => [x.no, x]));
+      for (const n in U2[k] || {}) m.set(n, U2[k][n]);
+      return [...m.values()];
+    };
+    return { mel: items("mel"), cdl: items("cdl"), rev: (full && full.mel || b && b.mel || {}).rev || "", crev: (full && full.cdl || b && b.cdl || {}).rev || "" };
+  }
+  async function renderMel() {
+    const el = $("#melPart");
+    if (!el || !S) return;
+    const o = S.ofp, lines = o.melcdl || [], txt = lines.join("\n").toUpperCase();
+    const M = [...new Set(txt.match(/\b\d\d-\d\d-\d\d[A-Z]?\b/g) || [])], C = [...new Set([...txt.matchAll(/CDL\s*(\d\d-\d\d)\b/g)].map((m) => m[1]))];
+    try {
+      localStorage.setItem("melOt", lines.join("\n"));
+    } catch (e) {
+    }
+    const type = melType2(), D = await melData(type);
+    let h = '<div class="melh"><h3>MEL / CDL</h3><span class="tag l2">MEL ' + M.length + '</span><span class="tag">CDL ' + C.length + "</span>" + (D ? '<span class="muted" style="font-size:12px">' + esc(type) + " \xB7 " + esc(D.rev) + (D.crev ? " \xB7 " + esc(D.crev) : "") + "</span>" : "") + '<button class="btn copy" id="melOpen">MEL \uC571 \uC5F4\uAE30</button></div>';
+    if (!lines.length) h += '<div class="muted">\uC774 OFP\uC5D0\uB294 MEL\xB7CDL \uD56D\uBAA9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
+    else h += '<ul class="melraw">' + lines.map((l) => '<li class="mono">' + esc(l) + "</li>").join("") + "</ul>";
+    if (lines.length && !D) h += '<div class="muted">' + esc(type) + " \uAE30\uC885 MEL \uC790\uB8CC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. MEL \uC571\uC758 \uC785\uB825\xB7\uBC31\uC5C5 \uD0ED\uC5D0\uC11C PDF\uB97C \uBD88\uB7EC\uC624\uBA74 \uC5EC\uAE30\uC11C\uB3C4 \uC790\uB3D9\uC73C\uB85C \uCC3E\uC2B5\uB2C8\uB2E4.</div>";
+    if (D) {
+      for (const id of M) {
+        const it = D.mel.find((x) => x.no === id.slice(0, 8)), ss = it ? (it.subs || []).filter((s) => id.length === 8 || s.id === id) : [];
+        h += ss.length ? '<div class="melc"><div class="mt2"><span class="tag l2">MEL</span> <b class="mono">' + esc(id) + "</b> " + esc(it.title) + "</div>" + ss.map((s) => '<div class="mels">' + (s.desc ? "<div>" + esc(s.desc) + "</div>" : "") + '<div class="kvs"><span>\uC218\uB9AC \uAE30\uD55C <b>' + esc(s.ri || "-") + "</b></span><span>\uC124\uCE58 <b>" + esc(s.inst || "-") + "</b></span><span>\uC694\uAD6C <b>" + esc(s.req || "-") + "</b></span><span>\uD50C\uB798\uCE74\uB4DC <b>" + esc(s.plc || "-") + "</b></span></div>" + (s.rem ? "<pre>" + esc(s.rem) + "</pre>" : "") + (s.ops ? "<details><summary>\uC6B4\uD56D \uC808\uCC28 (O)</summary><pre>" + esc(s.ops) + "</pre></details>" : '<div class="muted" style="font-size:12px">\uC6B4\uD56D \uC808\uCC28 \uC5C6\uC74C</div>') + "</div>").join("") + "</div>" : '<div class="melc miss">MEL ' + esc(id) + " \u2014 \uC790\uB8CC\uC5D0\uC11C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uBC88\uD638\xB7\uAC1C\uC815\uD310\uC744 \uD655\uC778\uD558\uC138\uC694</div>";
+      }
+      for (const n of C) {
+        const it = D.cdl.find((x) => x.no === n);
+        h += it ? '<div class="melc"><div class="mt2"><span class="tag">CDL</span> <b class="mono">' + esc(n) + "</b> " + esc(it.title) + "</div><details><summary>CDL \uC6D0\uBB38</summary><pre>" + esc(it.text) + '</pre></details><div class="muted" style="font-size:12px">\uC131\uB2A5 \uAC10\uC18C \uC5EC\uBD80\uB294 OFP\xB7CDL \uC6D0\uBB38\uC73C\uB85C \uD655\uC778\uD558\uC138\uC694</div></div>' : '<div class="melc miss">CDL ' + esc(n) + " \u2014 \uC790\uB8CC\uC5D0\uC11C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>";
+      }
+    }
+    el.innerHTML = h;
+    $("#melOpen").onclick = () => openMel2();
+  }
   const NF = { lv: LS.get("fb_nf_lv", [3, 2, 1]), hideOut: LS.get("fb_nf_out", false), sec: "ALL", q: "" };
   const ST = { active: ["\uBE44\uD589 \uC911 \uC720\uD6A8", "st-active"], outside: ["\uBE44\uD589 \uC2DC\uAC04 \uC678", "st-outside"], check: ["D) \uC2DC\uAC04 \uD655\uC778", "st-check"] };
   const LVL = { 3: ["\uC911\uC694", "l3"], 2: ["\uC8FC\uC758", "l2"], 1: ["\uCC38\uACE0", "l1"] };
+  let STARS = null;
+  const isStar = (n) => stars2().has(n.key);
   const AMM_SEC = ["DEP", "DEST", "ALTN", "REFILE", "ERA"];
   const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null };
   const STOP = /* @__PURE__ */ new Set(["CL", "ON", "OF", "TO", "AT", "IS", "IN", "BY", "FM", "AND", "BTN", "LTD", "FOR", "NR", "U", "S", "AS", "OR", "NO", "THE", "WI", "DUE", "MAX", "EXC", "ALL", "PPR", "CLSD", "AVBL"]);
@@ -926,6 +1203,7 @@
     }
   }
   async function ammData(icao) {
+    if (AMM.blocked) throw new Error("AMM \uC790\uB8CC\uB97C \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uC774 \uD654\uBA74\uC5D0\uC11C\uB294 \uC678\uBD80 \uC811\uC18D\uC774 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4)");
     if (AMM.cache[icao]) return AMM.cache[icao];
     try {
       const c = await caches.open("fb-amm");
@@ -1058,7 +1336,7 @@
   let map = null, worldP = null, LY = {}, refLon = 0, WL = [];
   const day = () => document.documentElement.dataset.fb === "day";
   const MP = () => day() ? { land: "#f4f1e8", landLn: "#9fb3c8", bord: "#b3c2d3", grat: "#bfd2e4", case: "#ffffff", route: "#0b8aa0", wFill: "#ffffff", wLn: "#0b6070", ap: "#ffffff" } : { land: "#1c3050", landLn: "#3a5a84", bord: "#4a6a96", grat: "#1a2c45", case: "#0b1220", route: "#2fd0e6", wFill: "#0b1220", wLn: "#bfefff", ap: "#0b1220" };
-  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true };
+  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true) };
   const U = (lon) => {
     while (lon - refLon > 180) lon -= 360;
     while (lon - refLon < -180) lon += 360;
@@ -1075,6 +1353,10 @@
   let names = { A: LS.get("fb_nameA", "") }, adj = [];
   const who = (k) => (names[k] || "").trim() || ROLE[k][1];
   renderCrew2();
+  $("#melNav").onclick = (e) => {
+    e.preventDefault();
+    openMel2();
+  };
   applyTheme2(LS.get("fb_theme", "night"));
   try {
     if ("serviceWorker" in navigator && window.top === window && location.protocol === "https:") {

@@ -38,9 +38,37 @@ button,input,select{font:inherit;color:inherit}
 .brand i{width:10px;height:10px;border-radius:2px;background:var(--teal);display:inline-block;transform:rotate(45deg)}
 .chip{font-family:var(--mono);font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
 .chip b{color:var(--ink);font-weight:600}
-.top nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.top nav{flex:0 1 auto;justify-content:flex-end;margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .top nav a{color:var(--mut);text-decoration:none;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px}
 .top nav a:hover{color:var(--ink);border-color:var(--teal2)}
+
+.melnav{color:#1b1200!important;background:var(--amb);border-color:var(--amb)!important;font-weight:800}
+.rcol{display:flex;flex-direction:column;gap:10px}
+.live{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.live .lh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.live .lh b{color:var(--teal);letter-spacing:.04em}.live .lh .muted{font-size:12px;margin-right:auto}
+.live .lroute{font-size:18px;font-weight:700}
+.gsrc{position:absolute;z-index:1;left:0;right:0;top:82px;text-align:center;font-style:normal;font-size:9px;color:var(--teal)}
+tr.hl-o td{background:rgba(255,181,71,.22);font-weight:700}tr.hl-o td:first-child{box-shadow:inset 3px 0 0 var(--amb)}
+tr.hl-g td{background:rgba(79,209,161,.2);font-weight:700}tr.hl-g td:first-child{box-shadow:inset 3px 0 0 var(--grn)}
+.lvsum{font-size:13px;color:var(--teal);font-weight:700;margin-left:8px}
+.lv.turb span{background:rgba(255,181,71,.25);border-color:var(--amb)}
+.melpart .melh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.melpart .melh h3{margin:0}.melpart .melh .btn{margin-left:auto}
+.melraw{margin:0 0 8px;padding-left:18px;font-size:13px}
+.melc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--card)}
+.melc.miss{color:var(--amb);border-color:var(--amb)}
+.melc .mt2{font-size:15px;margin-bottom:4px}
+.mels{border-top:1px dashed var(--line);padding-top:6px;margin-top:6px}
+.kvs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.kvs span{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 8px;color:var(--mut)}.kvs b{color:var(--ink)}
+#melOv{display:none;position:fixed;inset:0;z-index:3000;background:var(--bg);flex-direction:column}
+#melOv.open{display:flex}
+.melbar{display:flex;gap:10px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}.melbar b{color:var(--amb)}.melbar .btn{margin-left:auto}
+#melF{flex:1;border:0;width:100%;background:#0a1224}
+.star{background:none;border:0;color:var(--mut);font-size:20px;line-height:1;cursor:pointer;padding:2px 4px;min-width:32px;min-height:32px}
+.star.on{color:#ffc83d}
+.starc b{font-family:var(--mono);margin-left:4px}.starc.on{background:#a77a00;border-color:#ffc83d}
+.abbr{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.abbr b{color:var(--teal);margin-right:2px}.abbr i{font-style:normal;color:var(--ink);font-weight:700}.abbr small{opacity:.75}
+.eralbl span{position:absolute;transform:translate(6px,-50%);font-family:var(--mono);font-size:10px;color:#c9a2ff;text-shadow:0 0 3px var(--halo),0 0 3px var(--halo);white-space:nowrap}
 .thm{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:13px;color:var(--ink);cursor:pointer;min-height:32px}
 .thm .sun{display:none}html[data-fb=day] .thm .sun{display:block}html[data-fb=day] .thm .moon{display:none}
 .thm .moon{color:#ffd27a}.thm .sun{color:#e09000}
@@ -72,7 +100,7 @@ td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
 <header class="top">
   <div class="brand"><i></i>FLIGHT BRIEF <small id="ver" style="font-weight:400;color:var(--mut);font-size:11px"></small></div>
   <div class="chip" id="topChip"><span>OFP를 첨부하면 비행 정보가 여기에 표시됩니다</span></div>
-  <nav><button class="thm" id="thm" aria-label="주간/야간 화면 전환" title="주간/야간 화면 전환"><svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><span id="thmT">야간</span></button><a href="#s1">OFP</a><a href="#s2">운항</a><a href="#s3">NOTAM</a><a href="#s4">ROUTE</a><a href="#s5">CREW REST</a></nav>
+  <nav><button class="thm" id="thm" aria-label="주간/야간 화면 전환" title="주간/야간 화면 전환"><svg class="moon" viewBox="0 0 24 24" width="18" height="18"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg><span id="thmT">야간</span></button><a href="#s1">OFP</a><a href="#s2">운항</a><a href="#s3">NOTAM</a><a href="#s4">ROUTE</a><a href="#s5">CREW REST</a><a href="#" id="melNav" class="melnav">MEL</a></nav>
 </header>
 <script>document.getElementById("thm").onclick=function(){var d=document.documentElement,t=d.getAttribute("data-fb")==="day"?"night":"day";d.setAttribute("data-fb",t);try{localStorage.setItem("fb_theme",JSON.stringify(t))}catch(e){}var x=document.getElementById("thmT");if(x)x.textContent=t==="day"?"주간":"야간"};</script>
 <main>
@@ -122,7 +150,7 @@ td.n,th.n{text-align:right;font-family:var(--mono);white-space:nowrap}
 .trip b{font-size:20px;color:var(--teal)}
 .trip.alt{padding-left:74px;border-top:1px dashed var(--line);padding-top:8px}.trip.alt b{font-size:17px;color:var(--amb)}
 .aprow.alt{border-top:0!important}
-.gate{position:relative;width:92px;height:80px;display:block;cursor:text}
+.gate{position:relative;width:92px;height:80px;display:block;cursor:text;margin-bottom:12px}
 .gate::before{content:"";position:absolute;inset:0;background:var(--teal);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .gate::after{content:"";position:absolute;inset:4px 5px 3px;background:var(--card2);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .gate span{position:absolute;z-index:1;left:0;right:0;top:34px;text-align:center;font-size:9px;letter-spacing:.08em;color:var(--mut)}
@@ -260,6 +288,8 @@ details>summary{cursor:pointer;color:var(--mut);font-size:13px;padding:4px 0}
 <script src="lib/leaflet.js"></script>
 <script src="extract.js"></script>
 <script src="ko.js"></script>
+<script src="abbr.js"></script>
+<script src="lib/fflate.js"></script>
 <script src="parser.js"></script>
 <script src="analyze.js"></script>
 <script src="app.js"></script>
