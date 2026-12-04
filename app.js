@@ -115,7 +115,10 @@
     m.textContent = t;
     m.style.color = isErr ? "var(--red)" : "";
   }, metricFt2 = function(l) {
-    return esc(l).replace(/\bS(\d{4})\b/, (m, x) => m + ' <span class="muted">(F' + p2(Math.round(+x * 10 * 3.28084 / 100)).padStart(3, "0") + ")</span>");
+    return esc(l).replace(/\bS(\d{4})\b/, (m, x) => {
+      const mt = +x * 10, f = M2F[mt] != null ? M2F[mt] : Math.round(mt * 3.28084 / 100);
+      return m + ' <span class="muted">(F' + String(f).padStart(3, "0") + ")</span>";
+    });
   }, gateKey2 = function(ic) {
     return "fb_gate_" + S.fl + "_" + dmy(S.ofp.etd.getTime()) + "_" + ic;
   }, apRow2 = function(role, ic, ms, opt) {
@@ -159,8 +162,13 @@
     info.forEach((x, i) => {
       if ((x.kind === "BECMG" || x.kind === "FM") && x.st != null && x.st <= t && (pick < 0 || x.st >= info[pick].st)) pick = i;
     });
+    const tempo = /* @__PURE__ */ new Set();
+    info.forEach((x, i) => {
+      if (x.kind === "TEMPO" && x.st != null && x.en != null && t >= x.st && t <= x.en) tempo.add(i);
+    });
+    if (pick < 0 && !tempo.size) pick = 0;
     return info.map((x, i) => {
-      const c = i === pick ? "now" : "";
+      const c = i === pick || tempo.has(i) ? "now" : "";
       return '<div class="tl ' + c + '">' + x.g.map(wxHi2).join("\n") + "</div>";
     }).join("");
   }, wxHi2 = function(t) {
@@ -223,7 +231,7 @@
   <div class="grid2">
     <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
     <div class="sub">${wxBlk("\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1", ["ALTERNATE"], altT, "\uAD50\uCCB4 \uB3C4\uCC29")}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${o.wx.filter((w) => w.grp === "ENROUTE").map((w) => '<div class="wx">' + wxHi2(w.text) + "</div>").join("")}</details>
-      <div class="muted" style="font-size:12px;margin-top:6px">\uC8FC\uD669 \uD45C\uC2DC = \uC608\uC815 \uC2DC\uAC01 \uC774\uC804\uC5D0 \uBC14\uB00C\uAE30 \uC2DC\uC791\uD55C \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 BECMG</div></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">\uC8FC\uD669 \uD45C\uC2DC = \uC608\uC815 \uC2DC\uAC01 \uC774\uC804\uC5D0 \uBC14\uB00C\uAE30 \uC2DC\uC791\uD55C \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 BECMG \xB7 \uADF8 \uC2DC\uAC01\uC5D0 \uAC78\uB9AC\uB294 TEMPO/PROB \xB7 \uD574\uB2F9 \uC5C6\uC73C\uBA74 \uCCAB \uC904 TAF</div></div>
   </div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
@@ -485,7 +493,11 @@
     for (const [a, b2] of o.turb || []) {
       const i = idx(a), j = idx(b2);
       if (i < 0 || j < 0) continue;
-      L.polyline(R.pts.slice(Math.min(i, j), Math.max(i, j) + 1).map((p) => [p.lat, p.lonU]), { color: "#ffb547", weight: 9, opacity: 0.35, lineCap: "butt" }).bindPopup("\uB09C\uAE30\uB958 \uC608\uBCF4 " + esc(a) + " \u2192 " + esc(b2) + "<br>" + esc(o.turbLvl)).addTo(LY.turb);
+      const seg = R.pts.slice(Math.min(i, j), Math.max(i, j) + 1), ea = R.pts[i].el, eb = R.pts[j].el;
+      const tt = (ea != null ? hmStr(ea) : "?") + " ~ " + (eb != null ? hmStr(eb) : "?");
+      L.polyline(seg.map((p) => [p.lat, p.lonU]), { color: "#ffb547", weight: 9, opacity: 0.35, lineCap: "butt" }).bindPopup("\uB09C\uAE30\uB958 \uC608\uBCF4 " + esc(a) + " \u2192 " + esc(b2) + "<br>\uC774\uB959 \uD6C4 " + tt + " (" + hhmm(t0 + (ea || 0) * 6e4) + "\u2013" + hhmm(t0 + (eb || 0) * 6e4) + "Z)<br>" + esc(o.turbLvl)).addTo(LY.turb);
+      const mid = seg[Math.floor(seg.length / 2)], mid2 = seg[Math.ceil((seg.length - 1) / 2)];
+      L.marker([(mid.lat + mid2.lat) / 2, (mid.lonU + mid2.lonU) / 2], { pane: "labels", interactive: false, icon: L.divIcon({ className: "turblbl", html: "<span>" + esc(tt) + "</span>", iconSize: null }) }).addTo(LY.turb);
     }
     S.layers = {};
     const list = S.N.list.filter((n) => !n.dup);
@@ -721,7 +733,7 @@
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, vText = vText2, ntCard = ntCard2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v7";
+  const APP_VER = "v8";
   const LS = {
     get(k, d) {
       try {
@@ -873,6 +885,7 @@
     return p2(d.getUTCMonth() + 1) + "/" + p2(d.getUTCDate()) + "(" + WD[d.getUTCDay()] + ") " + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes());
   };
   const zFull = (ms, off) => hhmm(ms) + 'Z <span class="muted">(' + utcLbl(off) + ")</span>";
+  const M2F = { 13100: 430, 12500: 411, 12200: 401, 11900: 391, 11600: 381, 11300: 371, 11e3: 361, 10700: 351, 10400: 341, 10100: 331, 9800: 321, 9500: 311, 9200: 301, 8900: 291, 8400: 276, 8100: 266, 7800: 256, 7500: 246, 7200: 236, 6900: 226, 6600: 217, 6300: 207, 6e3: 197, 5700: 187, 5400: 177, 5100: 167, 4800: 157, 4500: 148, 4200: 138, 3900: 128, 3600: 118, 3300: 108, 3e3: 98, 2700: 89, 2400: 79, 2100: 69, 1800: 59, 1500: 49, 1200: 39, 900: 30, 600: 20, 300: 10 };
   const hm = (s) => {
     const m = /(\d{1,2})[.:](\d{2})/.exec(s || "");
     return m ? +m[1] * 60 + +m[2] : null;
