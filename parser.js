@@ -112,6 +112,11 @@
       if (am) o.fplAlts = am[3].split(/\s+/);
       m = /RIF\/(.+?)\s+(?:RMK|SEL|CODE|PER|$)/.exec(ft);
       if (m) o.rif = m[1];
+      if (o.rif) {
+        const rt = o.rif.trim().split(/\s+/);
+        o.rifPoint = rt[0];
+        o.rifApt = /^[A-Z]{4}$/.test(rt[rt.length - 1]) ? rt[rt.length - 1] : "";
+      }
       o.levels = [...ft.matchAll(/\b([A-Z]{2,5})\/([NK]\d{4})([FS]\d{3,4})/g)].map((x) => x[1] + " " + x[3]);
       m = /-([NK]\d{4})([FS]\d{3,4})\s/.exec(ft);
       if (m) o.levels.unshift("\uCD08\uAE30 " + m[2]);
@@ -135,6 +140,25 @@
       o.turb = [...dt.matchAll(/(?:EXPECTED\s+)?FROM\s+([A-Z0-9]{2,5})\s+TO\s+([A-Z0-9]{2,5})/g)].map((x) => [x[1], x[2]]);
       const tl = /(LGT|MOD|SEV)[-A-Z]*\s+TURBULENCE/.exec(dt);
       o.turbLvl = tl ? tl[0] : "";
+    }
+    if (o.rifApt) {
+      const ra = new RegExp("ROUTE TO ALTN\\s*:\\s*" + o.rifApt + "[\\s\\S]{0,400}?ALTERNATE\\s+-\\s*\\d+\\s+([A-Z]{4})").exec(all);
+      if (ra) o.rifAlt = ra[1];
+    }
+    o.srSegs = [];
+    let cur = null;
+    for (const w of o.wpts) {
+      const nm = w.id === "FIR" && w.firEntry ? "FIR(" + w.firEntry + ")" : w.id;
+      if (w.sr >= 4) {
+        if (!cur) {
+          cur = { a: nm, b: nm, ea: w.el, eb: w.el, max: w.sr };
+          o.srSegs.push(cur);
+        } else {
+          cur.b = nm;
+          cur.eb = w.el;
+          cur.max = Math.max(cur.max, w.sr);
+        }
+      } else cur = null;
     }
     o.wx = parseWx(lines);
     return o;
@@ -163,6 +187,11 @@
         p.rf = +(rf[2] || rf[1]);
       }
       if (wind) p.wind = wind[1].slice(0, 3) + "/" + wind[1].slice(3);
+      const sr = /(?:\d{5}[PM]\d{3}|\d{5}\s000)\s+(\d{2})\s+(\d{3})/.exec(a[7]);
+      if (sr) {
+        p.sr = +sr[1];
+        p.tas = +sr[2];
+      }
       let k = j + 1;
       while (k < L.length && !L[k].trim()) k++;
       const c = L[k] || "";

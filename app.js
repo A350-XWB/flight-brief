@@ -4,7 +4,7 @@
       DB = d;
       for (const k in d.ap) {
         const a = d.ap[k];
-        AP[k] = [a[0], a[1], d.tz[a[2]], a[3], a[4]];
+        AP[k] = [a[0], a[1], d.tz[a[2]], a[3], a[4], a[5]];
         IATA[k] = a[3];
       }
     }).catch(() => {
@@ -106,23 +106,71 @@
       styleWorld2();
       renderMap2();
     }
+    if (S && AMM.map && AMM.lay && $("#ammSel")) ammShow($("#ammSel").value, S.N.list.find((n) => {
+      var _a;
+      return n.key === ((_a = (document.querySelector(".nt.sel") || {}).dataset) == null ? void 0 : _a.k);
+    }) || null);
   }, msg2 = function(t, isErr) {
     const m = $("#loadMsg");
     m.textContent = t;
     m.style.color = isErr ? "var(--red)" : "";
+  }, metricFt2 = function(l) {
+    return esc(l).replace(/\bS(\d{4})\b/, (m, x) => m + ' <span class="muted">(F' + p2(Math.round(+x * 10 * 3.28084 / 100)).padStart(3, "0") + ")</span>");
+  }, gateKey2 = function(ic) {
+    return "fb_gate_" + S.fl + "_" + dmy(S.ofp.etd.getTime()) + "_" + ic;
+  }, apRow2 = function(role, ic, ms, opt) {
+    const tz = tzOf2(ic), off = offOf2(tz, ms), a = AP[ic];
+    const gate = opt.gate ? `<label class="gate" title="\uAC8C\uC774\uD2B8 \uBC88\uD638 \uC785\uB825"><span>GATE</span><input type="text" data-gate="${esc(ic)}" maxlength="5" value="${esc(LS.get(gateKey2(ic), ""))}" placeholder="\u2014" autocomplete="off" inputmode="text"></label>` : "";
+    return `<div class="aprow${opt.alt ? " alt" : ""}"><div class="role">${role}</div>
+    <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>
+      <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.note || ""}</div>${gate}</div>`;
+  }, tafDate2 = function(dd, hh, mm, ref) {
+    const r = new Date(ref);
+    let y = r.getUTCFullYear(), mo = r.getUTCMonth();
+    if (dd < r.getUTCDate() - 15) mo++;
+    else if (dd > r.getUTCDate() + 15) mo--;
+    return Date.UTC(y, mo, dd, hh, mm || 0);
+  }, tafHtml2 = function(text, t) {
+    const lines = text.split("\n"), grp = [];
+    for (const l of lines) {
+      if (!grp.length || /^(BECMG|TEMPO|PROB\d*|FM\d{6})/.test(l)) grp.push([l]);
+      else grp[grp.length - 1].push(l);
+    }
+    const info = grp.map((g, i) => {
+      const s = g.join(" ");
+      let st = null, en = null, kind = i === 0 ? "BASE" : s.split(/\s/)[0];
+      let m = /FM(\d{2})(\d{2})(\d{2})/.exec(s);
+      if (m && i > 0) {
+        kind = "FM";
+        st = tafDate2(+m[1], +m[2], +m[3], t);
+      } else if (m = /\b(\d{2})(\d{2})\/(\d{2})(\d{2})\b/.exec(s)) {
+        st = tafDate2(+m[1], +m[2], 0, t);
+        en = tafDate2(+m[3], +m[4], 0, t);
+      }
+      if (/^PROB\d+\s+TEMPO/.test(s)) kind = "TEMPO";
+      else if (/^PROB/.test(s)) kind = "TEMPO";
+      return { g, kind, st, en };
+    });
+    for (let i = 0; i < info.length; i++) if (info[i].kind === "FM") {
+      const nx = info.slice(i + 1).find((x) => x.kind === "FM");
+      info[i].en = nx ? nx.st : info[0].en;
+    }
+    return info.map((x) => {
+      let c = "";
+      if (x.st != null && x.en != null && t >= x.st && t <= x.en) c = x.kind === "BASE" ? "base" : "now";
+      else if (x.kind === "BECMG" && x.en != null && t > x.en) c = "done";
+      return '<div class="tl ' + c + '">' + x.g.map(wxHi2).join("\n") + "</div>";
+    }).join("");
   }, wxHi2 = function(t) {
     return esc(t).replace(/(\s)((?:\+|-|VC)?(?:TS|FZ|SN|GR|FG|SQ|FC|\+RA)\w*)(?=\s|$)/g, "$1<strong>$2</strong>").replace(/(\s)((?:-)?(?:RA|DZ|SH\w+|BR|HZ|BLSN|DU|SA))(?=\s|$)/g, "$1<em>$2</em>").replace(/\b((?:BKN|OVC)00\d|VV00\d)\b/g, "<strong>$1</strong>").replace(/(\s)(0[0-9]00|1[0-4]00)(?=\s|$)/g, "$1<strong>$2</strong>").replace(/\b(\d{3}\d{2}G\d{2}(?:KT|MPS))\b/g, "<em>$1</em>");
   }, renderInfo2 = function() {
     const o = S.ofp, t0 = o.etd.getTime(), t1 = o.eta.getTime();
-    const dTz = tzOf2(o.dep), aTz = tzOf2(o.dest), dOff = offOf2(dTz, t0), aOff = offOf2(aTz, t1), kOff = 540;
-    const apn = (i) => AP[i] ? esc(AP[i][4]) + (AP[i][3] ? " \xB7 " + esc(AP[i][3]) : "") : "";
     const fuel = o.fuel.map((f) => "<tr><td>" + esc(f.k) + '</td><td class="n">' + fmtN(f.v) + '</td><td class="n">' + esc(f.t.replace(".", ":")) + "</td></tr>").join("");
     const wt = [["ZFW", "MZFW"], ["TOW", "MTOW"], ["LDW", "MLDW"], ["TOF", null], ["TIF", null], ["PLD", null], ["SOW", null], ["AGTOW", null]].filter(([a]) => o.wt[a] != null).map(([a, b]) => "<tr><td>" + a + '</td><td class="n">' + fmtN(o.wt[a]) + '</td><td class="n">' + (b && o.wt[b] ? fmtN(o.wt[b]) : "") + '</td><td class="n" style="color:var(--grn)">' + (b && o.wt[b] ? fmtN(o.wt[b] - o.wt[a]) : "") + "</td></tr>").join("");
     const firName = {};
     for (const p of S.N.places) if (p.sec === "FIR") firName[p.icao] = p.name.split(",")[0];
     for (const w of o.wpts) if (w.firEntry && !firName[w.firEntry]) firName[w.firEntry] = w.firName;
-    const firs = (o.eet || []).map((e) => '<tr><td class="mono">' + e.fir + "</td><td>" + esc(firName[e.fir] || "") + '</td><td class="n">' + hmStr(e.min) + '</td><td class="n">' + hhmm(t0 + e.min * 6e4) + 'Z</td><td class="n">' + hhmm(t0 + e.min * 6e4, kOff) + "</td></tr>").join("");
-    const wx = (g) => o.wx.filter((w) => g.includes(w.grp)).map((w) => '<div class="wx">' + wxHi2(w.text) + "</div>").join("") || '<div class="muted">\uC5C6\uC74C</div>';
+    const firs = (o.eet || []).map((e) => '<tr><td class="mono">' + e.fir + "</td><td>" + esc(firName[e.fir] || "") + '</td><td class="n">' + hmStr(e.min) + '</td><td class="n">' + hhmm(t0 + e.min * 6e4) + 'Z</td><td class="n">' + hhmm(t0 + e.min * 6e4, 540) + "</td></tr>").join("");
     const pax = o.pax ? (o.pax.F[0] ? "F " + o.pax.F[0] + "/" + o.pax.F[1] + " \xB7 " : "") + "C " + o.pax.C[0] + "/" + o.pax.C[1] + " \xB7 Y " + o.pax.Y[0] + "/" + o.pax.Y[1] + " (\uCD1D " + (o.pax.F[0] + o.pax.C[0] + o.pax.Y[0]) + ")" : "\u2013";
     const kv = [
       ["\uD56D\uACF5\uAE30", (o.acType || o.type) + " \xB7 " + o.reg],
@@ -131,41 +179,54 @@
       ["\uD68C\uC0AC \uACBD\uB85C", o.route],
       ["CFP PLAN", o.plan],
       ["\uAC70\uB9AC GND/AIR", fmtN(o.gnd) + " / " + fmtN(o.nam) + " NM"],
-      ["\uD3C9\uADE0 \uBC14\uB78C\xB7\uAE30\uC628", (o.avgWind || "") + " / " + (o.avgTemp || "")],
-      ["TOC / TOD", (o.toc != null ? hmStr(o.toc) : "\u2013") + " / " + (o.tod != null ? hmStr(o.tod) : "\u2013")],
-      ["\uAD50\uCCB4\uACF5\uD56D", o.alts.map((a) => a.icao).join(" ") || (o.fplAlts || []).join(" ")],
-      ["REFILE", o.rif || "\u2013"],
+      ["REFILE POINT", o.rifPoint || "\u2013"],
+      ["REFILE \uACF5\uD56D", o.rifApt ? o.rifApt + (o.rifAlt ? " (\uAD50\uCCB4 " + o.rifAlt + ")" : "") : "\u2013"],
       ["\uC2B9\uAC1D", pax],
-      ["\uD654\uBB3C", o.cargoWt ? o.cargoWt + " LBS" : "\u2013"],
-      ["\uB514\uC2A4\uD328\uCC98", o.dispatcher || "\u2013"]
+      ["\uD654\uBB3C", o.cargoWt ? o.cargoWt + " LBS" : "\u2013"]
     ];
+    const el = (id) => {
+      const w = o.wpts.find((x) => x.id === id || x.id === "FIR" && "FIR(" + x.firEntry + ")" === id);
+      return w && w.el != null ? hmStr(w.el) : "?";
+    };
+    const alts = o.alts.length ? o.alts : (o.fplAlts || []).map((i) => ({ icao: i }));
+    const altRows = alts.map((a) => {
+      const m = a.time ? hm(a.time) : null, ta = t1 + (m || 0) * 6e4;
+      const note = '<div class="altnote">\uB3C4\uCC29 \u2192 \uAD50\uCCB4 <b class="mono">' + (m != null ? hmStr(m) : "\u2013") + "</b>" + (a.dist ? " \xB7 " + a.dist + " NM" : "") + (a.fl ? " \xB7 FL" + p2(a.fl).padStart(3, "0") : "") + (a.fuel ? " \xB7 \uC5F0\uB8CC " + fmtN(a.fuel) : "") + "</div>";
+      return apRow2("\uAD50\uCCB4", a.icao, ta, { alt: true, note });
+    }).join("");
+    const turb = (o.turb || []).map((t) => "<span>" + esc(t[0]) + " \u2192 " + esc(t[1]) + ' <b class="mono">' + el(t[0]) + " ~ " + el(t[1]) + "</b></span>").join("");
+    const sr = (o.srSegs || []).map((t) => "<span>" + esc(t.a) + (t.b !== t.a ? " \u2192 " + esc(t.b) : "") + ' <b class="mono">' + (t.ea != null ? hmStr(t.ea) : "?") + (t.eb !== t.ea ? " ~ " + hmStr(t.eb) : "") + '</b> <small class="muted">SR' + t.max + "</small></span>").join("");
+    const altT = alts[0] && alts[0].time ? t1 + hm(alts[0].time) * 6e4 : t1;
+    const wxBlk = (title, grps, t, lbl) => '<h3 class="wxh">' + title + '<span class="tag">' + lbl + " " + hhmm(t) + "Z</span></h3>" + (o.wx.filter((w) => grps.includes(w.grp)).map((w) => '<div class="wx">' + tafHtml2(w.text, t) + "</div>").join("") || '<div class="muted">\uC5C6\uC74C</div>');
     $("#info").innerHTML = `
   <div class="hero">
-    <div class="leg">
-      <div class="ap"><div class="lbl">\uCD9C\uBC1C</div><div class="ic">${esc(o.dep)}</div><div class="nm">${apn(o.dep)}</div>
-        <div class="tm">${hhmm(t0)}Z<small>\uD604\uC9C0 ${hhmm(t0, dOff)} (${utcLbl(dOff)}) \xB7 \uD55C\uAD6D ${hhmm(t0, kOff)}${dayMark(t0, kOff, t0, dOff)}</small></div></div>
-      <div class="mid"><span>${esc(S.fl)} \xB7 ${dmy(t0)}</span><div class="ln"></div><div class="dur">${hmStr(o.tripMin)}</div><span>TRIP</span></div>
-      <div class="ap" style="text-align:right"><div class="lbl">\uB3C4\uCC29</div><div class="ic">${esc(o.dest)}</div><div class="nm">${apn(o.dest)}</div>
-        <div class="tm">${hhmm(t1)}Z${dayMark(t1, 0, t0, 0)}<small>\uD604\uC9C0 ${hhmm(t1, aOff)}${dayMark(t1, aOff, t0, dOff)} (${utcLbl(aOff)})</small></div></div>
+    <div class="legs">
+      ${apRow2("\uCD9C\uBC1C", o.dep, t0, { gate: true })}
+      <div class="trip"><span class="mono">${esc(S.fl)}</span><i></i><b class="mono">${hmStr(o.tripMin)}</b><span class="muted">TRIP</span><i></i></div>
+      ${apRow2("\uB3C4\uCC29", o.dest, t1, { gate: true })}
+      ${altRows}
     </div>
     <div class="kv">${kv.map(([k, v]) => "<div><span>" + k + "</span><b>" + esc(v) + "</b></div>").join("")}</div>
   </div>
   <div class="grid2">
     <div class="sub"><h3>\uC5F0\uB8CC (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uC5F0\uB8CC</th><th class="n">\uC2DC\uAC04</th></tr>${fuel}</table></div>
     <div class="sub"><h3>\uC911\uB7C9 (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uACC4\uD68D</th><th class="n">\uD55C\uACC4</th><th class="n">\uC5EC\uC720</th></tr>${wt}</table>
-      <h3 style="margin-top:14px">\uC21C\uD56D \uACE0\uB3C4</h3><div class="lv">${(o.levels || []).map((l) => "<span>" + esc(l) + "</span>").join("") || "\u2013"}</div></div>
+      <h3 style="margin-top:14px">\uC21C\uD56D \uACE0\uB3C4</h3><div class="lv">${(o.levels || []).map((l) => "<span>" + metricFt2(l) + "</span>").join("") || "\u2013"}</div></div>
     <div class="sub"><h3>MEL / CDL</h3>${o.melcdl && o.melcdl.length ? '<ul style="margin:0;padding-left:18px">' + o.melcdl.map((m) => '<li class="mono" style="font-size:13px">' + esc(m) + "</li>").join("") + "</ul>" : '<div class="muted">\uC5C6\uC74C</div>'}
-      <h3 style="margin-top:14px">\uB09C\uAE30\uB958 \uC608\uBCF4 \uAD6C\uAC04</h3>${o.turb && o.turb.length ? '<div class="lv">' + o.turb.map((t) => "<span>" + esc(t[0]) + " \u2192 " + esc(t[1]) + "</span>").join("") + '</div><div class="muted" style="font-size:12px;margin-top:4px">' + esc(o.turbLvl) + "</div>" : '<div class="muted">\uC5C6\uC74C</div>'}
+      <h3 style="margin-top:14px">\uB09C\uAE30\uB958 \uC608\uBCF4 \uAD6C\uAC04 <small class="muted">(\uC774\uB959 \uD6C4 \uC2DC\uAC04)</small></h3>${turb ? '<div class="lv">' + turb + '</div><div class="muted" style="font-size:12px;margin-top:4px">' + esc(o.turbLvl) + "</div>" : '<div class="muted">\uC5C6\uC74C</div>'}
+      <h3 style="margin-top:14px">LGT-MOD TURB \uC608\uC0C1 (SR 4 \uC774\uC0C1)</h3>${sr ? '<div class="lv">' + sr + "</div>" : '<div class="muted">\uC5C6\uC74C</div>'}
       ${o.release ? '<details style="margin-top:10px"><summary>\uB514\uC2A4\uD328\uCE58 \uB9B4\uB9AC\uC988 \uC804\uBB38</summary><pre>' + esc(o.release) + "</pre></details>" : ""}</div>
-    <div class="sub"><h3>FIR \uD1B5\uACFC (EET \uAE30\uC900)</h3><div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th class="n">EET</th><th class="n">UTC</th><th class="n">KST</th></tr>${firs}</table></div></div>
   </div>
+  <details class="sub" style="margin-top:14px"><summary style="font-size:13px;font-weight:600">FIR \uD1B5\uACFC (EET \uAE30\uC900) \xB7 ${(o.eet || []).length}\uAC1C</summary><div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th class="n">EET</th><th class="n">UTC</th><th class="n">KST</th></tr>${firs}</table></div></details>
   <div class="grid2">
-    <div class="sub"><h3>\uCD9C\uBC1C \uAE30\uC0C1</h3>${wx(["DEPARTURE"])}<h3 style="margin-top:12px">\uB3C4\uCC29 \uAE30\uC0C1</h3>${wx(["ARRIVAL", "DESTINATION"])}</div>
-    <div class="sub"><h3>\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1</h3>${wx(["ALTERNATE"])}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${wx(["ENROUTE"])}</details></div>
+    <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
+    <div class="sub">${wxBlk("\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1", ["ALTERNATE"], altT, "\uAD50\uCCB4 \uB3C4\uCC29")}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${o.wx.filter((w) => w.grp === "ENROUTE").map((w) => '<div class="wx">' + wxHi2(w.text) + "</div>").join("")}</details>
+      <div class="muted" style="font-size:12px;margin-top:6px">\uC9C4\uD55C \uD45C\uC2DC = \uD574\uB2F9 \uC2DC\uAC01\uC5D0 \uAC78\uB9AC\uB294 TAF \uAD6C\uAC04 \xB7 \uC605\uC740 \uD45C\uC2DC = \uC774\uBBF8 \uBC14\uB010 BECMG</div></div>
   </div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
     $("#info").querySelector("[data-copy=route]").onclick = (e) => copyText2(o.routeStr || "", e.target);
+    $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => LS.set(gateKey2(i.dataset.gate), i.value.toUpperCase()));
   }, copyText2 = function(t, btn) {
     const done = (ok) => {
       if (btn) {
@@ -187,10 +248,10 @@
     const t0 = S.ofp.etd.getTime();
     const eto = n.etoMin != null && n.dist != null && n.dist < 400 ? '<span class="v">\uCD5C\uADFC\uC811 ' + hhmm(t0 + n.etoMin * 6e4) + "Z \xB7 " + (n.etoFL ? "FL" + n.etoFL : n.etoPhase) + "</span>" : "";
     const fg = n.F ? '<span class="v">\uACE0\uB3C4 ' + esc(n.F) + " ~ " + esc(n.G) + "</span>" : "";
-    return `<div class="nt${n.level === 1 && n.status === "outside" ? " dim" : ""}" id="nt-${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}">
+    return `<div class="nt${n.level === 1 && n.status === "outside" ? " dim" : ""}${AMM_SEC.includes(n.sec) ? " ammable" : ""}"${AMM_SEC.includes(n.sec) ? ' data-k="' + esc(n.key) + '"' : ""} id="nt-${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}">
     <div class="h"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="id">${esc(n.loc)} ${esc(n.id)}</span><span class="cat">${esc(n.cat)}</span>
     <span class="tag ${ST[n.status][1]}">${ST[n.status][0]}</span>${n.tags.map((t) => '<span class="tag">' + esc(t) + "</span>").join("")}
-    ${n.shapes.length || n.segs.length ? '<button class="lnk" data-map="' + esc(n.key) + '">\uC9C0\uB3C4</button>' : ""}</div>
+    ${n.shapes.length || n.segs.length ? '<button class="lnk" data-map="' + esc(n.key) + '">\uC9C0\uB3C4</button>' : ""}${AMM_SEC.includes(n.sec) ? '<button class="lnk amm-b" data-amm="' + esc(n.key) + '">AMM' + (ammRefs2(n).n ? " \u25CF" : "") + "</button>" : ""}</div>
     <div class="row" style="gap:12px;margin-top:3px"><span class="v">${esc(vText2(n))}</span>${n.D ? '<span class="v">D) ' + esc(n.D.replace(/\n/g, " ")) + "</span>" : ""}${fg}${eto}</div>
     ${n.why.length ? '<div class="why">' + esc(n.why.join(" \xB7 ")) + "</div>" : ""}
     ${n.also ? '<div class="why" style="color:var(--mut)">\uAC19\uC740 NOTAM: ' + esc(n.also.join(", ")) + " FIR\uC5D0\uB3C4 \uAC8C\uC7AC</div>" : ""}
@@ -202,7 +263,7 @@
     const key = L2.filter((n) => n.level === 3 || n.level === 2 && n.status !== "outside" && n.sec !== "ERA" && n.sec !== "REFILE" && (n.sec !== "FIR" || n.shapes.length || n.segs.length)).sort((a, b) => b.level - a.level || order2(a) - order2(b));
     const secs = ["ALL", ...new Set(L2.map((n) => n.sec))];
     const el = $("#notam");
-    el.innerHTML = `<div class="sumrow">
+    el.innerHTML = `<div class="nwrap"><div class="nleft"><div class="sumrow">
     <div class="box"><span class="lbl">\uC911\uC694</span><b style="color:#ff7d8a">${cnt(3)}</b></div><div class="box"><span class="lbl">\uC8FC\uC758</span><b style="color:var(--amb)">${cnt(2)}</b></div>
     <div class="box"><span class="lbl">\uCC38\uACE0</span><b>${cnt(1)}</b></div><div class="box"><span class="lbl">\uBE44\uD589 \uC911 \uC720\uD6A8</span><b style="color:var(--grn)">${L2.filter((n) => n.status === "active").length}</b></div>
     <div class="box"><span class="lbl">D) \uC2DC\uAC04 \uD655\uC778</span><b>${L2.filter((n) => n.status === "check").length}</b></div></div>
@@ -212,7 +273,8 @@
       <button class="fchip${NF.hideOut ? " on" : ""}" data-out="1">\uC2DC\uAC04 \uC678 \uC228\uAE30\uAE30</button>
       <select id="nfSec" aria-label="\uAD6C\uBD84">${secs.map((s) => `<option value="${s}"${NF.sec === s ? " selected" : ""}>${s === "ALL" ? "\uC804\uCCB4 \uAD6C\uBD84" : SEC[s] || s}</option>`).join("")}</select>
       <input type="search" id="nfQ" placeholder="\uAC80\uC0C9 (\uC608: RWY, ILS, W69)" value="${esc(NF.q)}" style="flex:1 1 180px"></div>
-    <div id="nlist"></div>`;
+    <div id="nlist"></div></div>${ammPaneHtml2()}</div>`;
+    ammInit2();
     el.querySelectorAll("[data-lv]").forEach((b) => b.onclick = () => {
       const l = +b.dataset.lv;
       NF.lv = NF.lv.includes(l) ? NF.lv.filter((x) => x !== l) : [...NF.lv, l];
@@ -269,7 +331,86 @@
       ${p.info.length ? '<div class="ginfo">' + esc(p.info.slice(0, 4).join("  \xB7  ")) + "</div>" : ""}${p.seeRef ? '<div class="ginfo">' + esc(p.seeRef) + "</div>" : ""}
       ${items.map(ntCard2).join("") || '<div class="nt muted">\uD574\uB2F9 NOTAM \uC5C6\uC74C</div>'}</details>`;
     }).join("") || '<div class="muted">\uC870\uAC74\uC5D0 \uB9DE\uB294 NOTAM\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
-    $("#nlist").querySelectorAll("[data-map]").forEach((b) => b.onclick = () => showOnMap2(b.dataset.map));
+    $("#nlist").querySelectorAll("[data-map]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      showOnMap2(b.dataset.map);
+    });
+    $("#nlist").querySelectorAll("[data-amm]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      showAmm2(b.dataset.amm);
+    });
+    $("#nlist").querySelectorAll(".nt[data-k]").forEach((c) => c.addEventListener("click", (e) => {
+      if (e.target.closest("summary,button,a,input,pre")) return;
+      showAmm2(c.dataset.k);
+    }));
+  }, ammRefs2 = function(n) {
+    if (n._amm) return n._amm;
+    const T = ((n.E || n.body) + "").toUpperCase().replace(/\s+/g, " ");
+    const R = { rwy: /* @__PURE__ */ new Set(), twy: /* @__PURE__ */ new Set(), std: /* @__PURE__ */ new Set(), pts: [] };
+    for (const m of T.matchAll(/\bRWY\s*(\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?/g)) {
+      R.rwy.add(m[1]);
+      if (m[2]) R.rwy.add(m[2]);
+    }
+    const tok = "[A-Z]{1,2}\\d{0,3}[A-Z]?(?![A-Z0-9])";
+    for (const m of T.matchAll(new RegExp("\\b(?:TWYS?|TAXIWAYS?|TAXILANES?)\\s+(" + tok + "(?:\\s*(?:,|&|/|\\bAND\\b)\\s*(?:TWY\\s+)?" + tok + ")*)", "g")))
+      for (const t of m[1].split(/\s*(?:,|&|\/|\bAND\b|\bTWY\b)\s*/)) if (t && !STOP.has(t) && /^[A-Z]{1,2}\d{0,3}[A-Z]?$/.test(t)) R.twy.add(t);
+    const st = "(?:NR\\.?\\s*)?[A-Z]{0,2}\\d{1,4}[A-Z]?(?![A-Z0-9])";
+    for (const m of T.matchAll(new RegExp("\\b(?:(?:ACFT|AIRCRAFT|PRKG|PARKING)\\s+)?(?:STANDS?|GATES?|SPOTS?|BAYS?)\\s*:?\\s*(" + st + "(?:\\s*(?:,|&|\\bAND\\b|-)\\s*" + st + ")*)", "g")))
+      for (const t of m[1].split(/\s*(?:,|&|\bAND\b)\s*/)) {
+        const v = t.replace(/^NR\.?\s*/, "");
+        if (/^[A-Z]{0,2}\d{1,4}[A-Z]?$/.test(v)) R.std.add(v);
+      }
+    for (const s of n.shapes || []) if (s.kind !== "poly" && (!S || !AP[n.place] || OFPParser.hav(s.c, [AP[n.place][0], AP[n.place][1]]) < 8)) R.pts.push(s.c);
+    R.n = R.rwy.size + R.twy.size + R.std.size + R.pts.length;
+    return n._amm = R;
+  }, ammPaneHtml2 = function() {
+    const o = S.ofp, aps = [[o.dep, "\uCD9C\uBC1C"], [o.dest, "\uB3C4\uCC29"], ...o.alts.map((a) => [a.icao, "\uAD50\uCCB4"])];
+    if (o.rifApt) aps.push([o.rifApt, "\uB9AC\uD30C\uC77C"]);
+    return `<aside class="amm" id="amm"><div class="ammh"><b>AMM</b><select id="ammSel">${aps.map(([i, r]) => `<option value="${esc(i)}">${r} ${esc(i)}</option>`).join("")}</select>
+    <button class="btn copy" id="ammDl">AMM \uBBF8\uB9AC \uBC1B\uAE30</button><button class="btn copy ammx" id="ammX" aria-label="\uB2EB\uAE30">\uB2EB\uAE30</button></div>
+    <div id="ammMap"></div><div id="ammInfo" class="ammi">\uACF5\uD56D NOTAM\uC744 \uB204\uB974\uBA74 \uAD00\uB828 \uD65C\uC8FC\uB85C\xB7\uC720\uB3C4\uB85C\xB7\uC8FC\uAE30\uC7A5\uC774 \uC5EC\uAE30\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4.</div></aside>`;
+  }, ammInit2 = function() {
+    AMM.map = null;
+    $("#ammSel").onchange = (e) => ammShow(e.target.value, null);
+    $("#ammX").onclick = () => $("#amm").classList.remove("open");
+    $("#ammDl").onclick = async (e) => {
+      const b = e.target, o = S.ofp, list = [...new Set([o.dep, o.dest, ...o.alts.map((a) => a.icao), o.rifApt].filter(Boolean))];
+      let ok = 0;
+      for (const i of list) {
+        b.textContent = i + " \uBC1B\uB294 \uC911\u2026";
+        try {
+          await ammData(i);
+          ok++;
+        } catch (er) {
+        }
+      }
+      b.textContent = ok + "/" + list.length + "\uAC1C \uC800\uC7A5\uB428";
+      setTimeout(() => b.textContent = "AMM \uBBF8\uB9AC \uBC1B\uAE30", 2500);
+    };
+  }, showAmm2 = function(key) {
+    const n = S.N.list.find((x) => x.key === key);
+    if (!n) return;
+    document.querySelectorAll(".nt.sel").forEach((x) => x.classList.remove("sel"));
+    const c = document.querySelector('.nt[data-k="' + CSS.escape(key) + '"]');
+    if (c) c.classList.add("sel");
+    $("#amm").classList.add("open");
+    $("#ammSel").value = n.place;
+    if (![...$("#ammSel").options].some((o) => o.value === n.place)) {
+      const op = document.createElement("option");
+      op.value = n.place;
+      op.textContent = (SEC[n.sec] || n.sec) + " " + n.place;
+      $("#ammSel").appendChild(op);
+      $("#ammSel").value = n.place;
+    }
+    ammShow(n.place, n);
+  }, ammLabels2 = function() {
+    if (!AMM.map || !AMM.lbl) return;
+    const z = AMM.map.getZoom();
+    for (const [m, cls] of AMM.lbl) {
+      const on = cls === "hit" || cls === "rw" || cls === "tw" && z >= 14.5 || cls === "sd" && z >= 16.5;
+      if (on && !AMM.lay.hasLayer(m)) AMM.lay.addLayer(m);
+      else if (!on && AMM.lay.hasLayer(m)) AMM.lay.removeLayer(m);
+    }
   }, styleWorld2 = function() {
     const c = MP();
     for (const [kind, l] of WL) l.setStyle(kind === "land" ? { color: c.landLn, fillColor: c.land } : kind === "bord" ? { color: c.bord } : { color: c.grat });
@@ -562,10 +703,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, vText = vText2, ntCard = ntCard2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, vText = vText2, ntCard = ntCard2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v4";
+  const APP_VER = "v5";
   const LS = {
     get(k, d) {
       try {
@@ -709,9 +850,147 @@
     if (await getLeaflet2()) renderMap2();
     else $("#map").innerHTML = '<div style="padding:20px" class="muted">\uC9C0\uB3C4 \uC5D4\uC9C4\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC778\uD130\uB137 \uC5F0\uACB0 \uD6C4 \uB2E4\uC2DC \uC5F4\uC5B4 \uC8FC\uC138\uC694.</div>';
   }
+  const WD = ["\uC77C", "\uC6D4", "\uD654", "\uC218", "\uBAA9", "\uAE08", "\uD1A0"];
+  const koName = (i) => window.KO_AP && KO_AP[i] || AP[i] && AP[i][5] || i;
+  const ltFull = (ms, off) => {
+    const d = new Date(ms + off * 6e4);
+    return p2(d.getUTCMonth() + 1) + "/" + p2(d.getUTCDate()) + "(" + WD[d.getUTCDay()] + ") " + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes());
+  };
+  const zFull = (ms, off) => hhmm(ms) + 'Z <span class="muted">(' + utcLbl(off) + ")</span>";
+  const hm = (s) => {
+    const m = /(\d{1,2})[.:](\d{2})/.exec(s || "");
+    return m ? +m[1] * 60 + +m[2] : null;
+  };
   const NF = { lv: LS.get("fb_nf_lv", [3, 2, 1]), hideOut: LS.get("fb_nf_out", false), sec: "ALL", q: "" };
   const ST = { active: ["\uBE44\uD589 \uC911 \uC720\uD6A8", "st-active"], outside: ["\uBE44\uD589 \uC2DC\uAC04 \uC678", "st-outside"], check: ["D) \uC2DC\uAC04 \uD655\uC778", "st-check"] };
   const LVL = { 3: ["\uC911\uC694", "l3"], 2: ["\uC8FC\uC758", "l2"], 1: ["\uCC38\uACE0", "l1"] };
+  const AMM_SEC = ["DEP", "DEST", "ALTN", "REFILE", "ERA"];
+  const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null };
+  const STOP = /* @__PURE__ */ new Set(["CL", "ON", "OF", "TO", "AT", "IS", "IN", "BY", "FM", "AND", "BTN", "LTD", "FOR", "NR", "U", "S", "AS", "OR", "NO", "THE", "WI", "DUE", "MAX", "EXC", "ALL", "PPR", "CLSD", "AVBL"]);
+  async function ammData(icao) {
+    if (AMM.cache[icao]) return AMM.cache[icao];
+    try {
+      const c = await caches.open("fb-amm");
+      const r = await c.match("amm-" + icao);
+      if (r) return AMM.cache[icao] = await r.json();
+    } catch (e) {
+    }
+    const a = AP[icao];
+    if (!a) throw new Error("\uACF5\uD56D \uC88C\uD45C \uC5C6\uC74C");
+    const dl = 0.06, dn = 0.06 / Math.cos(a[0] * Math.PI / 180);
+    const bb = [a[0] - dl, a[1] - dn, a[0] + dl, a[1] + dn].map((x) => x.toFixed(4)).join(",");
+    const q = '[out:json][timeout:60];(way["aeroway"~"^(runway|taxiway|taxilane|apron|parking_position|stand|terminal)$"](' + bb + ');node["aeroway"~"^(gate|parking_position|holding_position)$"](' + bb + "););out geom;";
+    let err = "";
+    for (const url of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+      try {
+        const r = await fetch(url, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        if (!r.ok) {
+          err = "HTTP " + r.status;
+          continue;
+        }
+        const j = await r.json();
+        const d = { icao, f: j.elements.map((e) => ({ k: e.tags && e.tags.aeroway, r: (e.tags && (e.tags.ref || e.tags.name) || "").toUpperCase(), g: e.geometry ? e.geometry.map((p) => [+p.lat.toFixed(6), +p.lon.toFixed(6)]) : [[+e.lat.toFixed(6), +e.lon.toFixed(6)]] })).filter((x) => x.k) };
+        try {
+          const c = await caches.open("fb-amm");
+          await c.put("amm-" + icao, new Response(JSON.stringify(d)));
+        } catch (e) {
+        }
+        return AMM.cache[icao] = d;
+      } catch (e) {
+        err = e.message;
+      }
+    }
+    throw new Error("AMM \uC790\uB8CC\uB97C \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (\uC778\uD130\uB137 \uC5F0\uACB0\uC774 \uD544\uC694\uD558\uACE0, \uBBF8\uB9AC\uBCF4\uAE30 \uB9C1\uD06C\uC5D0\uC11C\uB294 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4) " + err);
+  }
+  const rwyHit = (ref, set) => ref.split(/[\/;\s-]+/).some((x) => set.has(x));
+  const refHit = (ref, set) => ref.split(/[;,\s]+/).some((x) => set.has(x));
+  async function ammShow(icao, sel) {
+    const info = $("#ammInfo");
+    if (!window.L) {
+      info.textContent = "\uC9C0\uB3C4 \uC5D4\uC9C4\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.";
+      return;
+    }
+    if (!AMM.map) {
+      AMM.map = L.map("ammMap", { preferCanvas: false, zoomSnap: 0.25, attributionControl: false, maxZoom: 19 }).setView([0, 0], 2);
+      AMM.map.createPane("albl");
+      AMM.map.getPane("albl").style.zIndex = 650;
+      AMM.map.getPane("albl").style.pointerEvents = "none";
+      AMM.map.on("zoomend", () => ammLabels2());
+    }
+    setTimeout(() => AMM.map.invalidateSize(), 30);
+    info.innerHTML = '<span class="muted">' + esc(icao) + " \uC9C0\uB3C4 \uBD88\uB7EC\uC624\uB294 \uC911\u2026</span>";
+    let d;
+    try {
+      d = await ammData(icao);
+    } catch (e) {
+      info.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + "</span>";
+      if (AMM.lay) AMM.lay.clearLayers();
+      return;
+    }
+    if (AMM.lay) AMM.map.removeLayer(AMM.lay);
+    AMM.lay = L.layerGroup().addTo(AMM.map);
+    AMM.lbl = [];
+    const dark = !day(), col = dark ? { apron: "#24364f", rwy: "#5d6f88", twy: "#c9a227", std: "#7f93ad", lbl: "#e6eef8" } : { apron: "#d9dee6", rwy: "#3c4a5e", twy: "#d4a80f", std: "#7a8aa0", lbl: "#14213a" };
+    const nots = S.N.list.filter((n) => n.place === icao && AMM_SEC.includes(n.sec) && !n.coad && ammRefs2(n).n);
+    const lvC = (n) => n.status === "outside" ? "#8aa0b6" : n.level === 3 ? "#ff4d5e" : n.level === 2 ? "#ff9f43" : "#3ad1ff";
+    const hitBy = (f) => {
+      const out = [];
+      for (const n of nots) {
+        const R2 = ammRefs2(n);
+        if (f.k === "runway" && rwyHit(f.r, R2.rwy) || (f.k === "taxiway" || f.k === "taxilane") && refHit(f.r, R2.twy) || (f.k === "parking_position" || f.k === "stand" || f.k === "gate") && refHit(f.r, R2.std)) out.push(n);
+      }
+      return out;
+    };
+    const lbl = (ll, t, cls) => {
+      const m = L.marker(ll, { pane: "albl", interactive: false, icon: L.divIcon({ className: "albl " + cls, html: "<span>" + esc(t) + "</span>", iconSize: null }) });
+      AMM.lbl.push([m, cls]);
+      return m;
+    };
+    const order3 = { apron: 0, terminal: 0, runway: 1, taxiway: 2, taxilane: 2, parking_position: 3, stand: 3, gate: 4, holding_position: 4 };
+    const fs = d.f.slice().sort((a, b) => (order3[a.k] || 0) - (order3[b.k] || 0));
+    const selB = L.latLngBounds([]), allB = L.latLngBounds([]);
+    for (const f of fs) {
+      const hits = hitBy(f), isSel = sel && hits.includes(sel), top = hits.sort((a, b) => b.level - a.level)[0];
+      const c = top ? lvC(top) : null;
+      let l = null;
+      if (f.k === "apron" || f.k === "terminal") l = L.polygon(f.g, { stroke: false, fillColor: f.k === "terminal" ? dark ? "#33475f" : "#b9c3d0" : col.apron, fillOpacity: 1, interactive: false });
+      else if (f.k === "runway") {
+        L.polyline(f.g, { color: c || col.rwy, weight: isSel ? 16 : 12, opacity: 1, lineCap: "butt", interactive: !!top }).addTo(AMM.lay);
+        l = L.polyline(f.g, { color: "#ffffff", weight: 1, dashArray: "8 8", opacity: 0.8, interactive: false });
+        const ds = f.r.split("/");
+        if (ds[0]) lbl(f.g[0], ds[0], "rw").addTo(AMM.lay);
+        if (ds[1]) lbl(f.g[f.g.length - 1], ds[1], "rw").addTo(AMM.lay);
+      } else if (f.k === "taxiway" || f.k === "taxilane") {
+        l = L.polyline(f.g, { color: c || col.twy, weight: top ? isSel ? 7 : 5 : f.k === "taxilane" ? 1 : 2, opacity: top ? 1 : 0.8, interactive: !!top });
+        if (f.r) lbl(f.g[Math.floor(f.g.length / 2)], f.r, top ? "hit" : "tw").addTo(AMM.lay);
+      } else if (f.g.length > 1) {
+        l = L.polyline(f.g, { color: c || col.std, weight: top ? 4 : 1, interactive: !!top });
+        if (f.r) lbl(f.g[0], f.r, top ? "hit" : "sd").addTo(AMM.lay);
+      } else if (f.k !== "holding_position") {
+        l = L.circleMarker(f.g[0], { radius: top ? 6 : 2, color: c || col.std, weight: 1, fillOpacity: 1, interactive: !!top });
+        if (f.r) lbl(f.g[0], f.r, top ? "hit" : "sd").addTo(AMM.lay);
+      }
+      if (!l) continue;
+      if (top) l.bindPopup(() => hits.map((n) => '<b class="mono">' + esc(n.id) + "</b> " + esc(n.sum)).join("<hr>"));
+      l.addTo(AMM.lay);
+      f.g.forEach((p) => allB.extend(p));
+      if (isSel) f.g.forEach((p) => selB.extend(p));
+    }
+    for (const n of nots) for (const p of ammRefs2(n).pts) {
+      L.circleMarker(p, { radius: n === sel ? 8 : 5, color: lvC(n), weight: 2, fillOpacity: 0.5 }).bindPopup('<b class="mono">' + esc(n.id) + "</b> " + esc(n.sum)).addTo(AMM.lay);
+      if (n === sel) selB.extend(p);
+    }
+    if (!d.f.length) {
+      info.innerHTML = '<span class="muted">\uC774 \uACF5\uD56D\uC758 \uC9C0\uB3C4 \uC790\uB8CC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.</span>';
+      return;
+    }
+    if (selB.isValid()) AMM.map.fitBounds(selB.pad(0.6), { maxZoom: 16 });
+    else if (allB.isValid()) AMM.map.fitBounds(allB, { padding: [10, 10] });
+    ammLabels2();
+    const R = sel ? ammRefs2(sel) : null;
+    const miss = R ? [...R.rwy].filter((x) => !d.f.some((f) => f.k === "runway" && rwyHit(f.r, /* @__PURE__ */ new Set([x])))).concat([...R.twy].filter((x) => !d.f.some((f) => (f.k === "taxiway" || f.k === "taxilane") && refHit(f.r, /* @__PURE__ */ new Set([x])))), [...R.std].filter((x) => !d.f.some((f) => /parking|stand|gate/.test(f.k) && refHit(f.r, /* @__PURE__ */ new Set([x]))))) : [];
+    info.innerHTML = (sel ? '<div><span class="tag ' + LVL[sel.level][1] + '">' + LVL[sel.level][0] + '</span> <b class="mono">' + esc(sel.id) + "</b> " + esc(sel.sum) + '</div><div class="mono" style="font-size:12px;margin-top:4px">' + [R.rwy.size ? "\uD65C\uC8FC\uB85C " + [...R.rwy].join(", ") : "", R.twy.size ? "\uC720\uB3C4\uB85C " + [...R.twy].join(", ") : "", R.std.size ? "\uC8FC\uAE30\uC7A5/\uAC8C\uC774\uD2B8 " + [...R.std].join(", ") : "", R.pts.length ? "\uC88C\uD45C " + R.pts.length + "\uACF3" : ""].filter(Boolean).join(" \xB7 ") + "</div>" + (miss.length ? '<div class="muted" style="font-size:12px">\uC9C0\uB3C4\uC5D0\uC11C \uBABB \uCC3E\uC740 \uD56D\uBAA9: ' + esc(miss.join(", ")) + "</div>" : "") + (!R.n ? '<div class="muted" style="font-size:12px">\uC774 NOTAM\uC5D0\uC11C\uB294 \uC9C0\uB3C4\uC5D0 \uD45C\uC2DC\uD560 \uC704\uCE58\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.</div>' : "") : "") + '<div class="muted" style="font-size:11px;margin-top:6px">' + esc(icao) + " \uAD00\uB828 NOTAM " + nots.length + "\uAC74 \uC0C9 \uD45C\uC2DC (\uBE68\uAC15 \uC911\uC694 \xB7 \uC8FC\uD669 \uC8FC\uC758 \xB7 \uD30C\uB791 \uCC38\uACE0 \xB7 \uD68C\uC0C9 \uC2DC\uAC04 \uC678) \xB7 OpenStreetMap \uC790\uB8CC \uAE30\uBC18 \uCC38\uACE0\uC6A9, \uACF5\uC2DD \uACF5\uD56D\uB3C4 \uC544\uB2D8</div>";
+  }
   let map = null, worldP = null, LY = {}, refLon = 0, WL = [];
   const day = () => document.documentElement.dataset.fb === "day";
   const MP = () => day() ? { land: "#f4f1e8", landLn: "#9fb3c8", bord: "#b3c2d3", grat: "#bfd2e4", case: "#ffffff", route: "#0b8aa0", wFill: "#ffffff", wLn: "#0b6070", ap: "#ffffff" } : { land: "#1c3050", landLn: "#3a5a84", bord: "#4a6a96", grat: "#1a2c45", case: "#0b1220", route: "#2fd0e6", wFill: "#0b1220", wLn: "#bfefff", ap: "#0b1220" };
