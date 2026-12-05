@@ -89,6 +89,11 @@
       if (r) o.routeStr = r[0].trim().replace(/\s+/g, " ");
     }
     o.airways = o.routeStr ? [...new Set(o.routeStr.split(/\s|\.\./).filter((t) => /^[A-Z]{1,2}\d{1,4}[A-Z]?$/.test(t)))] : [];
+    o.altRoutes = {};
+    for (const r of all.matchAll(/ROUTE TO ALTN\s*:\s*([A-Z0-9 .\/]+?)\s*$/gm)) {
+      const rt = r[1].trim(), en = (rt.match(/([A-Z]{4})$/) || [])[1];
+      if (en && !o.altRoutes[en]) o.altRoutes[en] = rt;
+    }
     o.alts = [];
     for (const r of T.matchAll(/ALTERNATE\s+-\s*\d+\s+([A-Z]{4})\s+(\d{3})\s+(\d{3})\s+(\d{4})\s+(\d{3})\s+([PM]\d{3})\s+(\d{2}\.\d{2})\s+(\d+)/g))
       o.alts.push({ icao: r[1], dist: +r[4], fl: +r[5], wc: r[6], time: r[7], fuel: +r[8] });

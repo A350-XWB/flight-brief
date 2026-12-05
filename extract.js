@@ -1,10 +1,26 @@
 (function(g) {
   function itemsToLines(items) {
     const rows = [];
+    let vert = 0, hor = 0;
+    for (const it of items) if (it.str && it.str.trim()) {
+      if (Math.abs(it.transform[1]) > Math.abs(it.transform[0])) vert++;
+      else hor++;
+    }
+    const rot = vert > hor;
     for (const it of items) {
       if (!it.str) continue;
-      const x = it.transform[4], y = it.transform[5];
-      const fs = Math.hypot(it.transform[2], it.transform[3]) || 10;
+      const t = it.transform;
+      let x = t[4], y = t[5];
+      if (rot) {
+        if (t[1] > 0) {
+          x = t[5];
+          y = -t[4];
+        } else {
+          x = -t[5];
+          y = t[4];
+        }
+      }
+      const fs = (rot ? Math.hypot(t[0], t[1]) : Math.hypot(t[2], t[3])) || 10;
       let r = null;
       for (const row of rows) if (Math.abs(row.y - y) < fs * 0.45) {
         r = row;

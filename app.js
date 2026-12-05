@@ -218,7 +218,7 @@
     const alts = o.alts.length ? o.alts : (o.fplAlts || []).map((i) => ({ icao: i }));
     const altRows = alts.map((a) => {
       const m = a.time ? hm(a.time) : null, ta = t1 + (m || 0) * 6e4;
-      const note = '<div class="altnote">\uB3C4\uCC29 \u2192 \uAD50\uCCB4' + (a.dist ? " \xB7 " + a.dist + " NM" : "") + (a.fl ? " \xB7 FL" + p2(a.fl).padStart(3, "0") : "") + (a.fuel ? " \xB7 \uC5F0\uB8CC " + fmtN(a.fuel) : "") + "</div>";
+      const note = '<div class="altnote">\uB3C4\uCC29 \u2192 \uAD50\uCCB4' + (o.altRoutes && o.altRoutes[a.icao] ? ' \xB7 <span class="mono altrt">' + esc(o.altRoutes[a.icao]) + "</span>" : "") + (a.dist ? " \xB7 " + a.dist + " NM" : "") + (a.fl ? " \xB7 FL" + p2(a.fl).padStart(3, "0") : "") + (a.fuel ? " \xB7 \uC5F0\uB8CC " + fmtN(a.fuel) : "") + "</div>";
       return `<div class="trip alt"><span class="mono">ALTN</span><i></i><b class="mono">${m != null ? hmStr(m) : "\u2013"}</b><span class="muted">\u2192 ${esc(a.icao)}</span><i></i></div>` + apRow2("\uAD50\uCCB4", a.icao, ta, { alt: true, note });
     }).join("");
     const turb = (o.turb || []).map((t) => "<span>" + esc(t[0]) + " \u2192 " + esc(t[1]) + ' <b class="mono">' + el(t[0]) + " ~ " + el(t[1]) + "</b></span>").join("");
@@ -271,6 +271,16 @@
     renderAtis2();
     wxBind2();
     briefBind2();
+    $("#info").querySelectorAll("[data-era]").forEach((b) => b.onclick = () => {
+      const ic = b.dataset.era, a = AP[ic], inf = $("#eraInfo"), on = b.classList.contains("sel");
+      $("#info").querySelectorAll(".erab.sel").forEach((x) => x.classList.remove("sel"));
+      if (on) {
+        inf.innerHTML = "";
+        return;
+      }
+      b.classList.add("sel");
+      inf.innerHTML = '<b class="mono">' + esc(ic) + (a && a[3] ? " \xB7 " + esc(a[3]) : "") + "</b> " + esc(koName(ic)) + (enName(ic) ? ' <span class="muted">' + esc(enName(ic)) + "</span>" : "") + ' \u2014 \uACBD\uB85C\uC5D0\uC11C <b class="mono">' + (b.dataset.ed ? b.dataset.ed + " NM" : "?") + "</b>";
+    });
   }, briefKey2 = function() {
     return "fb_brief_" + S.fl + "_" + dmy(S.ofp.etd.getTime());
   }, briefMin2 = function() {
@@ -343,7 +353,7 @@
       return { ic: p.icao, d: m };
     });
     const v = d.filter((x) => x.d != null), avg = v.length ? v.reduce((a, x) => a + x.d, 0) / v.length : null;
-    return '<div class="eralist"><b>ERA</b> ' + d.map((x) => '<span class="mono' + (avg != null && x.d != null && x.d < avg ? " near" : "") + '" title="' + (x.d != null ? "\uACBD\uB85C\uC5D0\uC11C " + Math.round(x.d) + "NM" : "") + '">' + esc(x.ic) + "</span>").join(" ") + (avg != null ? '<span class="eraavg">\uD3C9\uADE0 \uC774\uACA9 <b class="mono">' + Math.round(avg) + " NM</b> \xB7 \uC8FC\uD669 = \uD3C9\uADE0\uBCF4\uB2E4 \uAC00\uAE4C\uC6B4 \uACF5\uD56D</span>" : "") + "</div>";
+    return '<div class="eralist"><b>ERA</b> ' + d.map((x) => '<button class="mono erab' + (avg != null && x.d != null && x.d < avg ? " near" : "") + '" data-era="' + esc(x.ic) + '" data-ed="' + (x.d != null ? Math.round(x.d) : "") + '">' + esc(x.ic) + "</button>").join(" ") + (avg != null ? '<span class="eraavg">\uD3C9\uADE0 \uC774\uACA9 <b class="mono">' + Math.round(avg) + " NM</b> \xB7 \uC8FC\uD669 = \uD3C9\uADE0\uBCF4\uB2E4 \uAC00\uAE4C\uC6B4 \uACF5\uD56D</span>" : "") + '</div><div class="erainfo" id="eraInfo"></div>';
   }, wxEntry2 = function(w, t) {
     const u = w.kind === "TAF" && WXU[w.icao] && WXU[w.icao].taf ? WXU[w.icao] : null;
     const txt = u ? tafNorm(u.taf) : w.text;
@@ -920,6 +930,70 @@
       if (!map.hasLayer(l)) l.addTo(map);
       l.openPopup(l.getBounds ? l.getBounds().getCenter() : void 0);
     }, 350);
+  }, rosterParse2 = function(pages) {
+    const out = [];
+    let cur = null, pend = null;
+    const FL = /^\s*([A-Z0-9]{2}\d{1,4}[A-Z]?)\s+([A-Z]{3})\s+(?:(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s+)?([A-Z]{3})\s+(?:(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s+)?(\S+)\s+(.*)$/;
+    const DT = /^\s*(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s*$/;
+    const CR_ = /^\s*(CAP|FO|SO|FE|CP|SFO|F\/O)\s+([A-Z]{2,4})\s+(?:([PF]\d)\s+)?(\d{6,8})\s+(.+?)\s*$/;
+    const crew = (t) => {
+      const m = CR_.exec(t);
+      if (m && cur) cur.crew.push({ rank: m[1], duty: m[2], code: m[3] || "", id: m[4], name: m[5].replace(/\s{2,}.*$/, "").trim() });
+    };
+    for (const pg of pages) for (const l of pg) {
+      const d = DT.exec(l);
+      if (d) {
+        const v = d[1] + " " + d[2];
+        if (cur && !cur.sta) cur.sta = v;
+        else if (cur && !cur.std) cur.std = v;
+        else pend = v;
+        continue;
+      }
+      const m = FL.exec(l);
+      if (m) {
+        cur = { fl: m[1], from: m[2], std: m[3] ? m[3] + " " + m[4] : pend || "", to: m[5], sta: m[6] ? m[6] + " " + m[7] : "", ac: m[8], crew: [] };
+        pend = null;
+        out.push(cur);
+        crew(m[9]);
+        continue;
+      }
+      crew(l);
+    }
+    return out.filter((f) => f.std);
+  }, rosterMatch2 = function() {
+    if (!S) return null;
+    const o = S.ofp, dIata = (AP[o.dep] || [])[3], aIata = (AP[o.dest] || [])[3], num = (S.fl.match(/\d+/) || [""])[0];
+    const loc = ymd(o.etd.getTime(), offOf2(tzOf2(o.dep), o.etd.getTime()));
+    const c = ROS.flights.filter((f) => f.from === dIata && f.to === aIata && f.std.slice(0, 10) === loc);
+    return c.find((f) => (f.fl.match(/\d+/) || [""])[0] === num) || c[0] || null;
+  }, rosterApply2 = function(setFmt) {
+    const f = rosterMatch2();
+    ROS.cur = f;
+    if (!f) return false;
+    const fly = f.crew.filter((c) => c.duty === "FLY");
+    const n = fly.length, caps = fly.filter((c) => /^(CAP|CP)$/.test(c.rank)).length;
+    if (setFmt) {
+      CR.fmt = n >= 5 ? "5P" : n === 4 ? "2SET" : n === 3 ? "3P" : "2P";
+      LS.set("fb_cr_fmt", CR.fmt);
+      adj = [];
+    }
+    const used = {};
+    for (const c of fly) {
+      const r = CODE2ROLE[c.code];
+      if (r && !used[r]) {
+        used[r] = 1;
+        names[r] = dispName(c);
+      }
+    }
+    if (!used.A) {
+      const p = fly.find((c) => /^(CAP|CP)$/.test(c.rank));
+      if (p) names.A = dispName(p);
+    }
+    return true;
+  }, rosterPanel2 = function() {
+    const f = ROS.cur;
+    if (!f) return "";
+    return '<details class="rosp" open><summary>' + esc(f.fl) + " " + esc(f.from) + "\u2192" + esc(f.to) + " \xB7 " + esc(f.std) + " LT \uCD9C\uBC1C \xB7 \uC2B9\uBB34\uC6D0 " + f.crew.length + '\uBA85 (\uD55C\uAE00 \uC774\uB984\uC744 \uB123\uC73C\uBA74 \uB2E4\uC74C\uBD80\uD130 \uC790\uB3D9\uC73C\uB85C \uD55C\uAE00\uB85C \uD45C\uC2DC)</summary><div class="scroll"><table><tr><th>\uC9C1\uCC45</th><th>\uADFC\uBB34</th><th>\uCF54\uB4DC</th><th>\uC0AC\uBC88</th><th>\uC774\uB984</th><th>\uD55C\uAE00 \uC774\uB984</th></tr>' + f.crew.map((c) => "<tr" + (c.duty !== "FLY" ? ' class="muted"' : "") + "><td>" + esc(c.rank) + "</td><td>" + esc(c.duty) + '</td><td class="mono">' + esc(c.code) + (CODE2ROLE[c.code] && c.duty === "FLY" ? " \u2192 " + CODE2ROLE[c.code] : "") + '</td><td class="mono">' + esc(c.id) + "</td><td>" + esc(c.name) + '</td><td><input type="text" data-kn="' + esc(c.id) + '" value="' + esc(KNAME[c.id] || "") + '" placeholder="\uD55C\uAE00 \uC774\uB984" style="width:120px;min-height:34px;padding:4px 8px"></td></tr>').join("") + "</table></div></details>";
   }, crewFromOfp2 = function() {
     const o = S.ofp, bm = briefMin2();
     CR.t0 = o.etdZ || "";
@@ -952,10 +1026,25 @@
       firstFix = tgt - bnd[0];
       for (let i = 0; i < bnd.length; i++) bnd[i] += firstFix;
     }
-    let cum = 0;
+    const D = [];
+    for (let i = 0; i <= bnd.length; i++) D.push((i < bnd.length ? bnd[i] : T) - (i ? bnd[i - 1] : 0));
+    const pk = (p) => p.slice().sort().join("");
     for (let i = 0; i < bnd.length; i++) {
-      cum += (adj[i] || 0) * 5;
-      bnd[i] += cum;
+      let amt = (adj[i] || 0) * 5;
+      if (!amt) continue;
+      let j = -1;
+      for (let k = seq.length - 1; k > i; k--) if (pk(seq[k]) === pk(seq[i])) {
+        j = k;
+        break;
+      }
+      if (j < 0) j = i + 1;
+      amt = Math.max(Math.min(amt, D[j] - 5), 5 - D[i]);
+      D[i] += amt;
+      D[j] -= amt;
+    }
+    for (let i = 0, c = 0; i < bnd.length; i++) {
+      c += D[i];
+      bnd[i] = c;
     }
     for (let i = 0; i < bnd.length; i++) bnd[i] = Math.min(Math.max(bnd[i], (i ? bnd[i - 1] : 0) + 5), T - 5 * (bnd.length - i));
     const pts = [0, ...bnd, T];
@@ -974,8 +1063,23 @@
       <label>\uAD50\uB300 \uC2DC\uAC01 \uD45C\uC2DC \uAE30\uC900<select id="crB">${bOpts.map(([k, t]) => `<option value="${k}"${CR.basis === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       ${f.mid.length > 1 ? `<label style="flex-direction:row;align-items:center;gap:6px;min-height:40px"><input type="checkbox" id="crSw"${CR.swap ? " checked" : ""}>\uD734\uC2DD \uC21C\uC11C \uBC14\uAFB8\uAE30</label>` : ""}
       <button class="btn" id="crReset">\uC218\uB3D9 \uC870\uC815 \uCD08\uAE30\uD654</button><button class="btn" id="crCopy">\uAD50\uB300\uD45C \uBCF5\uC0AC</button></div>` : ""}
+    <div class="rost"><label class="btn copy" for="rosFile">\u{1F465} \uC2B9\uBB34\uC6D0 \uBA85\uB2E8 PDF \uCD94\uAC00</label><input type="file" id="rosFile" accept="application/pdf,.pdf" hidden><span class="muted" id="rosMsg">${esc(ROS.msg || "cwpCrewRosterReport PDF\uB97C \uB123\uC73C\uBA74 \uC774 \uBE44\uD589\uC758 \uC870\uC885\uC0AC\uAC00 \uC790\uB3D9\uC73C\uB85C \uB4E4\uC5B4\uAC11\uB2C8\uB2E4")}</span></div>
+    ${rosterPanel2()}
     <div class="names">${f.crew.map((k) => `<label>${ROLE[k][0]}<input type="text" data-nm="${k}" value="${esc(names[k] || "")}" placeholder="\uC774\uB984" autocomplete="off"></label>`).join("")}</div>
     <div id="crOut"></div>`;
+    $("#rosFile").onchange = async (e) => {
+      const fl = e.target.files[0];
+      e.target.value = "";
+      if (fl) await rosterLoad(fl);
+    };
+    el.querySelectorAll("[data-kn]").forEach((i) => i.onchange = () => {
+      const id = i.dataset.kn, v = i.value.trim();
+      if (v) KNAME[id] = v;
+      else delete KNAME[id];
+      LS.set("fb_kname", KNAME);
+      rosterApply2(false);
+      renderCrew2();
+    });
     el.querySelectorAll("[data-fmt]").forEach((b) => b.onclick = () => {
       CR.fmt = b.dataset.fmt;
       LS.set("fb_cr_fmt", CR.fmt);
@@ -1060,11 +1164,11 @@
     }).join("");
     out.innerHTML = `<div class="gantt"><div class="gt">${ticks.map((t, i) => `<span style="left:${x(t)}">${i === 0 || i === ticks.length - 1 || ticks.length < 9 || i % 2 === 0 ? hhmm(t0 + t * 6e4, off) : ""}</span>`).join("")}</div>${rows}
     <div class="note">\uC2DC\uC548 = \uC88C\uC11D (L \uC67C\uCABD \xB7 R \uC624\uB978\uCABD) \xB7 \uBE48\uCE78 = \uD734\uC2DD \xB7 TOC\xB7TOD \uC810\uC120 \xB7 \uC624\uB978\uCABD \uC22B\uC790 = \uC88C\uC11D \uC2DC\uAC04 (\uBAA9\uD45C ${hmStr(target)} \uB300\uBE44 \uBD84)</div></div>
-    <div class="scroll"><table><tr><th>#</th><th>\uC2DC\uAC04 (${esc(blbl)})</th><th>Z</th><th>${esc(dIc)} \uD604\uC9C0</th><th class="n">\uAE38\uC774</th><th>\uC67C\uCABD</th><th>\uC624\uB978\uCABD</th><th>\uD734\uC2DD</th><th></th></tr>
+    <div class="scroll"><table><tr><th>#</th><th>\uC2DC\uAC04 (${esc(blbl)})</th><th>Z</th><th>${esc(dIc)} \uD604\uC9C0 (${utcLbl(dOff)})</th><th class="n">\uAE38\uC774</th><th>\uC67C\uCABD</th><th>\uC624\uB978\uCABD</th><th>\uD734\uC2DD</th><th></th></tr>
     ${segs.map((s, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${hhmm(t0 + s.s * 6e4, off)}\u2013${hhmm(t0 + s.e * 6e4, off)}</td><td class="muted">${hhmm(t0 + s.s * 6e4)}\u2013${hhmm(t0 + s.e * 6e4)}</td><td class="dl">${S ? hhmm(t0 + s.s * 6e4, dOff) + "\u2013" + hhmm(t0 + s.e * 6e4, dOff) : ""}</td><td class="n">${hmStr(s.e - s.s)}</td>
       <td class="nm">${esc(who(s.L))}</td><td class="nm">${esc(who(s.R))}</td><td style="font-family:inherit">${s.rest.map((k) => esc(who(k))).join(", ")}</td>
-      <td>${i < segs.length - 1 ? `<div class="adj"><button data-a="${i}" data-d="-1" aria-label="${i + 1}\uBC88 \uB05D 5\uBD84 \uC55E\uB2F9\uAE30\uAE30">\u22125</button><button data-a="${i}" data-d="1" aria-label="${i + 1}\uBC88 \uB05D 5\uBD84 \uB2A6\uCD94\uAE30">+5</button></div>` : '<span class="muted" style="font-family:inherit">\uCC29\uB959</span>'}</td></tr>`).join("")}</table></div>
-    <div class="note">\uC774\uCC29\uB959\uC740 PIC(\uC67C\uCABD) + \uBD80\uAE30\uC7A5 C(\uC624\uB978\uCABD) \xB7 \uC21C\uD56D \uC911 \uAE30\uC7A5 \uC624\uB978\uCABD \uCC29\uC11D \uAC00\uB2A5 \xB7 \uAD50\uB300 \uC2DC\uAC01 5\uBD84 \uB2E8\uC704 \uC62C\uB9BC \xB7 \u22125/+5\uB85C \uAD50\uB300 \uC2DC\uAC01\uC744 \uC62E\uAE30\uBA74 \uB4A4\uC758 \uAD50\uB300\uAC00 \uD568\uAED8 \uBC00\uB9AC\uACE0 \uB9C8\uC9C0\uB9C9(\uCC29\uB959) \uADFC\uBB34\uC2DC\uAC04\uC774 \uB298\uAC70\uB098 \uC904\uC5B4\uB4ED\uB2C8\uB2E4${P.firstFix ? " \xB7 2SET \uCCAB \uADFC\uBB34\uB97C 2\uC2DC\uAC04 \uC774\uC0C1\uC73C\uB85C \uB9DE\uCD94\uBA70 " + P.firstFix + "\uBD84 \uB298\uB9AC\uACE0 \uB9C8\uC9C0\uB9C9 \uADFC\uBB34\uB97C \uADF8\uB9CC\uD07C \uC904\uC600\uC2B5\uB2C8\uB2E4" : ""}</div>`;
+      <td>${i < segs.length - 1 ? `<div class="adj"><button data-a="${i}" data-d="-1" aria-label="${i + 1}\uBC88 \uADFC\uBB34 5\uBD84 \uC904\uC774\uAE30">\u22125</button><button data-a="${i}" data-d="1" aria-label="${i + 1}\uBC88 \uADFC\uBB34 5\uBD84 \uB298\uB9AC\uAE30">+5</button></div>` : '<span class="muted" style="font-family:inherit">\uCC29\uB959</span>'}</td></tr>`).join("")}</table></div>
+    <div class="note">\uC774\uCC29\uB959\uC740 PIC(\uC67C\uCABD) + \uBD80\uAE30\uC7A5 C(\uC624\uB978\uCABD) \xB7 \uC21C\uD56D \uC911 \uAE30\uC7A5 \uC624\uB978\uCABD \uCC29\uC11D \uAC00\uB2A5 \xB7 \uAD50\uB300 \uC2DC\uAC01 5\uBD84 \uB2E8\uC704 \uC62C\uB9BC \xB7 \u22125/+5\uB85C \uADF8 \uADFC\uBB34\uB97C \uC904\uC774\uAC70\uB098 \uB298\uB9AC\uBA74, \uAC19\uC740 \uC870\uC885\uC0AC \uC870\uC758 \uB9C8\uC9C0\uB9C9 \uADFC\uBB34\uAC00 \uADF8\uB9CC\uD07C \uBC18\uB300\uB85C \uC870\uC808\uB429\uB2C8\uB2E4 (\uAC19\uC740 \uC870\uAC00 \uB4A4\uC5D0 \uC5C6\uC73C\uBA74 \uBC14\uB85C \uB2E4\uC74C \uADFC\uBB34)${P.firstFix ? " \xB7 2SET \uCCAB \uADFC\uBB34\uB97C 2\uC2DC\uAC04 \uC774\uC0C1\uC73C\uB85C \uB9DE\uCD94\uBA70 " + P.firstFix + "\uBD84 \uB298\uB9AC\uACE0 \uB9C8\uC9C0\uB9C9 \uADFC\uBB34\uB97C \uADF8\uB9CC\uD07C \uC904\uC600\uC2B5\uB2C8\uB2E4" : ""}</div>`;
     out.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => {
       const i = +b.dataset.a;
       adj[i] = (adj[i] || 0) + +b.dataset.d;
@@ -1077,10 +1181,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v12";
+  const APP_VER = "v14";
   const LS = {
     get(k, d) {
       try {
@@ -1223,6 +1327,7 @@
     $("#stats").innerHTML = [["\uCABD", pages.length], ["\uC6E8\uC774\uD3EC\uC778\uD2B8", ofp.wpts.length], ["NOTAM", N.list.filter((n) => !n.dup).length], ["\uC911\uC694 NOTAM", c3], ["\uC9C0\uB3C4 \uD45C\uC2DC \uAD6C\uC5ED", N.list.filter((n) => !n.dup && n.shapes.length).length]].map(([k, v]) => "<div><b>" + v + "</b>" + k + "</div>").join("");
     $("#topChip").innerHTML = "<b>" + esc(fl) + "</b><span>" + dmy(ofp.etd.getTime()) + String(ofp.etd.getUTCFullYear()).slice(2) + "</span><span><b>" + esc(ofp.dep) + "\u2192" + esc(ofp.dest) + "</b></span><span>" + esc(ofp.acType || ofp.type) + " " + esc(ofp.reg) + "</span><span>ETD " + esc(ofp.etdZ) + "Z</span>";
     crewFromOfp2();
+    rosterApply2(true);
     renderInfo2();
     renderNotam2();
     renderCrew2();
@@ -1613,6 +1718,33 @@
   const ROLE = { A: ["A \xB7 PIC \uAE30\uC7A5 \xB7 \uB0B4 \uC774\uB984 (\uACC4\uC18D \uC720\uC9C0)", "\uAE30\uC7A5 A"], B: ["B \xB7 \uAD50\uB300 \uAE30\uC7A5", "\uAE30\uC7A5 B"], E: ["E \xB7 \uAE30\uC7A5 3", "\uAE30\uC7A5 E"], C: ["C \xB7 \uBD80\uAE30\uC7A5 (\uC774\uCC29\uB959)", "\uBD80\uAE30\uC7A5 C"], D: ["D \xB7 \uBD80\uAE30\uC7A5 2", "\uBD80\uAE30\uC7A5 D"] };
   const CR = { fmt: LS.get("fb_cr_fmt", "3P"), rounds: LS.get("fb_cr_rounds", 1), swap: false, basis: LS.get("fb_cr_basis", "dep"), t0: "", dur: "" };
   let names = { A: LS.get("fb_nameA", "") }, adj = [];
+  const KNAME = LS.get("fb_kname", {});
+  const ROS = { flights: LS.get("fb_roster", []), cur: null, msg: "" };
+  const CODE2ROLE = { P1: "A", P2: "B", P3: "E", F1: "C", F2: "D", F3: "D" };
+  const dispName = (c) => KNAME[c.id] || c.name;
+  async function rosterLoad(file) {
+    const m = $("#rosMsg");
+    m.textContent = "\uBA85\uB2E8 \uC77D\uB294 \uC911\u2026";
+    try {
+      const pdfjs = await getPdfjs2();
+      const pages = await PdfText.extractPdf(pdfjs, new Uint8Array(await file.arrayBuffer()));
+      const F = rosterParse2(pages);
+      if (!F.length) {
+        ROS.msg = "\uC774 PDF\uC5D0\uC11C \uBE44\uD589 \uC77C\uC815\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (cwpCrewRosterReport \uD615\uC2DD\uC778\uC9C0 \uD655\uC778)";
+        renderCrew2();
+        return;
+      }
+      const key = (f) => f.fl + f.std;
+      const old = ROS.flights.filter((x) => !F.some((y) => key(y) === key(x)));
+      ROS.flights = old.concat(F).slice(-200);
+      LS.set("fb_roster", ROS.flights);
+      const ok = rosterApply2(true);
+      ROS.msg = F.length + "\uAC1C \uBE44\uD589 \uC77D\uC74C \xB7 " + (ok ? ROS.cur.fl + " " + ROS.cur.from + "\u2192" + ROS.cur.to + " " + ROS.cur.std.slice(5) + " \uC870\uC885\uC0AC " + ROS.cur.crew.filter((c) => c.duty === "FLY").length + "\uBA85 \u2192 " + FMT[CR.fmt].t : S ? "\uC774 OFP \uBE44\uD589(" + S.fl + ")\uACFC \uB9DE\uB294 \uB0A0\uC9DC\xB7\uAD6C\uAC04\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4" : "OFP\uB97C \uC5F4\uBA74 \uB9DE\uB294 \uBE44\uD589\uC744 \uCC3E\uC544 \uB123\uC2B5\uB2C8\uB2E4");
+    } catch (e) {
+      ROS.msg = "\uBA85\uB2E8\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + e.message;
+    }
+    renderCrew2();
+  }
   const who = (k) => (names[k] || "").trim() || ROLE[k][1];
   renderCrew2();
   $("#melNav").onclick = (e) => {
