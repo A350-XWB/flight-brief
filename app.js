@@ -661,6 +661,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (/74/.test(t)) return "B747";
     if (/76/.test(t)) return "B767";
     return t;
+  }, cdlOpt2 = function(text, L2) {
+    if (!L2) return "";
+    const parts = text.split(/\n\s*[–—-]\s*or\s*[–—-]\s*\n/i), i = L2.toUpperCase().charCodeAt(0) - 65;
+    if (parts.length < 2 || i < 0 || i >= parts.length) return "";
+    return parts[i].replace(/^\s*[a-z]\)\s*\n/i, "").replace(/\nRefer to [\s\S]*$/, "").replace(/^\n+/, "");
   }, openMel2 = function() {
     let ov = $("#melOv");
     if (!ov) {
@@ -1487,10 +1492,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v26";
+  const APP_VER = "v27";
   const LS = {
     get(k, d) {
       try {
@@ -1862,7 +1867,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const el = $("#melPart");
     if (!el || !S) return;
     const o = S.ofp, lines = o.melcdl || [], txt = lines.join("\n").toUpperCase();
-    const M = [...new Set(txt.match(/\b\d\d-\d\d-\d\d[A-Z]?\b/g) || [])], C = [...new Set([...txt.matchAll(/CDL\s*(\d\d-\d\d)\b/g)].map((m) => m[1]))];
+    const M = [...new Set(txt.match(/\b\d\d-\d\d-\d\d[A-Z]?\b/g) || [])], C = [...new Set([...txt.matchAll(/CDL\s*(\d\d-\d\d)([A-Z])?(?![\d-])/g)].map((m) => m[1] + (m[2] || "")))];
     try {
       localStorage.setItem("melOt", lines.join("\n"));
     } catch (e) {
@@ -1878,8 +1883,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         h += ss.length ? '<div class="melc"><div class="mt2"><span class="tag l2">MEL</span> <b class="mono">' + esc(id) + "</b> " + esc(it.title) + "</div>" + ss.map((s) => '<div class="mels">' + (s.desc ? "<div>" + esc(s.desc) + "</div>" : "") + '<div class="kvs"><span>\uC218\uB9AC \uAE30\uD55C <b>' + esc(s.ri || "-") + "</b></span><span>\uC124\uCE58 <b>" + esc(s.inst || "-") + "</b></span><span>\uC694\uAD6C <b>" + esc(s.req || "-") + "</b></span><span>\uD50C\uB798\uCE74\uB4DC <b>" + esc(s.plc || "-") + "</b></span></div>" + (s.rem ? "<pre>" + esc(s.rem) + "</pre>" : "") + (s.ops ? "<details><summary>\uC6B4\uD56D \uC808\uCC28 (O)</summary><pre>" + esc(s.ops) + "</pre></details>" : '<div class="muted" style="font-size:12px">\uC6B4\uD56D \uC808\uCC28 \uC5C6\uC74C</div>') + "</div>").join("") + "</div>" : '<div class="melc miss">MEL ' + esc(id) + " \u2014 \uC790\uB8CC\uC5D0\uC11C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uBC88\uD638\xB7\uAC1C\uC815\uD310\uC744 \uD655\uC778\uD558\uC138\uC694</div>";
       }
       for (const n of C) {
-        const it = D.cdl.find((x) => x.no === n);
-        h += it ? '<div class="melc"><div class="mt2"><span class="tag">CDL</span> <b class="mono">' + esc(n) + "</b> " + esc(it.title) + "</div><details><summary>CDL \uC6D0\uBB38</summary><pre>" + esc(it.text) + '</pre></details><div class="muted" style="font-size:12px">\uC131\uB2A5 \uAC10\uC18C \uC5EC\uBD80\uB294 OFP\xB7CDL \uC6D0\uBB38\uC73C\uB85C \uD655\uC778\uD558\uC138\uC694</div></div>' : '<div class="melc miss">CDL ' + esc(n) + " \u2014 \uC790\uB8CC\uC5D0\uC11C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>";
+        const it = D.cdl.find((x) => x.no === n.slice(0, 5)), op = it ? cdlOpt2(it.text, n[5]) : "";
+        h += it ? '<div class="melc"><div class="mt2"><span class="tag">CDL</span> <b class="mono">' + esc(n) + "</b> " + esc(it.title) + "</div>" + (op ? '<div class="muted" style="font-size:12px">OFP \uC9C0\uC815 \uC870\uAC74 ' + esc(n[5].toLowerCase()) + ')</div><pre class="cdlop">' + esc(op) + "</pre>" : "") + "<details><summary>CDL \uC6D0\uBB38" + (op ? " (\uC804\uCCB4 \uC870\uAC74)" : "") + "</summary><pre>" + esc(it.text) + '</pre></details><div class="muted" style="font-size:12px">\uC131\uB2A5 \uAC10\uC18C \uC5EC\uBD80\uB294 OFP\xB7CDL \uC6D0\uBB38\uC73C\uB85C \uD655\uC778\uD558\uC138\uC694</div></div>' : '<div class="melc miss">CDL ' + esc(n) + " \u2014 \uC790\uB8CC\uC5D0\uC11C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>";
       }
     }
     el.innerHTML = h;
