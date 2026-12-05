@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Brief 사용설명서</title>
+<script>try{if(localStorage.getItem("fb_theme")==="\"day\"")document.documentElement.setAttribute("data-fb","day")}catch(e){}</script>
+<style>
+:root{--bg:#0b1220;--card:#121b2e;--card2:#18233a;--line:#26344f;--ink:#e6edf7;--mut:#8a97a8;--teal:#4fd1c5;--amb:#ffb547;--grn:#4fd1a1;--red:#ff6b6b}
+html[data-fb=day]{--bg:#eef2f7;--card:#ffffff;--card2:#f4f7fb;--line:#d5dde8;--ink:#14202f;--mut:#5b6b80;--teal:#0a7f86;--amb:#b86a00;--grn:#11804f;--red:#c62828}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:18px 18px 60px}
+h1{font-size:24px;margin:6px 0 2px}
+[id]{scroll-margin-top:60px}h2{font-size:19px;margin:34px 0 10px;padding-top:10px;border-top:1px solid var(--line);color:var(--teal)}
+h3{font-size:16px;margin:20px 0 6px}
+p{margin:6px 0}
+ul,ol{margin:6px 0 6px 0;padding-left:22px}
+li{margin:3px 0}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+code{background:var(--card2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.muted{color:var(--mut)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.tip{border-left:4px solid var(--teal)}
+.warn{border-left:4px solid var(--amb)}
+.new{border:2px solid var(--amb);background:var(--card)}
+.new h2{border-top:0;margin-top:4px;color:var(--amb)}
+.toc{columns:2;column-gap:24px;padding-left:20px}
+@media(max-width:600px){.toc{columns:1}}
+.toc a,a{color:var(--teal)}
+.kbd{display:inline-block;border:1px solid var(--line);background:var(--card2);border-radius:5px;padding:0 6px;font-size:13px;white-space:nowrap}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--card2)}
+.ver{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--teal);white-space:nowrap}
+.top{position:sticky;top:0;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);z-index:3;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top a{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:3px 9px;text-decoration:none;background:var(--card2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><b>Flight Brief 사용설명서</b><a href="#new">✨ 새로운 기능</a><a href="#toc">목차</a><a href="#keys">API 키 받기</a><a href="#trouble">문제 해결</a><a href="#history">버전 기록</a></div>
+
+<div class="box new" id="new">
+<h2>✨ 새로운 기능 · v3.6</h2>
+<ol>
+<li><b>추가연료 입력</b> — 운항 정보 › 연료 표의 FOD 아래 <b>추가연료</b> 칸에 실을 연료를 넣으면 RAMP OUT, PLN TAKEOFF, TOF, TOW는 그만큼 늘고, FOD와 LDW는 OFP의 “추가 이륙중량당 연료 증가량”만큼 뺀 값으로 바뀝니다. 바뀌기 전 값은 앞에 괄호로 보입니다.</li>
+<li><b>TOW 한계 = AGTOW</b> — 중량 표의 TOW 한계와 여유는 AGTOW 기준입니다. 맨 아래 줄에는 MTOW를 보여줍니다. 여유가 마이너스면 빨간색입니다.</li>
+<li>제목 변경: <b>F-PLN SR 4 이상 정보</b></li>
+<li><b>기상 제목</b> — 출발·도착·교체·항로 공항 TAF 위에 4글자, 3글자, 한글 이름이 나옵니다.</li>
+<li><b>ERA 안내 문구</b> — 경로의 ERA 칸에 “ERA 공항을 누르면 공항 정보가 나타납니다”가 보입니다.</li>
+<li><b>NOTAM 그룹 펼치기</b> — FIR(예: ZBPE)·공항 제목을 눌러 펼치거나 접으면 그 그룹의 처음이 화면 위에 옵니다. 핵심 체크에서 NOTAM으로 갈 때도 NOTAM 첫 줄이 보입니다.</li>
+<li><b>AMM 지도 받기</b> — 출발 › 도착 › 교체 › 리파일 › 기타 공항 순서로 받습니다. 받은 공항이 AMM 창 위에 초록색으로 표시됩니다. <b>Wi-Fi에서만</b> 받고, 받는 중에는 <b>■ 받기 중지</b> 버튼이 나옵니다. AMM 창 가장자리의 손잡이를 끌면 크기를 바꿀 수 있습니다(두 번 누르면 크게/원래대로).</li>
+<li><b>ROUTE MAP 출발·도착 표시</b> — 출발(초록)·도착(파랑) 공항에 이름표가 붙습니다.</li>
+<li><b>승무원 명단 월 표시</b> — CREW REST에 저장된 명단의 월(예: <code>2612 자료있음</code>)이 보이고, 지난달 자료뿐이면 <b>최신자료 추가 필요</b>가 나옵니다. 명단은 최근 2개월치를 보관합니다.</li>
+<li><b>주간/야간 버튼</b> — 주간 화면에서는 🌙(야간으로), 야간 화면에서는 ☀(주간으로) 아이콘이 보입니다.</li>
+<li><b>사용설명서</b>와 <b>새로운 기능</b> 버튼을 맨 위에 추가했습니다.</li>
+</ol>
+<p class="muted">새 버전이 나오면 맨 위 <b>✨ 새로운 기능</b> 버튼에 점이 표시됩니다. 한 번 열어보면 점이 사라집니다.</p>
+</div>
+
+<h2 id="toc">목차</h2>
+<ol class="toc">
+<li><a href="#start">시작하기 · 설치와 업데이트</a></li>
+<li><a href="#screen">화면 구성</a></li>
+<li><a href="#s1">01 OFP 첨부</a></li>
+<li><a href="#s2">02 운항 정보</a></li>
+<li><a href="#s3">03 NOTAM</a></li>
+<li><a href="#amm">AMM 공항 지도</a></li>
+<li><a href="#s4">04 ROUTE MAP</a></li>
+<li><a href="#s5">05 CREW REST</a></li>
+<li><a href="#mel">MEL / CDL</a></li>
+<li><a href="#keys">API 키·기상 서버 키 받기</a></li>
+<li><a href="#trouble">문제 해결</a></li>
+<li><a href="#history">버전 기록</a></li>
+</ol>
+
+<h2 id="start">1. 시작하기 · 설치와 업데이트</h2>
+<p>Flight Brief는 두 가지로 쓸 수 있습니다.</p>
+<ul>
+<li><b>홈 화면 앱(권장)</b> — GitHub Pages에 올린 주소를 Safari로 열고 <span class="kbd">공유 › 홈 화면에 추가</span>. 인터넷이 없어도 열리고, 실시간 게이트·최신 TAF·ATIS·AMM·현재 위치 같은 인터넷 기능은 이 버전에서만 됩니다.</li>
+<li><b>링크 버전</b> — Claude에서 연 링크 화면. 보안 제한 때문에 외부 서버 접속(실시간 정보, 기상 갱신, AMM 받기, 위치)이 막혀 있습니다.</li>
+</ul>
+<h3>새 버전으로 업데이트</h3>
+<ol>
+<li>받은 <code>FlightBrief_PWA.zip</code>을 <b>PC에서</b> 압축을 풉니다.</li>
+<li>풀린 폴더 안의 <b>내용 전체</b>(파일들과 <code>data</code>, <code>icons</code>, <code>lib</code>, <code>mel</code> 폴더)를 GitHub 저장소 업로드 화면에 한꺼번에 끌어다 놓고 Commit 합니다.</li>
+<li>저장소 맨 위에 <code>index.html</code>, <code>sw.js</code>, <code>app.js</code>가 있고 <code>mel</code> 폴더 안에 <code>melapp.html</code>이 있는지 확인합니다.</li>
+<li>아이패드에서 홈 화면 앱을 <b>완전히 닫았다가</b> 다시 엽니다. 예전 화면이면 한 번 더 닫았다 엽니다. 오른쪽 위 버전 표시로 확인할 수 있습니다.</li>
+</ol>
+<div class="box warn">아이패드의 파일 선택으로 올리면 폴더가 풀려 <code>mel</code> 폴더의 파일이 맨 위로 섞일 수 있습니다. 꼭 PC에서 폴더째 올려 주세요.</div>
+<div class="box tip">저장되는 자료(키, 게이트, 관심 NOTAM, 접기 상태, 명단 등)는 <b>이 기기 안에만</b> 저장됩니다. Safari와 홈 화면 앱은 저장 공간이 서로 따로입니다. 홈 화면 아이콘을 지우면 저장된 자료도 함께 지워집니다.</div>
+
+<h2 id="screen">2. 화면 구성</h2>
+<ul>
+<li>맨 위 메뉴: <span class="kbd">🌙/☀</span> 주간·야간 전환, <span class="kbd">OFP</span> <span class="kbd">운항</span> <span class="kbd">NOTAM</span> <span class="kbd">ROUTE</span> <span class="kbd">CREW REST</span> 바로가기, <span class="kbd">MEL</span>, <span class="kbd">📖 사용설명서</span>, <span class="kbd">✨ 새로운 기능</span>.</li>
+<li>메뉴를 누르면 그 섹션 제목(예: <code>04 ROUTE MAP 접기</code>)이 머리글 바로 아래에 오도록 이동합니다.</li>
+<li>각 섹션과 세부 항목은 <b>접기/펼치기</b> 상태가 저장됩니다. 주간·야간을 바꾸거나 앱을 다시 열어도 그대로입니다.</li>
+<li>야간 화면이 기본입니다.</li>
+</ul>
+
+<h2 id="s1">3. 01 OFP 첨부</h2>
+<ul>
+<li><b>PDF 선택</b>을 누르거나 PDF를 끌어다 놓습니다. OFP·디스패치 릴리즈·기상·NOTAM PACKAGE가 함께 든 브리핑 PDF를 그대로 넣으면 됩니다.</li>
+<li>PDF는 이 기기 안에서만 읽고 어디에도 보내지 않습니다.</li>
+<li>마지막에 연 PDF는 <b>다시 열기</b>로 바로 불러올 수 있습니다(저장 공간이 부족하면 사본을 저장하지 않습니다).</li>
+<li>아래 숫자는 쪽 수, 웨이포인트, NOTAM, 중요 NOTAM, 지도 표시 구역 수입니다.</li>
+</ul>
+
+<h2 id="s2">4. 02 운항 정보</h2>
+<h3>공항과 시간</h3>
+<ul>
+<li>출발·도착 공항은 회사 공식 명칭(한글)과 4글자/3글자 코드로 표시합니다. 시간은 현지 시각(날짜 포함)과 UTC를 함께 보여 줍니다.</li>
+<li>▲ 게이트: 실시간 정보로 자동 입력되며, 직접 고쳐 쓸 수도 있습니다(<span class="mono">자동/수동</span> 표시).</li>
+<li><b>Briefing</b> 칸(Trip 오른쪽)에 실제 비행시간을 넣으면 도착 시각과 CREW REST 계산에 반영됩니다. Trip보다 짧으면 경고합니다.</li>
+<li>교체공항은 도착 아래에 거리·시간·항로와 함께 나옵니다. 공항 코드를 누르면 이름과 거리가 보입니다.</li>
+</ul>
+<h3>연료와 중량</h3>
+<ul>
+<li>RAMP OUT·RQD TAKEOFF는 주황, FOD·PLN TAKEOFF는 초록으로 강조합니다.</li>
+<li><b>추가연료</b>(FOD 아래): 실을 연료량을 OFP 단위(LBS/KG) 그대로 넣고 다른 곳을 누르면 적용됩니다. RAMP OUT, PLN TAKEOFF, TOF, TOW는 그만큼 늘어나고, FOD와 LDW는 추가 연료에서 추가 소모량(OFP의 <i>TRIP FUEL INCREASE FOR … ADDITIONAL TAKE OFF WEIGHT</i> 비율)을 뺀 만큼 늘어납니다. 원래 값은 앞의 괄호 안에 있습니다. 0이나 빈칸이면 원래대로 돌아갑니다. 편마다 따로 저장됩니다.</li>
+<li>중량 표: ZFW는 MZFW, <b>TOW는 AGTOW</b>, LDW는 MLDW와 비교해 여유를 보여 줍니다. 여유가 마이너스면 빨간색입니다.</li>
+</ul>
+<h3>고도·SR·난기류</h3>
+<ul>
+<li>순항 고도 요약과 미터 고도의 피트 환산(Jeppesen 표 기준)을 보여 줍니다.</li>
+<li><b>F-PLN SR 4 이상 정보</b>: SR 4 이상 구간과 경과 시간.</li>
+<li>난기류 예상 구간은 주황색으로 표시됩니다.</li>
+</ul>
+<h3>FIR 통과</h3>
+<ul>
+<li>OFP 웨이포인트 기준으로 출발 FIR부터 모든 FIR을 진입 지점, Flight time, UTC, KST와 함께 보여 줍니다(ADIZ 제외). FPL EET는 참고용으로 오른쪽에 있습니다.</li>
+<li>맨 위에 <b>경유 지역</b>을 한글로 요약합니다(예: 알래스카만 – 알류샨 열도 – 캄차카반도 남단 – 일본 …).</li>
+<li><b>스타링크 불가</b> FIR(중국·홍콩·마카오·북한, 러시아, 벨라루스, 인도, 파키스탄, 아프가니스탄, 시리아)은 주황 줄로 표시하고 총 불가 시간을 적습니다.</li>
+</ul>
+<h3>기상 · ATIS</h3>
+<ul>
+<li>출발·도착·교체 공항 TAF는 해당 시각에 유효한 줄을 주황색으로 강조합니다(가장 가까운 앞선 BECMG/FM, 겹치는 TEMPO/PROB). 해당 줄이 없으면 첫 줄을 강조합니다.</li>
+<li><b>↻</b>를 누르면 최신 TAF·METAR를 받아 옵니다(NOAA 서버, 막히면 CheckWX 키 사용).</li>
+<li><b>ATIS</b>: 공항 3곳의 D-ATIS 글자를 ATIS.guru에서 가져옵니다. 없으면 최신 METAR로 대신합니다. ATIS.guru 바로가기 버튼도 있습니다.</li>
+</ul>
+<h3>경로 · ERA · EDTO</h3>
+<ul>
+<li>경로 아래 ERA 목록은 경로에서의 거리와 평균 이격을 보여 줍니다. 평균보다 가까운 공항은 주황색입니다. 공항을 누르면 정보가 나옵니다.</li>
+<li><b>EDTO</b> 비행이면 EEP, ETP(전부), EXP의 좌표·공항·Flight time ➝ UTC를 보여 주고, 공항 연결이 맞는지 확인합니다. 오른쪽에는 EDTO 공항 TAF를 적합 시간대 기준으로 강조합니다. EDTO가 아니면 “EDTO 비행 아님”으로 나옵니다.</li>
+</ul>
+<h3>실시간 정보 (AeroDataBox)</h3>
+<ul>
+<li>키를 넣으면 이번 편의 게이트와 기체의 직전 편(도착 여부·시각)을 보여 줍니다.</li>
+<li>사용량 절약을 위해 <b>편마다 처음 한 번만 자동</b>으로 받고, 결과를 저장해 다시 씁니다. 최신 정보가 필요하면 <b>↻ 다시 받기</b>(조회 2번)를 누릅니다. 이번 달 이 기기의 조회 횟수가 제목 옆에 나옵니다.</li>
+</ul>
+
+<h2 id="s3">5. 03 NOTAM</h2>
+<ul>
+<li><b>핵심 체크</b>: 꼭 봐야 할 NOTAM 요약. 항목을 누르면 원문으로 이동하고, <span class="kbd">↑ 핵심 체크로</span> 버튼으로 돌아옵니다.</li>
+<li>중요도(3/2/1), 비행 시간 밖 숨기기, 구역, 검색으로 거를 수 있습니다.</li>
+<li>☆ 별표로 <b>관심 NOTAM</b>을 표시하고 <b>관심 노탐 모아보기</b>로 모아 볼 수 있습니다.</li>
+<li>공항/FIR 제목은 스크롤해도 위에 붙어 있습니다. 출발·도착만 기본으로 펼쳐집니다. 펼치거나 접으면 그 그룹의 처음이 화면 위에 옵니다.</li>
+<li>각 NOTAM 오른쪽 끝 ▾로 원문을 접을 수 있습니다. 약어는 한글 뜻이 함께 나옵니다.</li>
+<li><b>지도</b> 버튼: ROUTE MAP에서 그 구역을 보여 줍니다(지도 카드가 접혀 있으면 자동으로 펼침).</li>
+</ul>
+
+<h2 id="amm">6. AMM 공항 지도</h2>
+<ul>
+<li>공항 NOTAM의 <b>AMM</b> 버튼을 누르면 OpenStreetMap 자료로 그린 공항 지도에 관련 활주로·유도로·주기장이 강조됩니다.</li>
+<li>받는 순서: <b>출발 › 도착 › 교체 › 리파일 › 기타 공항</b>. 한 번 받은 공항은 기기에 저장되어 오프라인에서도 열립니다.</li>
+<li>AMM 창 위에 공항 코드가 보이고, <b>받은 공항은 초록색</b>입니다.</li>
+<li><b>Wi-Fi에서만 받습니다.</b> 아이패드는 연결 종류(Wi-Fi/모바일)를 앱에 알려주지 않기 때문에, 처음 받을 때 “Wi-Fi 연결됨 · 받기 시작”을 눌러 확인해 주세요(앱을 닫을 때까지 유지). 모바일 데이터로 확인되는 기기에서는 받지 않고 Wi-Fi 연결을 요청합니다.</li>
+<li>받는 중에는 <b>■ 받기 중지</b> 버튼으로 멈출 수 있습니다. 끊기면 Wi-Fi 확인 후 자동으로 이어 받습니다.</li>
+<li><b>크기 조절</b>: 넓은 화면에서는 AMM 창 왼쪽 세로 손잡이를 좌우로, 좁은 화면(아래에서 올라오는 창)에서는 위쪽 가로 손잡이를 위아래로 끕니다. 손잡이를 두 번 누르면 크게/원래대로 바뀝니다. 크기는 저장됩니다.</li>
+</ul>
+
+<h2 id="s4">7. 04 ROUTE MAP</h2>
+<ul>
+<li>경로, 웨이포인트, NOTAM 구역(종류별 색), FIR 경계, ERA 공항, 난기류 구간을 보여 줍니다. 위의 버튼으로 각 층을 켜고 끕니다.</li>
+<li>출발(초록)·도착(파랑) 공항에 이름표가 붙습니다.</li>
+<li><b>EDTO 지점</b>: EEP·EXP(청록), ETP(주황)와 관련 공항까지 점선.</li>
+<li><b>스타링크 불가</b>: 해당 구간에 붉은 띠와 시간 라벨.</li>
+<li><b>📍 현재 위치</b>: 아이패드 위치를 파란 점(진행 방향 ▲)으로 표시하고, 가장 가까운 웨이포인트까지 거리를 보여 줍니다. GPS가 없는 Wi-Fi 모델은 비행 중 위치가 잡히지 않을 수 있습니다. 위치 권한은 <a href="#trouble">문제 해결</a> 참고.</li>
+<li>지도 아래 “지도에 표시되는 NOTAM” 목록에서 구역을 고를 수 있습니다.</li>
+</ul>
+
+<h2 id="s5">8. 05 CREW REST</h2>
+<ul>
+<li>편조(2P/3P/2SET/5P 등)와 교대 횟수를 고르면 균등 분배로 교대표를 만듭니다. 시각은 5분 단위로 맞춥니다.</li>
+<li>±5분 버튼으로 조정하면 같은 조의 다음 근무에서 반대로 조정됩니다. 2SET은 첫 근무를 2시간 이상으로 합니다.</li>
+<li>시간 기준(출발지/UTC/도착지)을 고를 수 있고, 도착지 현지 시각 열(UTC+?)이 함께 나옵니다.</li>
+<li><b>👥 승무원 명단 PDF 추가</b>: cwpCrewRosterReport PDF를 넣으면 이 비행의 조종사가 자동으로 들어갑니다. 한글 이름을 지정해 둘 수 있습니다. 저장된 명단의 월이 <code>2612 자료있음</code>처럼 표시되고, 지난달 자료뿐이면 <b>최신자료 추가 필요</b>가 나옵니다. 명단은 최근 2개월치만 보관합니다.</li>
+<li><b>교대표 복사 (그림+글자)</b>: 막대그림과 표를 한 장의 그림과 글자로 복사합니다. 아이패드에서 바로 복사가 막히면 그림이 크게 뜨니 길게 눌러 복사·저장하세요.</li>
+</ul>
+
+<h2 id="mel">9. MEL / CDL</h2>
+<ul>
+<li>운항 정보의 MEL/CDL 칸에 OFP의 MEL·CDL 항목과 원문이 나옵니다. CDL <code>27-01B</code>처럼 끝 글자가 있으면 해당 조건(b)만 먼저 보여 줍니다.</li>
+<li>맨 위 <span class="kbd">MEL</span> 버튼은 MEL/CDL 검색 앱을 엽니다. 회사 문서이므로 MEL/CDL 자료는 각자 MEL 앱의 입력 탭에서 PDF로 불러와 기기에 저장합니다(GitHub에는 올리지 않습니다).</li>
+</ul>
+
+<h2 id="keys">10. API 키·기상 서버 키 받기</h2>
+<p>키는 모두 <b>선택 사항</b>입니다. 없어도 PDF 분석·지도·CREW REST는 그대로 됩니다. 키는 이 기기 안에만 저장되고, 두 군데(기본 저장소와 별도 저장소)에 저장되어 업데이트해도 사라지지 않도록 되어 있습니다. 키는 다른 사람에게 보여 주지 마세요.</p>
+
+<h3>① AeroDataBox (RapidAPI) 키 — 실시간 게이트·직전 편</h3>
+<ol>
+<li>PC나 아이패드 Safari에서 <b>rapidapi.com</b>에 접속해 <b>Sign Up</b>으로 가입합니다(Google 계정이나 이메일).</li>
+<li>위 검색창에 <b>AeroDataBox</b>를 입력하고, 제작자가 <i>API.Market / aedbx</i>로 표시된 <b>AeroDataBox</b>를 엽니다.</li>
+<li><b>Pricing</b> 탭을 누릅니다. 맨 왼쪽 <b>Basic ($0.00/mo)</b> 플랜의 한도와 <b>Hard Limit</b> 표시를 확인한 뒤 <b>Subscribe</b>(또는 Start Free Plan)를 누릅니다.
+<ul><li>카드 등록을 요구할 수 있습니다. Basic이 <b>Hard Limit</b>이면 한도를 넘어도 막히기만 하고 요금이 나가지 않습니다. “+ $0.xx”처럼 초과 요금이 적혀 있으면 넘은 만큼 청구될 수 있으니 주의하세요.</li></ul></li>
+<li>구독 후 <b>Endpoints</b> 탭(또는 Playground)으로 갑니다. 오른쪽 <b>Code Snippets</b> 예시 안의 <code>X-RapidAPI-Key</code> 값(영문·숫자 약 50자)을 길게 눌러 복사합니다.
+<ul><li>다른 방법: 오른쪽 위 프로필 › <b>Apps</b> › default-application › <b>Authorization</b>에서 같은 키를 복사할 수 있습니다.</li></ul></li>
+<li>Flight Brief <b>홈 화면 앱</b>에서 운항 정보 › <b>실시간 정보</b> 칸의 입력란에 붙여넣고 <b>저장</b>. 이미 키가 있으면 <span class="kbd">키</span> 버튼으로 바꿉니다.</li>
+</ol>
+<div class="box tip"><b>사용량</b>: 무료 플랜은 한 달에 정해진 “유닛”만 쓸 수 있고, 운항 조회 한 번에 여러 유닛이 듭니다. 이 앱은 편마다 처음 한 번(조회 2번)만 자동으로 받고 이후엔 저장된 결과를 씁니다. 한도를 넘으면 “이번 달 무료 사용 한도를 넘었습니다(HTTP 429)”가 나오고, 가입한 날짜 기준으로 다음 달에 다시 채워집니다. 그동안 게이트는 손으로 입력하세요. 사용량은 RapidAPI 오른쪽 위 프로필 › Billing/Developer Dashboard에서 볼 수 있습니다.</div>
+<div class="box warn">키가 남에게 노출됐다면 RapidAPI › Apps › default-application › Authorization에서 <b>새 키로 바꾸고(Regenerate)</b> 앱에도 새 키를 넣으세요.</div>
+
+<h3>② CheckWX 키 — 기상 서버 키(선택)</h3>
+<p>최신 TAF·METAR는 기본적으로 미국 NOAA(aviationweather.gov)에서 받습니다. 회사 Wi-Fi 등에서 NOAA 접속이 막힐 때만 CheckWX 키가 필요합니다.</p>
+<ol>
+<li><b>checkwxapi.com</b>에 접속해 <b>Sign Up</b>(무료 계정)으로 가입합니다. 이름·이메일·비밀번호를 넣습니다.</li>
+<li>받은 메일함에서 확인 메일의 링크를 눌러 <b>이메일 인증</b>을 마칩니다(스팸함도 확인).</li>
+<li>다시 checkwxapi.com에 <b>로그인</b>하면 계정 화면(My Account / Dashboard)에 <b>API Key</b>가 보입니다. 키를 길게 눌러 복사합니다.</li>
+<li>Flight Brief 운항 정보 › <b>ATIS</b> 칸 아래 <b>기상 서버 키 (선택)</b>를 펼쳐 붙여넣고 <b>저장</b>.</li>
+<li>기상 ↻ 버튼을 눌러 갱신 표시에 “CheckWX”가 나오면 정상입니다.</li>
+</ol>
+
+<h3>③ ATIS 중계 주소 (선택, Cloudflare Worker)</h3>
+<p>ATIS.guru 글자를 공용 중계 서버로 받는데, 느리거나 막힐 때만 필요합니다.</p>
+<ol>
+<li><b>dash.cloudflare.com</b>에서 이메일로 무료 가입(이미 있으면 로그인). 프로그램 설치는 필요 없습니다.</li>
+<li>왼쪽 <b>Workers &amp; Pages</b>(또는 Compute) › <b>Create</b> › Worker(Hello World) › 이름(예: atis) › <b>Deploy</b>.</li>
+<li><b>Edit code</b>에서 기존 코드를 지우고 README.txt의 ATIS 코드를 붙여넣고 다시 <b>Deploy</b>.</li>
+<li>나온 주소(<code>https://atis.계정.workers.dev</code>)를 ATIS 칸 › <b>ATIS 중계 주소</b>에 붙여넣고 저장.</li>
+</ol>
+
+<h2 id="trouble">11. 문제 해결</h2>
+<table>
+<tr><th>증상</th><th>해결</th></tr>
+<tr><td>홈 화면 앱을 열면 MEL 검색 화면이 나옴</td><td>업로드할 때 폴더가 풀려 파일이 섞인 경우입니다. PC에서 폴더째 다시 올리세요(1장 참고).</td></tr>
+<tr><td>새 버전이 반영되지 않음</td><td>앱을 완전히 닫았다 다시 열기를 1~2번. 오른쪽 위 버전 확인.</td></tr>
+<tr><td>“위치 권한이 꺼져 있습니다”</td><td>설정 › 개인정보 보호 및 보안 › 위치 서비스 켜기 › <b>Safari 웹 사이트</b> “앱을 사용하는 동안”, “정확한 위치” 켜기. 설정 › 앱 › Safari › 위치 “묻기”. 목록에 Safari 웹 사이트가 없으면 Safari에서 앱 주소를 열어 위치를 한 번 허용하세요. Safari에서는 되는데 홈 화면 앱만 안 되면 iPadOS 쪽 문제로 알려져 있어, 위치가 필요할 때 Safari에서 여는 방법이 확실합니다.</td></tr>
+<tr><td>키·주소가 사라짐</td><td>v3.4부터 별도 저장소에서 자동 복구합니다. Safari와 홈 화면 앱은 저장 공간이 따로이니, 쓰는 쪽에서 한 번 넣어 주세요.</td></tr>
+<tr><td>실시간 정보 HTTP 429</td><td>AeroDataBox 월 무료 한도 초과. 다음 달까지 게이트 수동 입력.</td></tr>
+<tr><td>AMM이 안 받아짐</td><td>Wi-Fi 연결 후 “Wi-Fi 연결됨 · 받기 시작”. 링크 버전에서는 받을 수 없습니다.</td></tr>
+<tr><td>교대표 그림 복사가 안 됨</td><td>뜨는 그림을 길게 눌러 복사/사진에 저장, 또는 “글자만 복사”.</td></tr>
+</table>
+
+<h2 id="history">12. 버전 기록</h2>
+<table>
+<tr><th style="width:84px">버전</th><th>추가·변경 사항</th></tr>
+<tr><td class="ver">v3.6</td><td>추가연료 입력(RAMP OUT·PLN TAKEOFF·TOF·TOW·FOD·LDW 자동 변경, 이전 값 괄호 표시) · TOW 한계 AGTOW, MTOW 줄 표시 · “F-PLN SR 4 이상 정보” · 기상 제목에 3글자·한글 이름 · ERA 안내 문구 · NOTAM 그룹 펼칠 때 처음이 보이게 · AMM 받는 순서/받은 공항 표시/Wi-Fi 전용/받기 중지/창 크기 조절 · ROUTE MAP 출발·도착 이름표 · 명단 월 표시와 2개월 보관 · 주간/야간 아이콘 반대로 · 사용설명서·새로운 기능</td></tr>
+<tr><td class="ver">v3.5</td><td>AeroDataBox 사용량 절감: 편당 자동 1회, 결과 저장, 30분 자동 갱신 제거, 직전 편 조회 1회, 이번 달 조회 수 표시</td></tr>
+<tr><td class="ver">v3.4</td><td>API 키·기상 서버 키·ATIS 중계 주소 이중 저장과 자동 복구, 저장 공간 부족 시 처리</td></tr>
+<tr><td class="ver">v3.3</td><td>상단 메뉴 이동 시 섹션 제목이 머리글에 가리지 않게</td></tr>
+<tr><td class="ver">v3.2</td><td>ROUTE MAP 스타링크 불가 구간 표시</td></tr>
+<tr><td class="ver">v3.1</td><td>ROUTE MAP 현재 위치(📍)</td></tr>
+<tr><td class="ver">v3.0</td><td>지도 카드가 접힌 상태에서 PDF를 열면 생기던 오류 수정 · 버전 번호 체계 변경(이후 0.1씩)</td></tr>
+<tr><td class="ver">v29</td><td>FIR 통과 표에 스타링크 불가 표시와 총 불가 시간</td></tr>
+<tr><td class="ver">v28</td><td>FIR 통과를 OFP 웨이포인트 기준 전체로 · 한글 경유 지역 · 진입 지점</td></tr>
+<tr><td class="ver">v27</td><td>CDL 27-01B처럼 끝 글자가 붙은 번호 인식, 해당 조건만 표시</td></tr>
+<tr><td class="ver">v26</td><td>ROUTE MAP에 EDTO 지점과 공항 직선 · “이번 편” 문구</td></tr>
+<tr><td class="ver">v25</td><td>MEL 화면 파일 이름 변경(index.html 덮어쓰기 방지)</td></tr>
+<tr><td class="ver">v23–24</td><td>EDTO Flight time ➝ UTC 표기, EDTO 공항 기상과 적합 시간대 강조</td></tr>
+<tr><td class="ver">v20–22</td><td>EDTO(EEP·ETP·EXP) 표시와 공항 연결 확인, EDTO 비행 아님 표시</td></tr>
+<tr><td class="ver">v19</td><td>ATIS 접기</td></tr>
+<tr><td class="ver">v17–18</td><td>ATIS.guru D-ATIS 글자 받기, ATIS 중계 주소</td></tr>
+<tr><td class="ver">v16</td><td>지도 NOTAM 목록 접힘 유지 · 교대표 그림+글자 복사</td></tr>
+<tr><td class="ver">v15 이전</td><td>OFP·NOTAM 분석과 Route Map, Crew Rest 균등 분배(5분 조정) · 주간/야간 · 아이패드 호환 · 한글 공식 공항명 · 현지/UTC 시각 · 게이트 · 교체공항 · 미터/피트 환산 · 난기류·SR 구간 · TAF 강조와 갱신 · ATIS · AMM 공항 지도 · 실시간 게이트(AeroDataBox) · 연료/중량 강조 · MEL/CDL 앱 연동 · NOTAM 약어·관심 노탐·접기 · ERA 목록과 지도 · Briefing 시간 · 승무원 명단 PDF · 앱 아이콘 · 접기 상태 유지</td></tr>
+</table>
+<p class="muted">다음 버전부터는 0.1씩 올라갑니다(v3.7, v3.8 …). 새 기능은 위 “새로운 기능”과 이 표에 함께 추가됩니다.</p>
+</div>
+</body>
+</html>

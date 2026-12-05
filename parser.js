@@ -73,6 +73,8 @@
       const r = new RegExp("\\b" + k + "\\s+(\\d{5})").exec(T);
       if (r) o.wt[k] = +r[1] * (o.unitMul || 1);
     }
+    m = /TRIP FUEL INCREASE FOR\s*(\d+)\s*(?:LBS|KGS?)\s*ADDITIONAL TAKE ?OFF WEIGHT\s*:\s*(\d+)/.exec(all);
+    if (m) o.burnPer = { w: +m[1], f: +m[2] };
     m = /ETD\s+([A-Z]{4})\s+(\d{4})Z\s+ETA\s+([A-Z]{4})\s+(\d{4})Z/.exec(T);
     if (m) {
       o.etdZ = m[2];
