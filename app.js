@@ -1139,7 +1139,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     zoomLabels2();
     LY.route.bringToFront && LY.route.eachLayer((l) => l.bringToFront && l.bringToFront());
     const b = L.latLngBounds(ll);
-    if (b.isValid()) map.fitBounds(b, { padding: [20, 20] });
+    MAPFIT = null;
+    if (b.isValid()) {
+      if (map.getSize().x > 0 && map.getSize().y > 0) map.fitBounds(b, { padding: [20, 20] });
+      else MAPFIT = b;
+    }
     setTimeout(() => map.invalidateSize(), 80);
     const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ...S.ofp.edto ? [["edto", "EDTO \uC9C0\uC810"]] : [], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
     $("#mapbar").innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? " on" : ""}" data-mf="${k}">${t}</button>`).join("") + '<button class="btn copy" id="fitR">\uACBD\uB85C \uC804\uCCB4 \uBCF4\uAE30</button>';
@@ -1149,7 +1153,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       LS.set("fb_mf_" + k, MF[k]);
       renderMap2();
     });
-    $("#fitR").onclick = () => map.fitBounds(L.latLngBounds(ll), { padding: [20, 20] });
+    $("#fitR").onclick = () => {
+      map.invalidateSize();
+      if (map.getSize().x) map.fitBounds(L.latLngBounds(ll), { padding: [20, 20] });
+    };
     $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span><i style="background:#c9a2ff"></i>ERA \uACF5\uD56D</span>' + (S.ofp.edto ? '<span><i style="background:#2ec4b6"></i>EEP\xB7EXP \u2194 \uACF5\uD56D</span><span><i style="background:#ffb547"></i>ETP \u2194 \uACF5\uD56D</span>' : "") + '<span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
     const ar = list.filter((n) => S.layers[n.key] && (n.dist != null || n.segs.length)).sort((a, b2) => {
       var _a, _b;
@@ -1181,9 +1188,18 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       renderMap2();
       return showOnMap2(key);
     }
-    $("#s4").scrollIntoView({ behavior: "smooth" });
+    const c4 = $("#s4");
+    if (c4.classList.contains("closed")) {
+      c4.classList.remove("closed");
+      const fb = c4.querySelector(".fold");
+      if (fb) fb.textContent = "\uC811\uAE30";
+      LS.set("fb_cards", [...document.querySelectorAll(".card.closed")].map((x) => x.id));
+      MAPFIT = null;
+    }
+    c4.scrollIntoView({ behavior: "smooth" });
     setTimeout(() => {
       map.invalidateSize();
+      if (!map.getSize().x) return;
       const b = L.latLngBounds([]);
       lays.forEach((l2) => b.extend(l2.getBounds ? l2.getBounds() : l2.getLatLng()));
       if (b.isValid()) map.fitBounds(b.pad(1.2), { maxZoom: 8 });
@@ -1543,7 +1559,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v29";
+  const APP_VER = "v3.0";
   const LS = {
     get(k, d) {
       try {
@@ -1596,7 +1612,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     c.classList.toggle("closed");
     b.textContent = c.classList.contains("closed") ? "\uD3BC\uCE58\uAE30" : "\uC811\uAE30";
     LS.set("fb_cards", [...document.querySelectorAll(".card.closed")].map((x) => x.id));
-    if (!c.classList.contains("closed") && c.id === "s4" && map) setTimeout(() => map.invalidateSize(), 50);
+    if (!c.classList.contains("closed") && c.id === "s4" && map) setTimeout(() => {
+      map.invalidateSize();
+      if (MAPFIT) {
+        map.fitBounds(MAPFIT, { padding: [20, 20] });
+        MAPFIT = null;
+      }
+    }, 60);
   }));
   for (const id of LS.get("fb_cards", [])) {
     const c = document.getElementById(id);
@@ -2109,7 +2131,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const miss = R ? [...R.rwy].filter((x) => !d.f.some((f) => f.k === "runway" && rwyHit(f.r, /* @__PURE__ */ new Set([x])))).concat([...R.twy].filter((x) => !d.f.some((f) => (f.k === "taxiway" || f.k === "taxilane") && refHit(f.r, /* @__PURE__ */ new Set([x])))), [...R.std].filter((x) => !d.f.some((f) => /parking|stand|gate/.test(f.k) && refHit(f.r, /* @__PURE__ */ new Set([x]))))) : [];
     info.innerHTML = (sel ? '<div><span class="tag ' + LVL[sel.level][1] + '">' + LVL[sel.level][0] + '</span> <b class="mono">' + esc(sel.id) + "</b> " + esc(sel.sum) + '</div><div class="mono" style="font-size:12px;margin-top:4px">' + [R.rwy.size ? "\uD65C\uC8FC\uB85C " + [...R.rwy].join(", ") : "", R.twy.size ? "\uC720\uB3C4\uB85C " + [...R.twy].join(", ") : "", R.std.size ? "\uC8FC\uAE30\uC7A5/\uAC8C\uC774\uD2B8 " + [...R.std].join(", ") : "", R.pts.length ? "\uC88C\uD45C " + R.pts.length + "\uACF3" : ""].filter(Boolean).join(" \xB7 ") + "</div>" + (miss.length ? '<div class="muted" style="font-size:12px">\uC9C0\uB3C4\uC5D0\uC11C \uBABB \uCC3E\uC740 \uD56D\uBAA9: ' + esc(miss.join(", ")) + "</div>" : "") + (!R.n ? '<div class="muted" style="font-size:12px">\uC774 NOTAM\uC5D0\uC11C\uB294 \uC9C0\uB3C4\uC5D0 \uD45C\uC2DC\uD560 \uC704\uCE58\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.</div>' : "") : "") + '<div class="muted" style="font-size:11px;margin-top:6px">' + esc(icao) + " \uAD00\uB828 NOTAM " + nots.length + "\uAC74 \uC0C9 \uD45C\uC2DC (\uBE68\uAC15 \uC911\uC694 \xB7 \uC8FC\uD669 \uC8FC\uC758 \xB7 \uD30C\uB791 \uCC38\uACE0 \xB7 \uD68C\uC0C9 \uC2DC\uAC04 \uC678) \xB7 OpenStreetMap \uC790\uB8CC \uAE30\uBC18 \uCC38\uACE0\uC6A9, \uACF5\uC2DD \uACF5\uD56D\uB3C4 \uC544\uB2D8</div>";
   }
-  let map = null, worldP = null, LY = {}, refLon = 0, WL = [];
+  let MAPFIT = null, map = null, worldP = null, LY = {}, refLon = 0, WL = [];
   const day = () => document.documentElement.dataset.fb === "day";
   const MP = () => day() ? { land: "#f4f1e8", landLn: "#9fb3c8", bord: "#b3c2d3", grat: "#bfd2e4", case: "#ffffff", route: "#0b8aa0", wFill: "#ffffff", wLn: "#0b6070", ap: "#ffffff" } : { land: "#1c3050", landLn: "#3a5a84", bord: "#4a6a96", grat: "#1a2c45", case: "#0b1220", route: "#2fd0e6", wFill: "#0b1220", wLn: "#bfefff", ap: "#0b1220" };
   const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true), edto: LS.get("fb_mf_edto", true) };
