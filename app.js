@@ -26,6 +26,21 @@
     return "UTC";
   }, offOf2 = function(tz, ms) {
     return tz.startsWith("FIX") ? +tz.slice(3) : offMin2(tz, ms);
+  }, keepDetails2 = function(root) {
+    root.querySelectorAll("details").forEach((d) => {
+      if (d.classList.contains("grp")) return;
+      const k = detKey(d);
+      if (!k) return;
+      if (DET[k] != null) d.open = DET[k];
+      d.addEventListener("toggle", () => {
+        DET[k] = d.open;
+        LS.set("fb_det", DET);
+      });
+    });
+  }, foldKey2 = function() {
+    return S ? "fb_fold_" + S.fl + "_" + dmy(S.ofp.etd.getTime()) : "";
+  }, saveFold2 = function() {
+    if (S) LS.set(foldKey2(), { f: FOLD, g: GOPEN });
   }, openCard2 = function(id) {
     const c = $(id);
     if (c.classList.contains("closed")) c.querySelector(".fold").click();
@@ -271,6 +286,7 @@
     renderAtis2();
     wxBind2();
     briefBind2();
+    keepDetails2($("#info"));
     $("#info").querySelectorAll("[data-era]").forEach((b) => b.onclick = () => {
       const ic = b.dataset.era, a = AP[ic], inf = $("#eraInfo"), on = b.classList.contains("sel");
       $("#info").querySelectorAll(".erab.sel").forEach((x) => x.classList.remove("sel"));
@@ -586,6 +602,7 @@
         }
         if (t.dataset.k2) {
           FOLD[t.dataset.k2] = false;
+          saveFold2();
           t.classList.remove("folded");
           const fb = t.querySelector("[data-fold]");
           if (fb) fb.textContent = "\u25BE";
@@ -643,13 +660,16 @@
     });
     $("#nlist").querySelectorAll("details.grp").forEach((d) => d.addEventListener("toggle", () => {
       GOPEN[d.dataset.g] = d.open;
+      saveFold2();
     }));
+    keepDetails2($("#nlist"));
     $("#nlist").querySelectorAll("[data-fold]").forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
       const c = b.closest(".nt"), f = !c.classList.contains("folded");
       FOLD[b.dataset.fold] = f;
       c.classList.toggle("folded", f);
       b.textContent = f ? "\u25B8" : "\u25BE";
+      saveFold2();
     });
     $("#nlist").querySelectorAll("[data-star]").forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
@@ -1181,10 +1201,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v14";
+  const APP_VER = "v15";
   const LS = {
     get(k, d) {
       try {
@@ -1236,8 +1256,18 @@
     const c = b.closest(".card");
     c.classList.toggle("closed");
     b.textContent = c.classList.contains("closed") ? "\uD3BC\uCE58\uAE30" : "\uC811\uAE30";
+    LS.set("fb_cards", [...document.querySelectorAll(".card.closed")].map((x) => x.id));
     if (!c.classList.contains("closed") && c.id === "s4" && map) setTimeout(() => map.invalidateSize(), 50);
   }));
+  for (const id of LS.get("fb_cards", [])) {
+    const c = document.getElementById(id);
+    if (c) {
+      c.classList.add("closed");
+      c.querySelector(".fold").textContent = "\uD3BC\uCE58\uAE30";
+    }
+  }
+  const DET = LS.get("fb_det", {});
+  const detKey = (d) => (d.dataset.dk || (d.querySelector("summary") || {}).textContent || "").replace(/[\d()·:,]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
   const CDN_PDF = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
   let pdfP = null;
   getPdfjs2().catch(() => {
@@ -1315,6 +1345,14 @@
     AMM.auto = false;
     for (const k in FOLD) delete FOLD[k];
     for (const k in GOPEN) delete GOPEN[k];
+    {
+      const fl0 = (AIRLINE[ofp.flight.slice(0, 3)] || ofp.flight.slice(0, 3)) + ofp.flight.slice(3).replace(/^0+/, "");
+      const sv = LS.get("fb_fold_" + fl0 + "_" + dmy(ofp.etd.getTime()), null);
+      if (sv) {
+        Object.assign(FOLD, sv.f || {});
+        Object.assign(GOPEN, sv.g || {});
+      }
+    }
     const fl = (AIRLINE[ofp.flight.slice(0, 3)] || ofp.flight.slice(0, 3)) + ofp.flight.slice(3).replace(/^0+/, "");
     S.fl = fl;
     if (!fromCache) {

@@ -12,7 +12,7 @@
 if(!String.prototype.matchAll){String.prototype.matchAll=function(re){var r=new RegExp(re.source,re.flags.indexOf("g")<0?re.flags+"g":re.flags),s=String(this),out=[],m;while((m=r.exec(s))){out.push(m);if(m[0]==="")r.lastIndex++}return out[Symbol.iterator]()}}
 window.onerror=function(m,src,l){var el=document.getElementById("loadMsg");if(el){el.style.color="#ff5d6c";el.textContent="오류: "+m+" ("+String(src||"").split("/").pop()+":"+l+")"}};</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-32.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="lib/leaflet.css">
 <style>
@@ -22,7 +22,7 @@ window.onerror=function(m,src,l){var el=document.getElementById("loadMsg");if(el
    COLOUR/TYPE: 짙은 남색 바탕, 청록 강조, 숫자는 고정폭
    LAYOUT: 상단 비행 띠 + 접히는 단계 카드 */
 :root{--bg:#0b1220;--card:#111b2e;--card2:#0d1626;--line:#1f2d45;--ink:#dbe6f3;--mut:#8297b2;--teal:#18a0b4;--teal2:#0f6f80;--red:#ff5d6c;--amb:#ffb547;--grn:#4fd1a1;--field:#0a1322;--sea:#060d18;--over:#0f2030;--pop:#132239;--popline:#2a3d5c;--dash:#2b3d5c;--pretext:#b9c7d8;--tick:#c9d6e6;--wlbl:#cfe3f3;--firlbl:#ffd27a;--aplbl:#fff;--halo:#000;--barL:#127d90;--topbg:rgba(11,18,32,.96);--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:dark}
-html[data-fb=day]{--bg:#eef2f7;--card:#ffffff;--card2:#f5f8fb;--line:#d3dce8;--ink:#14213a;--mut:#5b6d86;--teal:#0d8a9e;--teal2:#0d8a9e;--red:#d33447;--amb:#e09000;--grn:#18946a;--field:#ffffff;--sea:#cfe0ef;--over:#e3f3f6;--pop:#ffffff;--popline:#c6d3e3;--dash:#b7c6d9;--pretext:#2a3a55;--tick:#5b6d86;--wlbl:#12304f;--firlbl:#9a5b00;--aplbl:#0b1220;--halo:#fff;--barL:#22a7bb;--topbg:rgba(255,255,255,.95);color-scheme:light}
+html[data-fb=day]{--bg:#eef2f7;--card:#ffffff;--card2:#f5f8fb;--line:#d3dce8;--ink:#14213a;--mut:#5b6d86;--teal:#0d8a9e;--teal2:#0d8a9e;--red:#d33447;--amb:#e09000;--grn:#18946a;--field:#ffffff;--sea:#cfe0ef;--over:#e3f3f6;--pop:#ffffff;--popline:#c6d3e3;--dash:#b7c6d9;--pretext:#2a3a55;--tick:#5b6d86;--wlbl:#12304f;--firlbl:#9a5b00;--aplbl:#0b1220;--halo:#fff;--barL:#0a6f80;--topbg:rgba(255,255,255,.95);color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -299,7 +299,7 @@ details>summary{cursor:pointer;color:var(--mut);font-size:13px;padding:4px 0}
 .gr{display:flex;align-items:center;gap:0;height:26px}
 .gr .who{width:96px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
 .gr .trk{position:relative;flex:1;height:20px;background:var(--field);border-radius:3px}
-.gr .trk b{position:absolute;top:0;bottom:0;background:var(--teal2);border-left:1px solid var(--card2);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--mono)}
+.gr .trk b{position:absolute;top:0;bottom:0;background:var(--teal2);border-left:1px solid var(--card2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;font-family:var(--mono);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .gr .trk b.L{background:var(--barL)}
 .gr .tot{width:84px;text-align:right;font-family:var(--mono);font-size:12px}
 .gr .tot small{color:var(--mut)}
