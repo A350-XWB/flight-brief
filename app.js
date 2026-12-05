@@ -1655,8 +1655,51 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v3.3";
+  const APP_VER = "v3.4";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
+  const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
+  const IDB = {
+    db: null,
+    open() {
+      if (this.db) return this.db;
+      this.db = new Promise((res, rej) => {
+        try {
+          const r = indexedDB.open("flightbrief", 1);
+          r.onupgradeneeded = () => r.result.createObjectStore("kv");
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        } catch (e) {
+          rej(e);
+        }
+      });
+      return this.db;
+    },
+    async put(k, v) {
+      try {
+        const d = await this.open();
+        d.transaction("kv", "readwrite").objectStore("kv").put(v, k);
+      } catch (e) {
+      }
+    },
+    async all() {
+      try {
+        const d = await this.open();
+        return await new Promise((res) => {
+          const o = {}, st = d.transaction("kv").objectStore("kv"), c = st.openCursor();
+          c.onsuccess = () => {
+            const x = c.result;
+            if (x) {
+              o[x.key] = x.value;
+              x.continue();
+            } else res(o);
+          };
+          c.onerror = () => res(o);
+        });
+      } catch (e) {
+        return {};
+      }
+    }
+  };
   const LS = {
     get(k, d) {
       try {
@@ -1667,14 +1710,28 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
     },
     set(k, v) {
+      const j = JSON.stringify(v);
+      if (KEEP.includes(k)) IDB.put(k, j);
       try {
-        localStorage.setItem(k, JSON.stringify(v));
+        localStorage.setItem(k, j);
         return true;
       } catch (e) {
+        try {
+          if (k !== "fb_last") {
+            localStorage.removeItem("fb_last");
+            localStorage.setItem(k, j);
+            return true;
+          }
+        } catch (e2) {
+        }
         return false;
       }
     }
   };
+  try {
+    navigator.storage && navigator.storage.persist && navigator.storage.persist();
+  } catch (e) {
+  }
   const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const AIRLINE = { AAR: "OZ", KAL: "KE", ABL: "BX", JNA: "LJ", TWB: "TW", JJA: "7C", ESR: "ZE", ASV: "RS", APZ: "YP", AIH: "KJ" };
   const SEC = { DEP: "\uCD9C\uBC1C", DEST: "\uB3C4\uCC29", ALTN: "\uAD50\uCCB4", REFILE: "\uB9AC\uD30C\uC77C", ERA: "ERA", EDTO: "EDTO", ETOPS: "ETOPS", FIR: "FIR" };
@@ -2337,4 +2394,31 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   } catch (e) {
   }
   $("#ver").textContent = APP_VER;
+  (async () => {
+    const all = await IDB.all();
+    let fixed = 0;
+    for (const k of KEEP) {
+      const have = localStorage.getItem(k);
+      if (all[k] != null && (have == null || have === '""' || have === "{}")) {
+        try {
+          localStorage.setItem(k, all[k]);
+        } catch (e) {
+        }
+        fixed++;
+      } else if (have != null && all[k] == null) IDB.put(k, have);
+    }
+    if (!fixed) return;
+    LIVE.key = LS.get("fb_adb_key", "");
+    WXKEY = LS.get("fb_wx_key", "");
+    ATPX = LS.get("fb_atis_px", "");
+    const kn = LS.get("fb_kname", {});
+    for (const k in kn) KNAME[k] = kn[k];
+    try {
+      if (S) {
+        renderInfo2();
+      }
+    } catch (e) {
+    }
+    toast2("\uC800\uC7A5\uD574 \uB454 API \uD0A4\xB7\uC8FC\uC18C \uC124\uC815\uC744 \uBCF5\uAD6C\uD588\uC2B5\uB2C8\uB2E4");
+  })();
 }
