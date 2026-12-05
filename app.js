@@ -379,9 +379,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       renderCrew2();
       toast2("Briefing " + hmStr(b) + " \uC801\uC6A9: \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uBE44\uD589\uC2DC\uAC04\uC774 \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4");
     };
-  }, edtoHtml2 = function() {
+  }, edtoRows2 = function() {
     const o = S.ofp, E = o.edto;
-    if (!E) return '<div class="edtolist"><div class="edh"><b>EDTO</b><span class="muted">EDTO \uBE44\uD589 \uC544\uB2D8</span></div></div>';
+    if (!E) return null;
     const ll = (la, lo) => {
       const f = (v, d, P, M) => {
         const a = Math.abs(v), g = Math.floor(a + 1e-9), m = (a - g) * 60;
@@ -389,8 +389,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       };
       return f(la, 2, "N", "S") + " " + f(lo, 3, "E", "W");
     };
-    const elS = (m) => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-    const utc = (m) => m == null || !o.etd ? "" : hhmm(o.etd.getTime() + m * 6e4) + "Z";
     const off = E.ee[0] != null || E.ex[0] != null ? -1 : 0;
     const pts = (k) => o.wpts.map((w) => {
       const m = new RegExp("^" + k + "(\\d+)$").exec(w.id);
@@ -414,7 +412,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           pick = alt;
         } else note = "\u26A0 EEP \uACF5\uD56D " + pick.ap + " \u2260 ETP" + first.n + " \uACF5\uD56D " + first.e.a + "/" + first.e.b;
       }
-      rows.push({ k: "EEP", id: "EEP", c: ll(pick.w.lat, pick.w.lon), ap: pick.ap, el: pick.w.el, note });
+      rows.push({ k: "EEP", id: "EEP", lat: pick.w.lat, lon: pick.w.lon, c: ll(pick.w.lat, pick.w.lon), ap: pick.ap, el: pick.w.el, note });
     }
     etps.forEach((x, i) => {
       let ex = "", note = "";
@@ -423,7 +421,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (E.crit === x.n) ex += (ex ? " \xB7 " : "") + "\uAC00\uC7A5 \uC5C4\uACA9\uD55C \uC5F0\uB8CC \uC870\uAC74";
       const pv = etps[i - 1];
       if (pv && pv.e.b && x.e.a && pv.e.b !== x.e.a) note = "\u26A0 ETP" + pv.n + " \uB450\uBC88\uC9F8 \uACF5\uD56D " + pv.e.b + " \u2260 ETP" + x.n + " \uCCAB \uACF5\uD56D " + x.e.a;
-      rows.push({ k: "ETP", id: "ETP" + x.n, n: x.n, c: x.lat != null ? ll(x.lat, x.lon) : "", ap: x.e.a ? x.e.a + "/" + x.e.b : "", el: x.el, extra: ex, note });
+      rows.push({ k: "ETP", id: "ETP" + x.n, n: x.n, lat: x.lat, lon: x.lon, c: x.lat != null ? ll(x.lat, x.lon) : "", ap: x.e.a ? x.e.a + "/" + x.e.b : "", el: x.el, extra: ex, note });
     });
     if (EXPs.length) {
       let pick = EXPs[EXPs.length - 1], note = "";
@@ -435,9 +433,16 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           pick = alt;
         } else note = "\u26A0 EXP \uACF5\uD56D " + pick.ap + " \u2260 ETP" + last2.n + " \uB9C8\uC9C0\uB9C9 \uACF5\uD56D " + last2.e.b;
       }
-      rows.push({ k: "EXP", id: "EXP", c: ll(pick.w.lat, pick.w.lon), ap: pick.ap, el: pick.w.el, note });
+      rows.push({ k: "EXP", id: "EXP", lat: pick.w.lat, lon: pick.w.lon, c: ll(pick.w.lat, pick.w.lon), ap: pick.ap, el: pick.w.el, note });
     }
     rows.sort((a, b) => (a.el == null ? 1e9 : a.el) - (b.el == null ? 1e9 : b.el));
+    return rows;
+  }, edtoHtml2 = function() {
+    const o = S.ofp, E = o.edto;
+    if (!E) return '<div class="edtolist"><div class="edh"><b>EDTO</b><span class="muted">EDTO \uBE44\uD589 \uC544\uB2D8</span></div></div>';
+    const elS = (m) => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    const utc = (m) => m == null || !o.etd ? "" : hhmm(o.etd.getTime() + m * 6e4) + "Z";
+    const rows = edtoRows2();
     const head = "<b>EDTO</b>" + (E.min ? ' <span class="mono">' + E.min + "\uBD84</span>" : "") + (E.suit.length ? '<span class="muted edsu">' + E.suit.map((x) => esc(x.ic) + " " + x.from + "\u2013" + x.to + "Z").join(" \xB7 ") + "</span>" : "");
     const t0 = o.etd ? o.etd.getTime() : Date.now();
     const at = (hm4) => {
@@ -638,7 +643,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     } else if (LIVE.at && !LIVE.busy) body += '<div class="muted" style="font-size:13px">' + esc(o.reg) + "\uC758 \uC9C1\uC804 \uD3B8\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.</div>";
     if (LIVE.me && !LIVE.busy) {
       const d = LIVE.me.departure || {}, a = LIVE.me.arrival || {};
-      body += '<div class="muted" style="font-size:12px;margin-top:4px">\uC774 \uD3B8: \uCD9C\uBC1C ' + esc([d.terminal ? "T" + d.terminal : "", d.gate ? "GATE " + d.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + " \xB7 \uB3C4\uCC29 " + esc([a.terminal ? "T" + a.terminal : "", a.gate ? "GATE " + a.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + "</div>";
+      body += '<div class="muted" style="font-size:12px;margin-top:4px">\uC774\uBC88 \uD3B8: \uCD9C\uBC1C ' + esc([d.terminal ? "T" + d.terminal : "", d.gate ? "GATE " + d.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + " \xB7 \uB3C4\uCC29 " + esc([a.terminal ? "T" + a.terminal : "", a.gate ? "GATE " + a.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + "</div>";
     }
     el.innerHTML = '<div class="lh"><b>\uC2E4\uC2DC\uAC04 \uC815\uBCF4</b><span class="muted">' + (LIVE.at ? hhmm(LIVE.at) + "Z \uAC31\uC2E0" : "") + '</span><button class="btn copy" id="adbRe">\uB2E4\uC2DC \uCC3E\uAE30</button><button class="btn copy" id="adbKeyEd">\uD0A4</button></div>' + body;
     $("#adbRe").onclick = () => liveFetch(true);
@@ -986,7 +991,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, renderMap2 = function() {
     ensureMap2();
     for (const k in LY) map.removeLayer(LY[k]);
-    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup() };
+    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup(), edto: L.layerGroup() };
     const o = S.ofp, R = S.A.route, t0 = o.etd.getTime();
     refLon = R.pts.reduce((s, p) => s + p.lonU, 0) / R.pts.length;
     const ll = R.pts.map((p) => [p.lat, p.lonU]);
@@ -1012,6 +1017,23 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const a = AP[p.icao];
       if (!a) continue;
       L.marker([a[0], U(a[1])], { icon: L.divIcon({ className: "erabox", html: "<span>" + esc(p.icao) + "</span>", iconSize: null }) }).bindPopup("<b>ERA " + esc(p.icao) + "</b> " + esc(koName(p.icao))).addTo(LY.era);
+    }
+    const aps0 = /* @__PURE__ */ new Set([o.dep, o.dest, ...o.alts.map((a) => a.icao), ...MF.era ? S.N.places.filter((p) => p.sec === "ERA").map((p) => p.icao) : []]);
+    const er = edtoRows2() || [];
+    for (const r of er) {
+      if (r.lat == null) continue;
+      const pt = [r.lat, U(r.lon)], col = r.k === "ETP" ? "#ffb547" : "#2ec4b6";
+      for (const ic of (r.ap || "").split("/")) {
+        const a = AP[ic];
+        if (!a) continue;
+        L.polyline([pt, [a[0], U(a[1])]], { color: col, weight: 1.6, opacity: 0.9, dashArray: "6 5", interactive: false }).addTo(LY.edto);
+        if (!aps0.has(ic)) {
+          L.circleMarker([a[0], U(a[1])], { radius: 5, color: col, weight: 2, fillColor: mp.ap, fillOpacity: 1 }).bindPopup("<b>EDTO " + esc(ic) + "</b> " + esc(koName(ic))).addTo(LY.edto);
+          L.marker([a[0], U(a[1])], { pane: "labels", interactive: false, icon: L.divIcon({ className: "aplbl", html: esc(ic), iconSize: null, iconAnchor: [-8, 18] }) }).addTo(LY.edto);
+          aps0.add(ic);
+        }
+      }
+      L.marker(pt, { icon: L.divIcon({ className: "edbox ed-" + r.k, html: "<span>" + esc(r.id) + "</span>", iconSize: null }) }).bindPopup("<b>" + esc(r.id) + "</b> " + esc(r.c) + "<br>" + esc(r.ap || "") + (r.el != null ? "<br>" + hmStr(r.el) + " \u279D " + hhmm(t0 + r.el * 6e4) + "Z" : "")).addTo(LY.edto);
     }
     const aps = [[o.dep, "#4fd1a1"], [o.dest, "#4fd1a1"], ...o.alts.map((a) => [a.icao, "#ffb547"]), ...(o.rif || "").match(/\b[A-Z]{4}$/) ? [[(o.rif.match(/\b([A-Z]{4})$/) || [])[1], "#b07cff"]] : []];
     for (const [ic, c] of aps) {
@@ -1060,13 +1082,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
       if (lays.length) S.layers[n.key] = lays;
     }
-    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era)) LY[k].addTo(map);
+    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era) && (k !== "edto" || MF.edto)) LY[k].addTo(map);
     zoomLabels2();
     LY.route.bringToFront && LY.route.eachLayer((l) => l.bringToFront && l.bringToFront());
     const b = L.latLngBounds(ll);
     if (b.isValid()) map.fitBounds(b, { padding: [20, 20] });
     setTimeout(() => map.invalidateSize(), 80);
-    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
+    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ...S.ofp.edto ? [["edto", "EDTO \uC9C0\uC810"]] : [], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
     $("#mapbar").innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? " on" : ""}" data-mf="${k}">${t}</button>`).join("") + '<button class="btn copy" id="fitR">\uACBD\uB85C \uC804\uCCB4 \uBCF4\uAE30</button>';
     $("#mapbar").querySelectorAll("[data-mf]").forEach((b2) => b2.onclick = () => {
       const k = b2.dataset.mf;
@@ -1075,7 +1097,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       renderMap2();
     });
     $("#fitR").onclick = () => map.fitBounds(L.latLngBounds(ll), { padding: [20, 20] });
-    $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span><i style="background:#c9a2ff"></i>ERA \uACF5\uD56D</span><span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
+    $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span><i style="background:#c9a2ff"></i>ERA \uACF5\uD56D</span>' + (S.ofp.edto ? '<span><i style="background:#2ec4b6"></i>EEP\xB7EXP \u2194 \uACF5\uD56D</span><span><i style="background:#ffb547"></i>ETP \u2194 \uACF5\uD56D</span>' : "") + '<span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
     const ar = list.filter((n) => S.layers[n.key] && (n.dist != null || n.segs.length)).sort((a, b2) => {
       var _a, _b;
       return ((_a = a.dist) != null ? _a : 0) - ((_b = b2.dist) != null ? _b : 0);
@@ -1465,10 +1487,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v25";
+  const APP_VER = "v26";
   const LS = {
     get(k, d) {
       try {
@@ -2037,7 +2059,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   let map = null, worldP = null, LY = {}, refLon = 0, WL = [];
   const day = () => document.documentElement.dataset.fb === "day";
   const MP = () => day() ? { land: "#f4f1e8", landLn: "#9fb3c8", bord: "#b3c2d3", grat: "#bfd2e4", case: "#ffffff", route: "#0b8aa0", wFill: "#ffffff", wLn: "#0b6070", ap: "#ffffff" } : { land: "#1c3050", landLn: "#3a5a84", bord: "#4a6a96", grat: "#1a2c45", case: "#0b1220", route: "#2fd0e6", wFill: "#0b1220", wLn: "#bfefff", ap: "#0b1220" };
-  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true) };
+  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true), edto: LS.get("fb_mf_edto", true) };
   const U = (lon) => {
     while (lon - refLon > 180) lon -= 360;
     while (lon - refLon < -180) lon += 360;
