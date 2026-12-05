@@ -264,7 +264,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         e.rg = pv ? pv.r : "";
       }
     });
-    const slNo = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f);
+    const slNo = SLNO;
     const endEl = (o.wpts.filter((w) => w.el != null).pop() || {}).el || 0;
     let slMin = 0;
     const slSeg = [];
@@ -1044,7 +1044,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, renderMap2 = function() {
     ensureMap2();
     for (const k in LY) map.removeLayer(LY[k]);
-    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup(), edto: L.layerGroup() };
+    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup(), edto: L.layerGroup(), sl: L.layerGroup() };
     const o = S.ofp, R = S.A.route, t0 = o.etd.getTime();
     refLon = R.pts.reduce((s, p) => s + p.lonU, 0) / R.pts.length;
     const ll = R.pts.map((p) => [p.lat, p.lonU]);
@@ -1070,6 +1070,35 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const a = AP[p.icao];
       if (!a) continue;
       L.marker([a[0], U(a[1])], { icon: L.divIcon({ className: "erabox", html: "<span>" + esc(p.icao) + "</span>", iconSize: null }) }).bindPopup("<b>ERA " + esc(p.icao) + "</b> " + esc(koName(p.icao))).addTo(LY.era);
+    }
+    {
+      const fp = S.N.places.filter((p) => p.sec === "FIR").map((p) => p.icao), firstE = (R.pts.find((p) => p.firEntry && p.firEntry !== "ADIZ") || {}).firEntry;
+      let cur = fp.find((f) => f !== firstE) || "";
+      const runs = [];
+      let run = null;
+      const P = R.pts.map((p) => ({ p, ll: [p.lat, p.lonU] }));
+      if (dest && R.pts[R.pts.length - 1].id !== o.dest) P.push({ p: { el: null }, ll: [dest[0], U(dest[1])] });
+      for (let i = 0; i < P.length; i++) {
+        const fe = P[i].p.firEntry;
+        if (fe && fe !== "ADIZ" && !/ADIZ/.test(P[i].p.firName || "")) cur = fe;
+        if (SLNO(cur) && i < P.length - 1) {
+          if (!run) {
+            run = { ll: [P[i].ll], a: P[i].p.el, firs: [] };
+            runs.push(run);
+          }
+          if (!run.firs.includes(cur)) run.firs.push(cur);
+          run.ll.push(P[i + 1].ll);
+          run.b = P[i + 1].p.el;
+        } else run = null;
+      }
+      const tE = (R.pts.filter((p) => p.el != null).pop() || {}).el;
+      for (const r of runs) {
+        const b2 = r.b != null ? r.b : tE, txt = "\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 " + (r.a != null ? hhmm(t0 + r.a * 6e4) : "") + "\u2013" + (b2 != null ? hhmm(t0 + b2 * 6e4) : "") + "Z" + (r.a != null && b2 != null ? " (" + hmStr(b2 - r.a) + ")" : "");
+        L.polyline(r.ll, { color: "#ff4d6d", weight: 14, opacity: 0.32, lineCap: "butt" }).bindPopup("<b>" + txt + "</b><br>" + esc(r.firs.join(" \xB7 ")) + " FIR").addTo(LY.sl);
+        const m = r.ll[Math.floor(r.ll.length / 2)];
+        L.marker(m, { icon: L.divIcon({ className: "sllbl", html: "<span>" + esc(txt) + "</span>", iconSize: null }) }).bindPopup("<b>" + txt + "</b><br>" + esc(r.firs.join(" \xB7 ")) + " FIR").addTo(LY.sl);
+      }
+      S.slRuns = runs.length;
     }
     const aps0 = /* @__PURE__ */ new Set([o.dep, o.dest, ...o.alts.map((a) => a.icao), ...MF.era ? S.N.places.filter((p) => p.sec === "ERA").map((p) => p.icao) : []]);
     const er = edtoRows2() || [];
@@ -1135,7 +1164,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
       if (lays.length) S.layers[n.key] = lays;
     }
-    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era) && (k !== "edto" || MF.edto)) LY[k].addTo(map);
+    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era) && (k !== "edto" || MF.edto) && (k !== "sl" || MF.sl)) LY[k].addTo(map);
     zoomLabels2();
     LY.route.bringToFront && LY.route.eachLayer((l) => l.bringToFront && l.bringToFront());
     const b = L.latLngBounds(ll);
@@ -1145,19 +1174,21 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       else MAPFIT = b;
     }
     setTimeout(() => map.invalidateSize(), 80);
-    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ...S.ofp.edto ? [["edto", "EDTO \uC9C0\uC810"]] : [], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
-    $("#mapbar").innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? " on" : ""}" data-mf="${k}">${t}</button>`).join("") + '<button class="btn copy" id="fitR">\uACBD\uB85C \uC804\uCCB4 \uBCF4\uAE30</button>';
+    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ...S.ofp.edto ? [["edto", "EDTO \uC9C0\uC810"]] : [], ...S.slRuns ? [["sl", "\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00"]] : [], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
+    $("#mapbar").innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? " on" : ""}" data-mf="${k}">${t}</button>`).join("") + '<button class="btn copy" id="fitR">\uACBD\uB85C \uC804\uCCB4 \uBCF4\uAE30</button><button class="btn copy' + (GPS.watch != null ? " gpson" : "") + '" id="gpsB">\u{1F4CD} ' + (GPS.watch != null ? "\uD604\uC7AC \uC704\uCE58 \uB044\uAE30" : "\uD604\uC7AC \uC704\uCE58") + "</button>";
     $("#mapbar").querySelectorAll("[data-mf]").forEach((b2) => b2.onclick = () => {
       const k = b2.dataset.mf;
       MF[k] = !MF[k];
       LS.set("fb_mf_" + k, MF[k]);
       renderMap2();
     });
+    $("#gpsB").onclick = () => gpsToggle2();
+    if (GPS.last) gpsDraw2(GPS.last, true);
     $("#fitR").onclick = () => {
       map.invalidateSize();
       if (map.getSize().x) map.fitBounds(L.latLngBounds(ll), { padding: [20, 20] });
     };
-    $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span><i style="background:#c9a2ff"></i>ERA \uACF5\uD56D</span>' + (S.ofp.edto ? '<span><i style="background:#2ec4b6"></i>EEP\xB7EXP \u2194 \uACF5\uD56D</span><span><i style="background:#ffb547"></i>ETP \u2194 \uACF5\uD56D</span>' : "") + '<span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
+    $("#legend").innerHTML = Object.values(KIND).map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") + '<span><i style="background:' + MP().route + '"></i>\uACC4\uD68D \uACBD\uB85C</span><span><i style="background:#ffb547;opacity:.6"></i>\uB09C\uAE30\uB958 \uC608\uBCF4</span><span><i style="background:#ff4d5e"></i>\uD3D0\uC1C4\xB7\uC81C\uD55C \uD56D\uB85C \uAD6C\uAC04</span><span><i style="background:#c9a2ff"></i>ERA \uACF5\uD56D</span>' + (S.slRuns ? '<span><i style="background:#ff4d6d;opacity:.6"></i>\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00</span>' : "") + (S.ofp.edto ? '<span><i style="background:#2ec4b6"></i>EEP\xB7EXP \u2194 \uACF5\uD56D</span><span><i style="background:#ffb547"></i>ETP \u2194 \uACF5\uD56D</span>' : "") + '<span class="muted">\uC810\uC120 = \uBE44\uD589 \uC2DC\uAC04 \uC678</span>';
     const ar = list.filter((n) => S.layers[n.key] && (n.dist != null || n.segs.length)).sort((a, b2) => {
       var _a, _b;
       return ((_a = a.dist) != null ? _a : 0) - ((_b = b2.dist) != null ? _b : 0);
@@ -1168,6 +1199,66 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ${o.wpts.map((p) => `<tr><td class="mono">${esc(p.id)}</td><td class="n">${p.lat.toFixed(3)}</td><td class="n">${p.lon.toFixed(3)}</td><td class="n">${esc(p.fl)}</td><td class="n">${p.el != null ? hmStr(p.el) : ""}</td><td class="n">${p.el != null ? hhmm(t0 + p.el * 6e4) + "Z" : ""}</td><td class="n">${p.rf ? fmtN(p.rf * (o.unitMul || 1)) : ""}</td><td class="mono">${esc(p.firEntry || "")}</td></tr>`).join("")}</table></div></details>`;
     $("#arealist").querySelectorAll("[data-k]").forEach((r) => r.onclick = () => showOnMap2(r.dataset.k));
     keepDetails2($("#arealist"));
+  }, gpsBtn2 = function(t) {
+    const b = $("#gpsB");
+    if (!b) return;
+    b.classList.toggle("gpson", GPS.watch != null);
+    b.textContent = "\u{1F4CD} " + (t || (GPS.watch != null ? "\uD604\uC7AC \uC704\uCE58 \uB044\uAE30" : "\uD604\uC7AC \uC704\uCE58"));
+  }, gpsToggle2 = function(on) {
+    if (on === void 0) on = GPS.watch == null;
+    if (!on) {
+      if (GPS.watch != null) navigator.geolocation.clearWatch(GPS.watch);
+      GPS.watch = null;
+      GPS.last = null;
+      if (GPS.l) GPS.l.clearLayers();
+      gpsBtn2();
+      return;
+    }
+    if (!navigator.geolocation) {
+      toast2("\uC774 \uAE30\uAE30\xB7\uBE0C\uB77C\uC6B0\uC800\uC5D0\uC11C\uB294 \uC704\uCE58 \uC815\uBCF4\uB97C \uC4F8 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4", 1);
+      return;
+    }
+    GPS.first = true;
+    gpsBtn2("\uC704\uCE58 \uCC3E\uB294 \uC911\u2026");
+    GPS.watch = navigator.geolocation.watchPosition((p) => gpsDraw2(p), (e) => {
+      const m = e.code === 1 ? "\uC704\uCE58 \uAD8C\uD55C\uC774 \uAEBC\uC838 \uC788\uC2B5\uB2C8\uB2E4. \uC124\uC815 \u203A \uAC1C\uC778\uC815\uBCF4 \uBCF4\uD638 \uBC0F \uBCF4\uC548 \u203A \uC704\uCE58 \uC11C\uBE44\uC2A4\uC5D0\uC11C Safari(\uB610\uB294 \uC774 \uC571)\uB97C \uD5C8\uC6A9\uD558\uC138\uC694" : e.code === 2 ? "\uC704\uCE58\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. GPS\uAC00 \uC5C6\uB294 Wi-Fi \uBAA8\uB378 \uC544\uC774\uD328\uB4DC\uB294 \uBE44\uD589 \uC911 \uC704\uCE58\uAC00 \uC548 \uC7A1\uD790 \uC218 \uC788\uC2B5\uB2C8\uB2E4" : "\uC704\uCE58 \uC751\uB2F5\uC774 \uB2A6\uC2B5\uB2C8\uB2E4. \uC7A0\uC2DC \uB4A4 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694";
+      toast2(m, 1);
+      if (e.code === 1) gpsToggle2(false);
+      else gpsBtn2("\uD604\uC7AC \uC704\uCE58 \uB044\uAE30 (\uC2E0\uD638 \uB300\uAE30)");
+    }, { enableHighAccuracy: true, maximumAge: 1e4, timeout: 6e4 });
+    gpsBtn2("\uC704\uCE58 \uCC3E\uB294 \uC911\u2026");
+  }, gpsDraw2 = function(p, redraw) {
+    if (!map) return;
+    GPS.last = p;
+    if (!GPS.l) GPS.l = L.layerGroup();
+    if (!map.hasLayer(GPS.l)) GPS.l.addTo(map);
+    GPS.l.clearLayers();
+    const c = p.coords, la = c.latitude, lo = U(c.longitude), acc = c.accuracy || 0;
+    const hdg = c.heading != null && !isNaN(c.heading) ? c.heading : null, gs = c.speed != null && !isNaN(c.speed) ? c.speed * 1.943844 : null;
+    if (acc > 0 && acc < 1e5) L.circle([la, lo], { radius: acc, color: "#3da5ff", weight: 1, fillColor: "#3da5ff", fillOpacity: 0.12, interactive: false }).addTo(GPS.l);
+    let best = null;
+    const R = S && S.A && S.A.route;
+    const d = (a1, o1, a2, o2) => {
+      const r = Math.PI / 180, x = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2;
+      return 2 * 3440.065 * Math.asin(Math.min(1, Math.sqrt(x)));
+    };
+    if (R) for (const q of R.pts) {
+      const v = d(c.latitude, c.longitude, q.lat, q.lon != null ? q.lon : q.lonU);
+      if (!best || v < best.v) best = { v, q };
+    }
+    const ddm = (v, P, M, n) => {
+      const a = Math.abs(v), g = Math.floor(a);
+      return (v < 0 ? M : P) + String(g).padStart(n, "0") + " " + ((a - g) * 60).toFixed(1).padStart(4, "0");
+    };
+    const pop = '<b>\uD604\uC7AC \uC704\uCE58</b> <span class="muted">' + hhmm(p.timestamp || Date.now()) + 'Z</span><br><span class="mono">' + ddm(c.latitude, "N", "S", 2) + " " + ddm(c.longitude, "E", "W", 3) + "</span><br>\uC815\uD655\uB3C4 \xB1" + (acc >= 1852 ? (acc / 1852).toFixed(1) + " NM" : Math.round(acc) + " m") + (c.altitude != null ? " \xB7 \uACE0\uB3C4 " + Math.round(c.altitude * 3.28084).toLocaleString() + " ft" : "") + (gs != null ? " \xB7 GS " + Math.round(gs) + " kt" : "") + (hdg != null ? " \xB7 TRK " + String(Math.round(hdg)).padStart(3, "0") + "\xB0" : "") + (best ? '<br>\uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uC6E8\uC774\uD3EC\uC778\uD2B8 <b class="mono">' + esc(best.q.id) + "</b> " + Math.round(best.v) + " NM" + (best.q.el != null && S.ofp.etd ? " (\uACC4\uD68D " + hhmm(S.ofp.etd.getTime() + best.q.el * 6e4) + "Z)" : "") : "");
+    const ic = L.divIcon({ className: "gpsme", html: hdg != null ? '<span class="gpsar" style="transform:translate(-50%,-50%) rotate(' + hdg + 'deg)">\u25B2</span>' : '<span class="gpsdot"></span>', iconSize: null });
+    const mk = L.marker([la, lo], { icon: ic, zIndexOffset: 1e3 }).bindPopup(pop).addTo(GPS.l);
+    gpsBtn2("\uD604\uC7AC \uC704\uCE58 \uB044\uAE30 \xB7 \xB1" + (acc >= 1852 ? (acc / 1852).toFixed(1) + "NM" : Math.round(acc) + "m"));
+    if (GPS.first && !redraw) {
+      GPS.first = false;
+      if (map.getSize().x) map.setView([la, lo], Math.max(map.getZoom(), 5));
+      mk.openPopup();
+    }
   }, zoomLabels2 = function() {
     if (!map || !LY.wl) return;
     const on = MF.lbl && map.getZoom() >= 5;
@@ -1556,10 +1647,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v3.0";
+  const APP_VER = "v3.2";
+  const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const LS = {
     get(k, d) {
       try {
@@ -2134,12 +2226,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   let MAPFIT = null, map = null, worldP = null, LY = {}, refLon = 0, WL = [];
   const day = () => document.documentElement.dataset.fb === "day";
   const MP = () => day() ? { land: "#f4f1e8", landLn: "#9fb3c8", bord: "#b3c2d3", grat: "#bfd2e4", case: "#ffffff", route: "#0b8aa0", wFill: "#ffffff", wLn: "#0b6070", ap: "#ffffff" } : { land: "#1c3050", landLn: "#3a5a84", bord: "#4a6a96", grat: "#1a2c45", case: "#0b1220", route: "#2fd0e6", wFill: "#0b1220", wLn: "#bfefff", ap: "#0b1220" };
-  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true), edto: LS.get("fb_mf_edto", true) };
+  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true), edto: LS.get("fb_mf_edto", true), sl: LS.get("fb_mf_sl", true) };
   const U = (lon) => {
     while (lon - refLon > 180) lon -= 360;
     while (lon - refLon < -180) lon += 360;
     return lon;
   };
+  const GPS = { watch: null, l: null, last: null, first: true };
   const FMT = {
     "2P": { t: "2P \xB7 \uAE30\uC7A5+\uBD80\uAE30\uC7A5", crew: ["A", "C"] },
     "3P": { t: "3P \xB7 \uAE30\uC7A52+\uBD80\uAE30\uC7A51", crew: ["A", "B", "C"], ends: ["A", "C"], mid: [["B", "C"], ["A", "B"]] },
