@@ -183,7 +183,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (dd < r.getUTCDate() - 15) mo++;
     else if (dd > r.getUTCDate() + 15) mo--;
     return Date.UTC(y, mo, dd, hh, mm || 0);
-  }, tafHtml2 = function(text, t) {
+  }, tafHtml2 = function(text, t, t2) {
     const lines = text.split("\n"), grp = [];
     for (const l of lines) {
       if (!grp.length || /^(BECMG|TEMPO|PROB\d*|FM\d{6})/.test(l)) grp.push([l]);
@@ -212,10 +212,16 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     info.forEach((x, i) => {
       if ((x.kind === "BECMG" || x.kind === "FM") && x.st != null && x.st <= t && (pick < 0 || x.st >= info[pick].st)) pick = i;
     });
-    const tempo = /* @__PURE__ */ new Set();
+    const tempo = /* @__PURE__ */ new Set(), T2 = t2 != null ? t2 : t;
     info.forEach((x, i) => {
-      if (x.kind === "TEMPO" && x.st != null && x.en != null && t >= x.st && t <= x.en) tempo.add(i);
+      if (x.kind === "TEMPO" && x.st != null && x.en != null && x.st <= T2 && x.en >= t) tempo.add(i);
     });
+    if (t2 != null) {
+      if (pick < 0) pick = 0;
+      info.forEach((x, i) => {
+        if ((x.kind === "BECMG" || x.kind === "FM") && x.st != null && x.st > t && x.st <= t2) tempo.add(i);
+      });
+    }
     if (pick < 0 && !tempo.size) pick = 0;
     return info.map((x, i) => {
       const c = i === pick || tempo.has(i) ? "now" : "";
@@ -383,7 +389,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       };
       return f(la, 2, "N", "S") + " " + f(lo, 3, "E", "W");
     };
-    const elS = (m) => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0");
+    const elS = (m) => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
     const utc = (m) => m == null || !o.etd ? "" : hhmm(o.etd.getTime() + m * 6e4) + "Z";
     const off = E.ee[0] != null || E.ex[0] != null ? -1 : 0;
     const pts = (k) => o.wpts.map((w) => {
@@ -433,8 +439,40 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     rows.sort((a, b) => (a.el == null ? 1e9 : a.el) - (b.el == null ? 1e9 : b.el));
     const head = "<b>EDTO</b>" + (E.min ? ' <span class="mono">' + E.min + "\uBD84</span>" : "") + (E.suit.length ? '<span class="muted edsu">' + E.suit.map((x) => esc(x.ic) + " " + x.from + "\u2013" + x.to + "Z").join(" \xB7 ") + "</span>" : "");
-    const body = rows.map((r) => '<div class="edr ed-' + r.k + (r.k === "ETP" && E.crit === r.n ? " crit" : "") + '"><span class="mono edk">' + esc(r.id) + '</span><span class="mono edc">' + r.c + '</span><span class="mono eda">' + esc(r.ap || "\u2014") + '</span><span class="mono edt">' + (r.el != null ? elS(r.el) + " \xB7 " + utc(r.el) : "") + "</span>" + (r.extra ? '<span class="muted ede">' + esc(r.extra) + "</span>" : "") + (r.note ? '<span class="ede edn' + (r.note[0] === "\u26A0" ? " warn" : "") + '">' + esc(r.note) + "</span>" : "") + "</div>").join("");
-    return '<div class="edtolist"><div class="edh">' + head + "</div>" + (body || '<div class="muted">EDTO \uC9C0\uC810 \uC815\uBCF4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>') + "</div>";
+    const t0 = o.etd ? o.etd.getTime() : Date.now();
+    const at = (hm4) => {
+      const d = new Date(t0);
+      let v = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), +hm4.slice(0, 2), +hm4.slice(2));
+      if (v < t0 - 3 * 36e5) v += 864e5;
+      return v;
+    };
+    const aps = [];
+    rows.forEach((r) => (r.ap || "").split("/").forEach((a) => {
+      if (/^[A-Z]{4}$/.test(a) && !aps.includes(a)) aps.push(a);
+    }));
+    E.suit.forEach((x) => {
+      if (!aps.includes(x.ic)) aps.push(x.ic);
+    });
+    const wxh = aps.map((ic) => {
+      const su = E.suit.find((x) => x.ic === ic);
+      let a, b, lbl;
+      if (su) {
+        a = at(su.from);
+        b = at(su.to);
+        if (b < a) b += 864e5;
+        lbl = su.from + "\u2013" + su.to + "Z";
+      } else {
+        const ts = rows.filter((r) => (r.ap || "").split("/").includes(ic) && r.el != null).map((r) => r.el);
+        a = t0 + (Math.min(...ts) - 60) * 6e4;
+        b = t0 + (Math.max(...ts) + 60) * 6e4;
+        lbl = "\uD1B5\uACFC \xB11\uC2DC\uAC04 " + hhmm(a) + "\u2013" + hhmm(b) + "Z";
+      }
+      const w = o.wx.find((x) => x.icao === ic && x.kind === "TAF") || o.wx.find((x) => x.icao === ic);
+      return '<div class="edwx"><div class="edwh"><b class="mono">' + esc(ic) + '</b> <span class="muted">' + esc(koName(ic) || "") + '</span><span class="tag">' + lbl + "</span></div>" + (w ? wxEntry2(w, a, b) : '<div class="muted">OFP\uC5D0 \uAE30\uC0C1 \uC790\uB8CC \uC5C6\uC74C</div>') + "</div>";
+    }).join("");
+    const body = rows.map((r) => '<div class="edr ed-' + r.k + (r.k === "ETP" && E.crit === r.n ? " crit" : "") + '"><span class="mono edk">' + esc(r.id) + '</span><span class="mono edc">' + r.c + '</span><span class="mono eda">' + esc(r.ap || "\u2014") + '</span><span class="mono edt">' + (r.el != null ? "<span>" + elS(r.el) + '</span><span class="edar">\u279D</span><span>' + utc(r.el) + "</span>" : "") + "</span>" + (r.extra ? '<span class="muted ede">' + esc(r.extra) + "</span>" : "") + (r.note ? '<span class="ede edn' + (r.note[0] === "\u26A0" ? " warn" : "") + '">' + esc(r.note) + "</span>" : "") + "</div>").join("");
+    const thead = body ? '<div class="edr edhd"><span></span><span></span><span></span><span class="edt"><span>Flight time</span><span></span><span>UTC</span></span></div>' : "";
+    return '<div class="edtowrap"><div class="edtolist"><div class="edh">' + head + "</div>" + thead + (body || '<div class="muted">EDTO \uC9C0\uC810 \uC815\uBCF4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>') + "</div>" + (wxh ? '<div class="edtowx"><div class="edh"><b>EDTO \uACF5\uD56D \uAE30\uC0C1</b><span class="muted edsu">\uC8FC\uD669 = EDTO \uC81C\uBAA9 \uC606 \uACF5\uD56D\uBCC4 \uC2DC\uAC04\uB300\uC5D0 \uD574\uB2F9\uD558\uB294 TAF \uC904</span></div>' + wxh + "</div>" : "") + "</div>";
   }, eraListHtml2 = function() {
     const R = S.A.route.dense, list = S.N.places.filter((p) => p.sec === "ERA");
     if (!list.length) return '<div class="eralist"><b>ERA</b><span class="muted">\uC5C6\uC74C</span></div>';
@@ -452,14 +490,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     });
     const v = d.filter((x) => x.d != null), avg = v.length ? v.reduce((a, x) => a + x.d, 0) / v.length : null;
     return '<div class="eralist"><b>ERA</b> ' + d.map((x) => '<button class="mono erab' + (avg != null && x.d != null && x.d < avg ? " near" : "") + '" data-era="' + esc(x.ic) + '" data-ed="' + (x.d != null ? Math.round(x.d) : "") + '">' + esc(x.ic) + "</button>").join(" ") + (avg != null ? '<span class="eraavg">\uD3C9\uADE0 \uC774\uACA9 <b class="mono">' + Math.round(avg) + " NM</b> \xB7 \uC8FC\uD669 = \uD3C9\uADE0\uBCF4\uB2E4 \uAC00\uAE4C\uC6B4 \uACF5\uD56D</span>" : "") + '</div><div class="erainfo" id="eraInfo"></div>';
-  }, wxEntry2 = function(w, t) {
+  }, wxEntry2 = function(w, t, t2) {
     const u = w.kind === "TAF" && WXU[w.icao] && WXU[w.icao].taf ? WXU[w.icao] : null;
     const txt = u ? tafNorm(u.taf) : w.text;
     const head = '<div class="wxt"><span class="mono">' + esc(w.icao) + " " + esc(w.kind) + "</span>" + (u ? '<span class="wxat">\uAC31\uC2E0 ' + dmy(u.at) + " " + hhmm(u.at) + "Z" + (u.src ? " \xB7 " + esc(u.src) : "") + "</span>" : '<span class="wxat muted">OFP</span>') + (w.kind === "TAF" ? '<button class="wxre" data-wx="' + esc(w.icao) + '" title="\uCD5C\uC2E0 TAF \uBC1B\uAE30" aria-label="' + esc(w.icao) + ' \uAE30\uC0C1 \uC5C5\uB370\uC774\uD2B8">\u21BB</button>' : "") + "</div>";
-    return '<div class="wx" data-wxbox="' + esc(w.icao) + '">' + head + (w.kind === "TAF" ? tafHtml2(txt, t) : wxHi2(txt)) + (u && u.metar ? '<div class="tl metar">' + wxHi2(u.metar) + "</div>" : "") + '<div class="wxerr" data-wxerr="' + esc(w.icao) + '"></div></div>';
+    return '<div class="wx" data-wxbox="' + esc(w.icao) + '">' + head + (w.kind === "TAF" ? tafHtml2(txt, t, t2) : wxHi2(txt)) + (u && u.metar ? '<div class="tl metar">' + wxHi2(u.metar) + "</div>" : "") + '<div class="wxerr" data-wxerr="' + esc(w.icao) + '"></div></div>';
   }, wxBind2 = function() {
     document.querySelectorAll("#info [data-wx]").forEach((b) => b.onclick = async () => {
-      const ic = b.dataset.wx, er = document.querySelector('[data-wxerr="' + ic + '"]');
+      const ic = b.dataset.wx, bx = b.closest(".wx"), er = bx ? bx.querySelector(".wxerr") : null;
       b.classList.add("spin");
       if (er) er.textContent = "";
       try {
@@ -1430,7 +1468,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v22";
+  const APP_VER = "v24";
   const LS = {
     get(k, d) {
       try {
