@@ -36,3 +36,22 @@ FLIGHT BRIEF — 아이패드 홈 화면 앱(PWA) 설치 안내
 - 공항 기상 ↻: 인터넷이 될 때 NOAA(aviationweather.gov)에서 최신 TAF·METAR를 받습니다.
   접속이 막히면 ATIS 칸 아래 "기상 서버 키"에 CheckWX 무료 키를 넣으면 그 서버로 받습니다.
 - ATIS: 디지털 ATIS는 미국 공항만 공개되어 있어, 그 밖의 공항은 최신 METAR로 대신 보여줍니다.
+
+
+[ATIS 글자 받기 - 선택 사항]
+ATIS 칸의 "ATIS 받기"를 누르면 ATIS.guru의 D-ATIS 글자를 가져와 보여줍니다.
+ATIS.guru는 다른 사이트에서 직접 읽는 것을 막을 수 있어서, 앱은 공용 중계 서버를 거쳐 받아옵니다.
+공용 중계 서버가 느리거나 막히면, 본인 Cloudflare Worker로 중계 주소를 만들어 "ATIS 중계 주소"에 넣으세요.
+Cloudflare 대시보드 > Workers > 새 Worker 만들기 > 아래 코드 붙여넣기 > 배포 > 주소(https://이름.계정.workers.dev)를 앱에 저장
+
+export default {
+  async fetch(req) {
+    const ic = (new URL(req.url).searchParams.get('icao') || '').toUpperCase();
+    if (!/^[A-Z]{4}$/.test(ic)) return new Response('icao?', { status: 400 });
+    const r = await fetch('https://atis.guru/atis/' + ic, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    return new Response(await r.text(), { status: r.status, headers: {
+      'Content-Type': 'text/html; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=60' } });
+  }
+};
+
+ATIS.guru 자료는 항공기가 요청한 D-ATIS를 모은 참고용입니다. 운항 판단은 공식 ATIS로 하세요.

@@ -397,11 +397,11 @@
     if (!el || !S) return;
     const o = S.ofp, def = [o.dest, (o.alts[0] || {}).icao || "", o.dep];
     const L2 = ATIS.list.map((v, i) => v || def[i] || "");
-    el.innerHTML = '<div class="row" style="justify-content:space-between"><h3 style="margin:0">ATIS</h3><span class="muted" style="font-size:12px">\uB514\uC9C0\uD138 ATIS(D-ATIS)\uB294 \uBBF8\uAD6D \uACF5\uD56D\uB9CC \uACF5\uAC1C\uB3FC \uC788\uC5B4, \uADF8 \uBC16\uC758 \uACF5\uD56D\uC740 \uCD5C\uC2E0 METAR\uB85C \uB300\uC2E0 \uBCF4\uC5EC\uC90D\uB2C8\uB2E4</span></div><div class="row" style="margin:8px 0">' + L2.map((v, i) => '<input type="text" class="mono atin" data-ai="' + i + '" maxlength="4" value="' + esc(v) + '" placeholder="ICAO" autocapitalize="characters" style="width:92px">').join("") + '<button class="btn copy" id="atGo">ATIS \uBC1B\uAE30</button></div><div class="row atg">' + L2.filter((ic) => /^[A-Z]{4}$/.test(ic)).map((ic) => '<a class="btn copy" target="_blank" rel="noopener" href="https://atis.guru/atis/' + esc(ic) + '">ATIS.guru ' + esc(ic) + " \u2197</a>").join("") + '<span class="muted" style="font-size:11px">\uD56D\uACF5\uAE30\uAC00 \uC694\uCCAD\uD55C D-ATIS\uB9CC \uBAA8\uC774\uB294 \uCC38\uACE0\uC6A9 \uC0AC\uC774\uD2B8 (\uC6B4\uD56D\uC6A9 \uC544\uB2D8)</span></div>' + L2.map((ic) => {
+    el.innerHTML = '<div class="row" style="justify-content:space-between"><h3 style="margin:0">ATIS</h3><span class="muted" style="font-size:12px">ATIS.guru\uC758 D-ATIS \uAE00\uC790\uB97C \uAC00\uC838\uC640 \uBCF4\uC5EC\uC90D\uB2C8\uB2E4. \uC5C6\uC73C\uBA74 \uCD5C\uC2E0 METAR\uB85C \uB300\uC2E0\uD569\uB2C8\uB2E4</span></div><div class="row" style="margin:8px 0">' + L2.map((v, i) => '<input type="text" class="mono atin" data-ai="' + i + '" maxlength="4" value="' + esc(v) + '" placeholder="ICAO" autocapitalize="characters" style="width:92px">').join("") + '<button class="btn copy" id="atGo">ATIS \uBC1B\uAE30</button></div><div class="row atg">' + L2.filter((ic) => /^[A-Z]{4}$/.test(ic)).map((ic) => '<a class="btn copy" target="_blank" rel="noopener" href="https://atis.guru/atis/' + esc(ic) + '">ATIS.guru ' + esc(ic) + " \u2197</a>").join("") + '<span class="muted" style="font-size:11px">\uD56D\uACF5\uAE30\uAC00 \uC694\uCCAD\uD55C D-ATIS\uB9CC \uBAA8\uC774\uB294 \uCC38\uACE0\uC6A9 \uC0AC\uC774\uD2B8 (\uC6B4\uD56D\uC6A9 \uC544\uB2D8)</span></div>' + L2.map((ic) => {
       const r = ATIS.res[ic];
       if (!ic || !r) return "";
       return '<div class="atr"><div class="wxt"><span class="mono">' + esc(ic) + " " + esc(r.kind || "") + '</span><span class="wxat">' + (r.at ? "\uBC1B\uC74C " + hhmm(r.at) + "Z" : "") + "</span></div>" + (r.err ? '<div class="wxerr">' + esc(r.err) + "</div>" : "<pre>" + esc(r.text) + "</pre>") + "</div>";
-    }).join("") + '<details style="margin-top:8px"><summary>\uAE30\uC0C1 \uC11C\uBC84 \uD0A4 (\uC120\uD0DD)</summary><div class="muted" style="font-size:12px">NOAA \uC11C\uBC84 \uC811\uC18D\uC774 \uB9C9\uD788\uB294 \uACBD\uC6B0\uC5D0\uB9CC \uD544\uC694\uD569\uB2C8\uB2E4. checkwxapi.com \uBB34\uB8CC \uD0A4</div><div class="row" style="margin-top:6px"><input type="text" id="wxKey" value="' + esc(WXKEY) + '" placeholder="CheckWX \uD0A4" style="flex:1 1 160px"><button class="btn copy" id="wxKeyS">\uC800\uC7A5</button></div></details>';
+    }).join("") + '<details style="margin-top:8px"><summary>ATIS \uC911\uACC4 \uC8FC\uC18C (\uC120\uD0DD)</summary><div class="muted" style="font-size:12px">ATIS.guru \uAE00\uC790\uB97C \uBABB \uBC1B\uC544\uC62C \uB54C\uB9CC \uD544\uC694\uD569\uB2C8\uB2E4. \uBCF8\uC778 Cloudflare Worker \uC8FC\uC18C\uB97C \uB123\uC73C\uBA74 \uAC00\uC7A5 \uC548\uC815\uC801\uC73C\uB85C \uBC1B\uC2B5\uB2C8\uB2E4 (README \uCC38\uACE0)</div><div class="row" style="margin-top:6px"><input type="text" id="atPx" value="' + esc(ATPX) + '" placeholder="https://xxx.workers.dev" style="flex:1 1 200px"><button class="btn copy" id="atPxS">\uC800\uC7A5</button></div></details><details style="margin-top:8px"><summary>\uAE30\uC0C1 \uC11C\uBC84 \uD0A4 (\uC120\uD0DD)</summary><div class="muted" style="font-size:12px">NOAA \uC11C\uBC84 \uC811\uC18D\uC774 \uB9C9\uD788\uB294 \uACBD\uC6B0\uC5D0\uB9CC \uD544\uC694\uD569\uB2C8\uB2E4. checkwxapi.com \uBB34\uB8CC \uD0A4</div><div class="row" style="margin-top:6px"><input type="text" id="wxKey" value="' + esc(WXKEY) + '" placeholder="CheckWX \uD0A4" style="flex:1 1 160px"><button class="btn copy" id="wxKeyS">\uC800\uC7A5</button></div></details>';
     el.querySelectorAll(".atin").forEach((i) => {
       i.oninput = () => {
         ATIS.list[+i.dataset.ai] = i.value.toUpperCase().trim();
@@ -409,6 +409,11 @@
       };
       i.onchange = () => renderAtis2();
     });
+    $("#atPxS").onclick = () => {
+      ATPX = $("#atPx").value.trim().replace(/\/+$/, "");
+      LS.set("fb_atis_px", ATPX);
+      toast2 && toast2("\uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
+    };
     $("#wxKeyS").onclick = () => {
       WXKEY = $("#wxKey").value.trim();
       LS.set("fb_wx_key", WXKEY);
@@ -426,6 +431,39 @@
       }
       renderAtis2();
     };
+  }, atisGuruParse2 = function(html, ic) {
+    let h = html.replace(/<(script|style|noscript|svg|head)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
+    h = h.replace(/<br\s*\/?>/gi, "\n").replace(/<\/?(p|div|h[1-6]|li|ul|ol|pre|section|article|header|footer|nav|tr|td|th|table|span class="?[^>]*time[^>]*)[^>]*>/gi, "\n");
+    h = h.replace(/<[^>]+>/g, " ");
+    const ta = document.createElement("textarea");
+    ta.innerHTML = h;
+    h = ta.value;
+    const lines = h.split(/\n/).map((x) => x.replace(/[ \t ]+/g, " ").trim()).filter(Boolean);
+    const isHead = (l) => l.length < 60 && /[a-z]/.test(l) && /^(arrival|departure|combined|arr|dep)?\s*(d-)?atis\b|^metar\b|^taf\b|^(arrival|departure) /i.test(l);
+    const isWx = (l) => /^(METAR|SPECI|TAF)\b/.test(l) || new RegExp("^" + ic + " \\d{6}Z").test(l);
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      if (!isHead(l) || /^(metar|taf)/i.test(l)) continue;
+      const body = [];
+      let hd = l;
+      for (let j = i + 1; j < lines.length && !isHead(lines[j]); j++) {
+        if (isWx(lines[j])) break;
+        if (!body.length && /^\d{2}:?\d{2} ?Z$/.test(lines[j])) {
+          hd += " " + lines[j];
+          continue;
+        }
+        if (/[A-Z]{3}/.test(lines[j]) && lines[j] === lines[j].toUpperCase()) body.push(lines[j]);
+        else if (body.length) break;
+      }
+      if (body.join(" ").length > 25) out.push(hd + "\n" + body.join("\n"));
+    }
+    if (!out.length) {
+      lines.forEach((l) => {
+        if (l.length > 40 && l === l.toUpperCase() && !isWx(l) && /\b(ATIS|INFO|INFORMATION)\b/.test(l)) out.push(l);
+      });
+    }
+    return out.length ? out.join("\n\n") : "";
   }, copyText2 = function(t, btn) {
     const done = (ok) => {
       if (btn) {
@@ -1300,10 +1338,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v16";
+  const APP_VER = "v17";
   const LS = {
     get(k, d) {
       try {
@@ -1512,6 +1550,7 @@
     LS.set("fb_wxu", WXU);
     return out;
   }
+  let ATPX = LS.get("fb_atis_px", "");
   const ATIS = { list: LS.get("fb_atis", ["", "", ""]), res: {} };
   async function atisFetch(ic) {
     if (/^(K|P[AHG])/.test(ic)) {
@@ -1524,8 +1563,37 @@
       } catch (e) {
       }
     }
+    try {
+      const g = await atisGuru(ic);
+      if (g) return g;
+    } catch (e) {
+    }
     const w = await wxFetch(ic);
     return { kind: "METAR (ATIS \uB300\uC2E0)", text: w.metar || "(METAR \uC5C6\uC74C)" };
+  }
+  async function atisGuru(ic) {
+    const src = "https://atis.guru/atis/" + ic;
+    const tries = [];
+    if (ATPX) tries.push(ATPX + (ATPX.indexOf("?") < 0 ? "?icao=" : "&icao=") + ic);
+    tries.push(src, "https://api.allorigins.win/raw?url=" + encodeURIComponent(src), "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(src));
+    for (const u of tries) {
+      let html = "";
+      try {
+        const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const tm = ac ? setTimeout(() => ac.abort(), 9e3) : 0;
+        const r = await fetch(u, ac ? { signal: ac.signal } : {});
+        clearTimeout(tm);
+        if (!r.ok) continue;
+        html = await r.text();
+      } catch (e) {
+        continue;
+      }
+      if (!/atis/i.test(html)) continue;
+      const t = atisGuruParse2(html, ic);
+      if (t) return { kind: "D-ATIS (ATIS.guru)", text: t };
+      return null;
+    }
+    return null;
   }
   const hm = (s) => {
     const m = /(\d{1,2})[.:](\d{2})/.exec(s || "");
