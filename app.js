@@ -1,3 +1,22 @@
+var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b || (b = {}))
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 {
   let loadDB2 = function() {
     if (!dbP) dbP = fetch("data/airports.json").then((r) => r.json()).then((d) => {
@@ -270,6 +289,7 @@
   <div class="sub atis" id="atis" style="margin-top:14px"></div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
   ${eraListHtml2()}
+  ${edtoHtml2()}
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
     $("#info").querySelector("[data-copy=route]").onclick = (e) => copyText2(o.routeStr || "", e.target);
     $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => {
@@ -353,6 +373,68 @@
       renderCrew2();
       toast2("Briefing " + hmStr(b) + " \uC801\uC6A9: \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uBE44\uD589\uC2DC\uAC04\uC774 \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4");
     };
+  }, edtoHtml2 = function() {
+    const o = S.ofp, E = o.edto;
+    if (!E) return '<div class="edtolist"><div class="edh"><b>EDTO</b><span class="muted">EDTO \uBE44\uD589 \uC544\uB2D8</span></div></div>';
+    const ll = (la, lo) => {
+      const f = (v, d, P, M) => {
+        const a = Math.abs(v), g = Math.floor(a + 1e-9), m = (a - g) * 60;
+        return (v < 0 ? M : P) + String(g).padStart(d, "0") + " " + m.toFixed(1).padStart(4, "0");
+      };
+      return f(la, 2, "N", "S") + " " + f(lo, 3, "E", "W");
+    };
+    const elS = (m) => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0");
+    const utc = (m) => m == null || !o.etd ? "" : hhmm(o.etd.getTime() + m * 6e4) + "Z";
+    const off = E.ee[0] != null || E.ex[0] != null ? -1 : 0;
+    const pts = (k) => o.wpts.map((w) => {
+      const m = new RegExp("^" + k + "(\\d+)$").exec(w.id);
+      return m ? { w, n: +m[1] } : null;
+    }).filter(Boolean).sort((a, b) => a.n - b.n);
+    const EEPs = pts("EEP").map((x) => __spreadProps(__spreadValues({}, x), { ap: E.ee[x.n + off] || "" })), EXPs = pts("EXP").map((x) => __spreadProps(__spreadValues({}, x), { ap: E.ex[x.n + off] || "" }));
+    const etps = Object.keys(E.etp).map(Number).sort((a, b) => a - b).map((n) => {
+      const e = E.etp[n], w = o.wpts.find((x) => x.id === "ETP" + n), t = /(\d{2})\.(\d{2})/.exec(e.ete || "");
+      return { n, e, lat: w ? w.lat : e.lat, lon: w ? w.lon : e.lon, el: w ? w.el : t ? +t[1] * 60 + +t[2] : null };
+    });
+    for (const x of pts("ETP")) if (!etps.find((y) => y.n === x.n)) etps.push({ n: x.n, e: {}, lat: x.w.lat, lon: x.w.lon, el: x.w.el });
+    etps.sort((a, b) => a.n - b.n);
+    const first = etps[0], last2 = etps[etps.length - 1], rows = [];
+    if (EEPs.length) {
+      let pick = EEPs[0], note = "";
+      if (first && first.e.a && pick.ap && pick.ap !== first.e.a && pick.ap !== first.e.b) {
+        const bf = EEPs.filter((x) => first.el == null || x.w.el == null || x.w.el <= first.el), pool = bf.length ? bf : EEPs;
+        const alt = pool.find((x) => x.ap === first.e.a) || pool.find((x) => x.ap === first.e.b);
+        if (alt) {
+          note = "EEP" + pick.n + " \uACF5\uD56D " + pick.ap + "\uC774(\uAC00) ETP" + first.n + "\uC5D0 \uC5C6\uC5B4 EEP" + alt.n + "\uB85C \uD45C\uC2DC";
+          pick = alt;
+        } else note = "\u26A0 EEP \uACF5\uD56D " + pick.ap + " \u2260 ETP" + first.n + " \uACF5\uD56D " + first.e.a + "/" + first.e.b;
+      }
+      rows.push({ k: "EEP", id: "EEP" + pick.n, c: ll(pick.w.lat, pick.w.lon), ap: pick.ap, el: pick.w.el, note });
+    }
+    etps.forEach((x, i) => {
+      let ex = "", note = "";
+      if (x.e.da) ex = x.e.da + "/" + x.e.db + " NM";
+      if (x.e.cfr) ex += (ex ? " \xB7 " : "") + "CFR " + x.e.cfr.toLocaleString() + " / FOB " + x.e.fob.toLocaleString();
+      if (E.crit === x.n) ex += (ex ? " \xB7 " : "") + "\uAC00\uC7A5 \uC5C4\uACA9\uD55C \uC5F0\uB8CC \uC870\uAC74";
+      const pv = etps[i - 1];
+      if (pv && pv.e.b && x.e.a && pv.e.b !== x.e.a) note = "\u26A0 ETP" + pv.n + " \uB450\uBC88\uC9F8 \uACF5\uD56D " + pv.e.b + " \u2260 ETP" + x.n + " \uCCAB \uACF5\uD56D " + x.e.a;
+      rows.push({ k: "ETP", id: "ETP" + x.n, n: x.n, c: x.lat != null ? ll(x.lat, x.lon) : "", ap: x.e.a ? x.e.a + "/" + x.e.b : "", el: x.el, extra: ex, note });
+    });
+    if (EXPs.length) {
+      let pick = EXPs[EXPs.length - 1], note = "";
+      if (last2 && last2.e.b && pick.ap && pick.ap !== last2.e.b) {
+        const af = EXPs.filter((x) => last2.el == null || x.w.el == null || x.w.el >= last2.el), pool = af.length ? af : EXPs;
+        const alt = pool.slice().reverse().find((x) => x.ap === last2.e.b);
+        if (alt) {
+          note = "EXP" + pick.n + " \uACF5\uD56D " + pick.ap + "\uC774(\uAC00) ETP" + last2.n + " \uB9C8\uC9C0\uB9C9 \uACF5\uD56D\uACFC \uB2EC\uB77C EXP" + alt.n + "\uB85C \uD45C\uC2DC";
+          pick = alt;
+        } else note = "\u26A0 EXP \uACF5\uD56D " + pick.ap + " \u2260 ETP" + last2.n + " \uB9C8\uC9C0\uB9C9 \uACF5\uD56D " + last2.e.b;
+      }
+      rows.push({ k: "EXP", id: "EXP" + pick.n, c: ll(pick.w.lat, pick.w.lon), ap: pick.ap, el: pick.w.el, note });
+    }
+    rows.sort((a, b) => (a.el == null ? 1e9 : a.el) - (b.el == null ? 1e9 : b.el));
+    const head = "<b>EDTO</b>" + (E.min ? ' <span class="mono">' + E.min + "\uBD84</span>" : "") + (E.suit.length ? '<span class="muted edsu">' + E.suit.map((x) => esc(x.ic) + " " + x.from + "\u2013" + x.to + "Z").join(" \xB7 ") + "</span>" : "");
+    const body = rows.map((r) => '<div class="edr ed-' + r.k + (r.k === "ETP" && E.crit === r.n ? " crit" : "") + '"><span class="mono edk">' + esc(r.id) + '</span><span class="mono edc">' + r.c + '</span><span class="mono eda">' + esc(r.ap || "\u2014") + '</span><span class="mono edt">' + (r.el != null ? elS(r.el) + " \xB7 " + utc(r.el) : "") + "</span>" + (r.extra ? '<span class="muted ede">' + esc(r.extra) + "</span>" : "") + (r.note ? '<span class="ede edn' + (r.note[0] === "\u26A0" ? " warn" : "") + '">' + esc(r.note) + "</span>" : "") + "</div>").join("");
+    return '<div class="edtolist"><div class="edh">' + head + "</div>" + (body || '<div class="muted">EDTO \uC9C0\uC810 \uC815\uBCF4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>') + "</div>";
   }, eraListHtml2 = function() {
     const R = S.A.route.dense, list = S.N.places.filter((p) => p.sec === "ERA");
     if (!list.length) return '<div class="eralist"><b>ERA</b><span class="muted">\uC5C6\uC74C</span></div>';
@@ -1345,10 +1427,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v19";
+  const APP_VER = "v21";
   const LS = {
     get(k, d) {
       try {

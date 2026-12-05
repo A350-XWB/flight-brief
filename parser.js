@@ -102,6 +102,26 @@
     o.wpts = parseWaypoints(L);
     o.toc = (o.wpts.find((w) => w.id === "TOC") || {}).el;
     o.tod = (o.wpts.find((w) => w.id === "TOD") || {}).el;
+    {
+      const ee = {}, ex = {}, etp = {};
+      for (const r of all.matchAll(/Entry\s+point\s*(\d+)\s*:\s*([A-Z]{4})/gi)) ee[+r[1]] = r[2];
+      for (const r of all.matchAll(/Exit\s+point\s*(\d+)\s*:\s*([A-Z]{4})/gi)) ex[+r[1]] = r[2];
+      for (const r of all.matchAll(/^\s*ETP0?(\d+)\s+([A-Z]{4})\/([A-Z]{4})\s+(\d{4})\/(\d{4})\s+([PM]\d{3})\/([PM]\d{3})\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d{2}\.\d{2})\/(\d{2}\.\d{2})/gm))
+        if (!etp[+r[1]]) etp[+r[1]] = { a: r[2], b: r[3], da: +r[4], db: +r[5], cfr: +r[8], fob: +r[9], exc: +r[10], ete: r[11], tta: r[12] };
+      for (const r of all.matchAll(/([A-Z]{4})\/([A-Z]{4})\s*-\s*EQUAL TIME POINT DATA\s*-\s*ETP0?(\d+)[\s\S]{0,200}?ETP LOCATION\s+([NS])(\d{2})\s?(\d{2}\.\d)\s+([EW])(\d{3})\s?(\d{2}\.\d)(?:\s+ETE\s+(\d{2}\.\d{2}))?/g)) {
+        const k = +r[3], e2 = etp[k] || (etp[k] = { a: r[1], b: r[2] });
+        if (e2.lat == null) {
+          e2.lat = (r[4] === "S" ? -1 : 1) * (+r[5] + parseFloat(r[6]) / 60);
+          e2.lon = (r[7] === "W" ? -1 : 1) * (+r[8] + parseFloat(r[9]) / 60);
+          if (r[10] && !e2.ete) e2.ete = r[10];
+        }
+      }
+      const suit = [];
+      for (const r of all.matchAll(/([A-Z]{4})\s+SUITABLE\s+FROM\s+(\d{4})\s*UTC\s*\/\s*TO\s+(\d{4})\s*UTC/g)) if (!suit.find((x) => x.ic === r[1])) suit.push({ ic: r[1], from: r[2], to: r[3] });
+      const mn = /(\d{2,3})\s*MIN\.?\s+EDTO\s+APPLIED/i.exec(all), cr = /MOST CRITICAL FUEL SCENARIO AT\s*:\s*ETP0?(\d+)/.exec(all);
+      const pts = o.wpts.some((w) => /^(EEP|EXP|ETP)\d+$/.test(w.id));
+      if (pts || Object.keys(ee).length || Object.keys(etp).length) o.edto = { min: mn ? +mn[1] : null, ee, ex, etp, suit, crit: cr ? +cr[1] : null };
+    }
     const fi = lines.findIndex((l) => /^\s*\(FPL-/.test(l));
     if (fi >= 0) {
       let fpl = [];
