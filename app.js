@@ -224,7 +224,7 @@
     const turb = (o.turb || []).map((t) => "<span>" + esc(t[0]) + " \u2192 " + esc(t[1]) + ' <b class="mono">' + el(t[0]) + " ~ " + el(t[1]) + "</b></span>").join("");
     const sr = (o.srSegs || []).map((t) => "<span>" + esc(t.a) + (t.b !== t.a ? " \u2192 " + esc(t.b) : "") + ' <b class="mono">' + (t.ea != null ? hmStr(t.ea) : "?") + (t.eb !== t.ea ? " ~ " + hmStr(t.eb) : "") + '</b> <small class="muted">SR' + t.max + "</small></span>").join("");
     const altT = alts[0] && alts[0].time ? t1 + hm(alts[0].time) * 6e4 : t1;
-    const wxBlk = (title, grps, t, lbl) => '<h3 class="wxh">' + title + '<span class="tag">' + lbl + " " + hhmm(t) + "Z</span></h3>" + (o.wx.filter((w) => grps.includes(w.grp)).map((w) => '<div class="wx">' + tafHtml2(w.text, t) + "</div>").join("") || '<div class="muted">\uC5C6\uC74C</div>');
+    const wxBlk = (title, grps, t, lbl) => '<h3 class="wxh">' + title + '<span class="tag">' + lbl + " " + hhmm(t) + "Z</span></h3>" + (o.wx.filter((w) => grps.includes(w.grp)).map((w) => wxEntry2(w, t)).join("") || '<div class="muted">\uC5C6\uC74C</div>');
     $("#info").innerHTML = `
   <div class="hero">
     <div class="legs">
@@ -248,9 +248,11 @@
   <div class="grid2">
     <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
     <div class="sub">${wxBlk("\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1", ["ALTERNATE"], altT, "\uAD50\uCCB4 \uB3C4\uCC29")}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${o.wx.filter((w) => w.grp === "ENROUTE").map((w) => '<div class="wx">' + wxHi2(w.text) + "</div>").join("")}</details>
-      <div class="muted" style="font-size:12px;margin-top:6px">\uC8FC\uD669 \uD45C\uC2DC = \uC608\uC815 \uC2DC\uAC01 \uC774\uC804\uC5D0 \uBC14\uB00C\uAE30 \uC2DC\uC791\uD55C \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 BECMG \xB7 \uADF8 \uC2DC\uAC01\uC5D0 \uAC78\uB9AC\uB294 TEMPO/PROB \xB7 \uD574\uB2F9 \uC5C6\uC73C\uBA74 \uCCAB \uC904 TAF</div></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">\uC8FC\uD669 \uD45C\uC2DC = \uC608\uC815 \uC2DC\uAC01 \uC774\uC804\uC5D0 \uBC14\uB00C\uAE30 \uC2DC\uC791\uD55C \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 BECMG \xB7 \uADF8 \uC2DC\uAC01\uC5D0 \uAC78\uB9AC\uB294 TEMPO/PROB \xB7 \uD574\uB2F9 \uC5C6\uC73C\uBA74 \uCCAB \uC904 TAF \xB7 \u21BB = \uC778\uD130\uB137\uC73C\uB85C \uCD5C\uC2E0 TAF\xB7METAR \uBC1B\uAE30</div></div>
   </div>
+  <div class="sub atis" id="atis" style="margin-top:14px"></div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
+  <div class="eralist"><b>ERA</b> ${S.N.places.filter((p) => p.sec === "ERA").map((p) => '<span class="mono">' + esc(p.icao) + "</span>").join(" ") || '<span class="muted">\uC5C6\uC74C</span>'}</div>
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
     $("#info").querySelector("[data-copy=route]").onclick = (e) => copyText2(o.routeStr || "", e.target);
     $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => {
@@ -264,6 +266,64 @@
     renderMel();
     liveRender2();
     liveFetch(false);
+    renderAtis2();
+    wxBind2();
+  }, wxEntry2 = function(w, t) {
+    const u = w.kind === "TAF" && WXU[w.icao] && WXU[w.icao].taf ? WXU[w.icao] : null;
+    const txt = u ? tafNorm(u.taf) : w.text;
+    const head = '<div class="wxt"><span class="mono">' + esc(w.icao) + " " + esc(w.kind) + "</span>" + (u ? '<span class="wxat">\uAC31\uC2E0 ' + dmy(u.at) + " " + hhmm(u.at) + "Z" + (u.src ? " \xB7 " + esc(u.src) : "") + "</span>" : '<span class="wxat muted">OFP</span>') + (w.kind === "TAF" ? '<button class="wxre" data-wx="' + esc(w.icao) + '" title="\uCD5C\uC2E0 TAF \uBC1B\uAE30" aria-label="' + esc(w.icao) + ' \uAE30\uC0C1 \uC5C5\uB370\uC774\uD2B8">\u21BB</button>' : "") + "</div>";
+    return '<div class="wx" data-wxbox="' + esc(w.icao) + '">' + head + (w.kind === "TAF" ? tafHtml2(txt, t) : wxHi2(txt)) + (u && u.metar ? '<div class="tl metar">' + wxHi2(u.metar) + "</div>" : "") + '<div class="wxerr" data-wxerr="' + esc(w.icao) + '"></div></div>';
+  }, wxBind2 = function() {
+    document.querySelectorAll("#info [data-wx]").forEach((b) => b.onclick = async () => {
+      const ic = b.dataset.wx, er = document.querySelector('[data-wxerr="' + ic + '"]');
+      b.classList.add("spin");
+      if (er) er.textContent = "";
+      try {
+        await wxFetch(ic);
+        renderWxOnly2();
+      } catch (e) {
+        if (er) er.textContent = e instanceof TypeError ? "\uC678\uBD80 \uC811\uC18D\uC774 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4 (\uD648 \uD654\uBA74 \uC571\uC5D0\uC11C \uC0AC\uC6A9)" : e.message;
+      }
+      b.classList.remove("spin");
+    });
+  }, renderWxOnly2 = function() {
+    const y = window.scrollY;
+    renderInfo2();
+    window.scrollTo(0, y);
+  }, renderAtis2 = function() {
+    const el = $("#atis");
+    if (!el || !S) return;
+    const o = S.ofp, def = [o.dest, (o.alts[0] || {}).icao || "", o.dep];
+    const L2 = ATIS.list.map((v, i) => v || def[i] || "");
+    el.innerHTML = '<div class="row" style="justify-content:space-between"><h3 style="margin:0">ATIS</h3><span class="muted" style="font-size:12px">\uB514\uC9C0\uD138 ATIS(D-ATIS)\uB294 \uBBF8\uAD6D \uACF5\uD56D\uB9CC \uACF5\uAC1C\uB3FC \uC788\uC5B4, \uADF8 \uBC16\uC758 \uACF5\uD56D\uC740 \uCD5C\uC2E0 METAR\uB85C \uB300\uC2E0 \uBCF4\uC5EC\uC90D\uB2C8\uB2E4</span></div><div class="row" style="margin:8px 0">' + L2.map((v, i) => '<input type="text" class="mono atin" data-ai="' + i + '" maxlength="4" value="' + esc(v) + '" placeholder="ICAO" autocapitalize="characters" style="width:92px">').join("") + '<button class="btn copy" id="atGo">ATIS \uBC1B\uAE30</button></div><div class="row atg">' + L2.filter((ic) => /^[A-Z]{4}$/.test(ic)).map((ic) => '<a class="btn copy" target="_blank" rel="noopener" href="https://atis.guru/atis/' + esc(ic) + '">ATIS.guru ' + esc(ic) + " \u2197</a>").join("") + '<span class="muted" style="font-size:11px">\uD56D\uACF5\uAE30\uAC00 \uC694\uCCAD\uD55C D-ATIS\uB9CC \uBAA8\uC774\uB294 \uCC38\uACE0\uC6A9 \uC0AC\uC774\uD2B8 (\uC6B4\uD56D\uC6A9 \uC544\uB2D8)</span></div>' + L2.map((ic) => {
+      const r = ATIS.res[ic];
+      if (!ic || !r) return "";
+      return '<div class="atr"><div class="wxt"><span class="mono">' + esc(ic) + " " + esc(r.kind || "") + '</span><span class="wxat">' + (r.at ? "\uBC1B\uC74C " + hhmm(r.at) + "Z" : "") + "</span></div>" + (r.err ? '<div class="wxerr">' + esc(r.err) + "</div>" : "<pre>" + esc(r.text) + "</pre>") + "</div>";
+    }).join("") + '<details style="margin-top:8px"><summary>\uAE30\uC0C1 \uC11C\uBC84 \uD0A4 (\uC120\uD0DD)</summary><div class="muted" style="font-size:12px">NOAA \uC11C\uBC84 \uC811\uC18D\uC774 \uB9C9\uD788\uB294 \uACBD\uC6B0\uC5D0\uB9CC \uD544\uC694\uD569\uB2C8\uB2E4. checkwxapi.com \uBB34\uB8CC \uD0A4</div><div class="row" style="margin-top:6px"><input type="text" id="wxKey" value="' + esc(WXKEY) + '" placeholder="CheckWX \uD0A4" style="flex:1 1 160px"><button class="btn copy" id="wxKeyS">\uC800\uC7A5</button></div></details>';
+    el.querySelectorAll(".atin").forEach((i) => {
+      i.oninput = () => {
+        ATIS.list[+i.dataset.ai] = i.value.toUpperCase().trim();
+        LS.set("fb_atis", ATIS.list);
+      };
+      i.onchange = () => renderAtis2();
+    });
+    $("#wxKeyS").onclick = () => {
+      WXKEY = $("#wxKey").value.trim();
+      LS.set("fb_wx_key", WXKEY);
+    };
+    $("#atGo").onclick = async (e) => {
+      const b = e.target;
+      b.textContent = "\uBC1B\uB294 \uC911\u2026";
+      const cur = [...el.querySelectorAll(".atin")].map((i) => i.value.toUpperCase().trim()).filter((x) => /^[A-Z]{4}$/.test(x));
+      for (const ic of cur) {
+        try {
+          ATIS.res[ic] = Object.assign(await atisFetch(ic), { at: Date.now() });
+        } catch (er) {
+          ATIS.res[ic] = { err: er instanceof TypeError ? "\uC678\uBD80 \uC811\uC18D\uC774 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4 (\uD648 \uD654\uBA74 \uC571\uC5D0\uC11C \uC0AC\uC6A9)" : er.message, at: Date.now() };
+        }
+      }
+      renderAtis2();
+    };
   }, copyText2 = function(t, btn) {
     const done = (ok) => {
       if (btn) {
@@ -353,10 +413,11 @@
     const t0 = S.ofp.etd.getTime();
     const eto = n.etoMin != null && n.dist != null && n.dist < 400 ? '<span class="v">\uCD5C\uADFC\uC811 ' + hhmm(t0 + n.etoMin * 6e4) + "Z \xB7 " + (n.etoFL ? "FL" + n.etoFL : n.etoPhase) + "</span>" : "";
     const fg = n.F ? '<span class="v">\uACE0\uB3C4 ' + esc(n.F) + " ~ " + esc(n.G) + "</span>" : "";
-    return `<div class="nt${n.level === 1 && n.status === "outside" ? " dim" : ""}${AMM_SEC.includes(n.sec) ? " ammable" : ""}"${AMM_SEC.includes(n.sec) ? ' data-k="' + esc(n.key) + '"' : ""} id="nt-${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}">
-    <div class="h"><button class="star${isStar(n) ? " on" : ""}" data-star="${esc(n.key)}" aria-label="\uC911\uC694 NOTAM \uD45C\uC2DC">${isStar(n) ? "\u2605" : "\u2606"}</button><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="id">${esc(n.loc)} ${esc(n.id)}</span><span class="cat">${esc(n.cat)}</span>
+    const fd = isFold(n);
+    return `<div data-k2="${esc(n.key)}" class="nt${fd ? " folded" : ""}${n.level === 1 && n.status === "outside" ? " dim" : ""}${AMM_SEC.includes(n.sec) ? " ammable" : ""}"${AMM_SEC.includes(n.sec) ? ' data-k="' + esc(n.key) + '"' : ""} id="nt-${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}">
+    <div class="h"><button class="star${isStar(n) ? " on" : ""}" data-star="${esc(n.key)}" aria-label="\uAD00\uC2EC \uB178\uD0D0 \uD45C\uC2DC">${isStar(n) ? "\u2605" : "\u2606"}</button><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="id">${esc(n.loc)} ${esc(n.id)}</span><span class="cat">${esc(n.cat)}</span>
     <span class="tag ${ST[n.status][1]}">${ST[n.status][0]}</span>${n.tags.map((t) => '<span class="tag">' + esc(t) + "</span>").join("")}
-    ${n.shapes.length || n.segs.length ? '<button class="lnk" data-map="' + esc(n.key) + '">\uC9C0\uB3C4</button>' : ""}${AMM_SEC.includes(n.sec) ? '<button class="lnk amm-b" data-amm="' + esc(n.key) + '">AMM' + (ammRefs2(n).n ? " \u25CF" : "") + "</button>" : ""}</div>
+    ${n.shapes.length || n.segs.length ? '<button class="lnk" data-map="' + esc(n.key) + '">\uC9C0\uB3C4</button>' : ""}${AMM_SEC.includes(n.sec) ? '<button class="lnk amm-b" data-amm="' + esc(n.key) + '">AMM' + (ammRefs2(n).n ? " \u25CF" : "") + "</button>" : ""}<button class="nfold" data-fold="${esc(n.key)}" aria-label="\uC811\uAE30/\uD3BC\uCE58\uAE30">${fd ? "\u25B8" : "\u25BE"}</button></div>
     <div class="row" style="gap:12px;margin-top:3px"><span class="v">${esc(vText2(n))}</span>${n.D ? '<span class="v">D) ' + esc(n.D.replace(/\n/g, " ")) + "</span>" : ""}${fg}${eto}</div>
     ${n.why.length ? '<div class="why">' + esc(n.why.join(" \xB7 ")) + "</div>" : ""}
     ${n.also ? '<div class="why" style="color:var(--mut)">\uAC19\uC740 NOTAM: ' + esc(n.also.join(", ")) + " FIR\uC5D0\uB3C4 \uAC8C\uC7AC</div>" : ""}
@@ -391,8 +452,8 @@
     <div class="box"><span class="lbl">\uCC38\uACE0</span><b>${cnt(1)}</b></div><div class="box"><span class="lbl">\uBE44\uD589 \uC911 \uC720\uD6A8</span><b style="color:var(--grn)">${L2.filter((n) => n.status === "active").length}</b></div>
     <div class="box"><span class="lbl">D) \uC2DC\uAC04 \uD655\uC778</span><b>${L2.filter((n) => n.status === "check").length}</b></div></div>
     <div class="lbl" style="margin-bottom:6px">\uD575\uC2EC \uCCB4\uD06C ${key.length}\uAC74 \u2014 \uB204\uB974\uBA74 \uD574\uB2F9 NOTAM\uC73C\uB85C \uC774\uB3D9</div>
-    <div class="keylist">${key.map((n) => `<div class="key" data-go="${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="mono" style="font-weight:700">${esc(SEC[n.sec] || n.sec)} ${esc(n.loc)}</span><span>${esc(n.sum)}${n.why.length ? ' <span class="why">' + esc(n.why.join(" \xB7 ")) + "</span>" : ""}</span><span class="w">${esc(n.id)}</span></div>`).join("") || '<div class="muted">\uC5C6\uC74C</div>'}</div>
-    <div class="filters"><button class="fchip starc${NF.star ? " on" : ""}" id="starF">\u2605 \uC911\uC694 \uD45C\uC2DC <b id="starN">${stars2().size}</b></button>${[3, 2, 1].map((l) => `<button class="fchip${NF.lv.includes(l) ? " on" : ""}" data-lv="${l}">${LVL[l][0]}</button>`).join("")}
+    <div class="keylist" id="keylist">${key.map((n) => `<div class="key" data-go="${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="mono" style="font-weight:700">${esc(SEC[n.sec] || n.sec)} ${esc(n.loc)}</span><span>${esc(n.sum)}${n.why.length ? ' <span class="why">' + esc(n.why.join(" \xB7 ")) + "</span>" : ""}</span><span class="w">${esc(n.id)}</span></div>`).join("") || '<div class="muted">\uC5C6\uC74C</div>'}</div>
+    <div class="filters"><button class="fchip starc${NF.star ? " on" : ""}" id="starF">\u2605 \uAD00\uC2EC \uB178\uD0D0 \uBAA8\uC544\uBCF4\uAE30 <b id="starN">${stars2().size}</b></button>${[3, 2, 1].map((l) => `<button class="fchip${NF.lv.includes(l) ? " on" : ""}" data-lv="${l}">${LVL[l][0]}</button>`).join("")}
       <button class="fchip${NF.hideOut ? " on" : ""}" data-out="1">\uC2DC\uAC04 \uC678 \uC228\uAE30\uAE30</button>
       <select id="nfSec" aria-label="\uAD6C\uBD84">${secs.map((s) => `<option value="${s}"${NF.sec === s ? " selected" : ""}>${s === "ALL" ? "\uC804\uCCB4 \uAD6C\uBD84" : SEC[s] || s}</option>`).join("")}</select>
       <input type="search" id="nfQ" placeholder="\uAC80\uC0C9 (\uC608: RWY, ILS, W69)" value="${esc(NF.q)}" style="flex:1 1 180px"></div>
@@ -433,13 +494,43 @@
       const t = document.getElementById("nt-" + k.dataset.go);
       if (t) {
         const g = t.closest("details.grp");
-        if (g) g.open = true;
+        if (g) {
+          g.open = true;
+          GOPEN[g.dataset.g] = true;
+        }
+        if (t.dataset.k2) {
+          FOLD[t.dataset.k2] = false;
+          t.classList.remove("folded");
+          const fb = t.querySelector("[data-fold]");
+          if (fb) fb.textContent = "\u25BE";
+        }
         t.scrollIntoView({ block: "center" });
         t.style.outline = "2px solid var(--teal)";
         setTimeout(() => t.style.outline = "", 1800);
+        backBtn2(true);
       }
     });
     renderNList2();
+    setStk2();
+  }, backBtn2 = function(on) {
+    let b = $("#backKey");
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "backKey";
+      b.className = "backkey";
+      b.textContent = "\u2191 \uD575\uC2EC \uCCB4\uD06C\uB85C";
+      document.body.appendChild(b);
+      b.onclick = () => {
+        const k = $("#keylist");
+        if (k) k.scrollIntoView({ block: "start" });
+        backBtn2(false);
+      };
+    }
+    b.classList.toggle("on", !!on);
+  }, setStk2 = function() {
+    const th = ($(".top") || {}).offsetHeight || 52, f = $("#notam .filters");
+    document.documentElement.style.setProperty("--toph", th + "px");
+    document.documentElement.style.setProperty("--stk", th + (f ? f.offsetHeight : 0) + "px");
   }, order2 = function(n) {
     return ["DEP", "DEST", "ALTN", "REFILE", "ERA", "FIR"].indexOf(n.sec) * 1e3 + (n.sec === "FIR" && S.ofp.eet ? S.ofp.eet.findIndex((e) => e.fir === n.place) + 1 || 99 : 0);
   }, renderNList2 = function() {
@@ -454,7 +545,8 @@
     $("#nlist").innerHTML = groups.map(({ p, items }) => {
       const hi = items.filter((n) => n.level === 3).length, md = items.filter((n) => n.level === 2).length;
       const fw = p.sec === "FIR" && S.A.fw[p.icao] ? " \xB7 \uD1B5\uACFC " + S.A.fw[p.icao].map((w) => hhmm(S.ofp.etd.getTime() + w[0] * 6e4) + "\u2013" + hhmm(S.ofp.etd.getTime() + w[1] * 6e4)).join(", ") + "Z" : p.sec === "FIR" ? " \xB7 \uACBD\uB85C \uBBF8\uD1B5\uACFC" : "";
-      return `<details class="grp"${hi || md && p.sec !== "FIR" && p.sec !== "ERA" ? " open" : ""}><summary><span class="tag">${esc(SEC[p.sec] || p.sec)}</span><span class="ic">${esc(p.icao)}</span><span class="muted" style="font-size:13px">${esc(p.name)}${esc(fw)}</span>
+      const gk = p.sec + "_" + p.icao, gop = GOPEN[gk] != null ? GOPEN[gk] : p.sec === "DEP" || p.sec === "DEST" || NF.star || !!q;
+      return `<details class="grp" data-g="${esc(gk)}"${gop ? " open" : ""}><summary><span class="tag">${esc(SEC[p.sec] || p.sec)}</span><span class="ic">${esc(p.icao)}</span><span class="muted" style="font-size:13px">${esc(p.name)}${esc(fw)}</span>
       <span style="margin-left:auto;display:flex;gap:6px">${hi ? '<span class="tag l3">' + hi + "</span>" : ""}${md ? '<span class="tag l2">' + md + "</span>" : ""}<span class="tag">${items.length}</span></span></summary>
       ${p.info.length ? '<div class="ginfo">' + esc(p.info.slice(0, 4).join("  \xB7  ")) + "</div>" : ""}${p.seeRef ? '<div class="ginfo">' + esc(p.seeRef) + "</div>" : ""}
       ${items.map(ntCard2).join("") || '<div class="nt muted">\uD574\uB2F9 NOTAM \uC5C6\uC74C</div>'}</details>`;
@@ -462,6 +554,16 @@
     $("#nlist").querySelectorAll("[data-map]").forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
       showOnMap2(b.dataset.map);
+    });
+    $("#nlist").querySelectorAll("details.grp").forEach((d) => d.addEventListener("toggle", () => {
+      GOPEN[d.dataset.g] = d.open;
+    }));
+    $("#nlist").querySelectorAll("[data-fold]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      const c = b.closest(".nt"), f = !c.classList.contains("folded");
+      FOLD[b.dataset.fold] = f;
+      c.classList.toggle("folded", f);
+      b.textContent = f ? "\u25B8" : "\u25BE";
     });
     $("#nlist").querySelectorAll("[data-star]").forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
@@ -521,20 +623,42 @@
     $("#ammX").onclick = () => $("#amm").classList.remove("open");
     $("#ammDl").onclick = async () => {
       if (AMM.busy) return;
+      clearTimeout(AMM.rt);
+      AMM.rt = null;
       AMM.busy = true;
       ammStatus();
+      let fail = 0;
       for (const [i] of ammNeeded2()) {
         if (await ammHave(i)) continue;
-        try {
-          await ammData(i);
-        } catch (er) {
+        let ok = false;
+        for (let t = 0; t < 3 && !ok; t++) {
+          if (navigator.onLine === false) break;
+          try {
+            await ammData(i);
+            ok = true;
+          } catch (er) {
+            await new Promise((r) => setTimeout(r, 3e3 * (t + 1)));
+          }
         }
+        if (!ok) fail++;
         ammStatus();
         await new Promise((r) => setTimeout(r, 1200));
       }
       AMM.busy = false;
       ammStatus();
+      clearTimeout(AMM.rt);
+      if (fail && AMM.retries < 5) {
+        AMM.retries++;
+        AMM.rt = setTimeout(() => $("#ammDl") && $("#ammDl").click(), 2e4);
+      }
     };
+    if (!AMM.onl) {
+      AMM.onl = true;
+      window.addEventListener("online", () => {
+        AMM.retries = 0;
+        setTimeout(() => $("#ammDl") && $("#ammDl").click(), 2e3);
+      });
+    }
     ammStatus();
     if (navigator.onLine !== false && !AMM.auto) {
       AMM.auto = true;
@@ -616,8 +740,7 @@
     for (const p of S.N.places.filter((p3) => p3.sec === "ERA" && !mainAp.has(p3.icao))) {
       const a = AP[p.icao];
       if (!a) continue;
-      L.circleMarker([a[0], U(a[1])], { radius: 4, color: "#c9a2ff", weight: 1.5, fillColor: "#c9a2ff", fillOpacity: 0.35 }).bindPopup("<b>ERA " + esc(p.icao) + "</b> " + esc(koName(p.icao))).addTo(LY.era);
-      L.marker([a[0], U(a[1])], { pane: "labels", interactive: false, icon: L.divIcon({ className: "eralbl", html: "<span>" + esc(p.icao) + "</span>", iconSize: null }) }).addTo(LY.era);
+      L.marker([a[0], U(a[1])], { icon: L.divIcon({ className: "erabox", html: "<span>" + esc(p.icao) + "</span>", iconSize: null }) }).bindPopup("<b>ERA " + esc(p.icao) + "</b> " + esc(koName(p.icao))).addTo(LY.era);
     }
     const aps = [[o.dep, "#4fd1a1"], [o.dest, "#4fd1a1"], ...o.alts.map((a) => [a.icao, "#ffb547"]), ...(o.rif || "").match(/\b[A-Z]{4}$/) ? [[(o.rif.match(/\b([A-Z]{4})$/) || [])[1], "#b07cff"]] : []];
     for (const [ic, c] of aps) {
@@ -867,10 +990,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v9";
+  const APP_VER = "v11";
   const LS = {
     get(k, d) {
       try {
@@ -999,6 +1122,8 @@
     STARS = null;
     NF.star = false;
     AMM.auto = false;
+    for (const k in FOLD) delete FOLD[k];
+    for (const k in GOPEN) delete GOPEN[k];
     const fl = (AIRLINE[ofp.flight.slice(0, 3)] || ofp.flight.slice(0, 3)) + ofp.flight.slice(3).replace(/^0+/, "");
     S.fl = fl;
     if (!fromCache) {
@@ -1026,6 +1151,53 @@
   };
   const zFull = (ms, off) => hhmm(ms) + 'Z <span class="muted">(' + utcLbl(off) + ")</span>";
   const M2F = { 13100: 430, 12500: 411, 12200: 401, 11900: 391, 11600: 381, 11300: 371, 11e3: 361, 10700: 351, 10400: 341, 10100: 331, 9800: 321, 9500: 311, 9200: 301, 8900: 291, 8400: 276, 8100: 266, 7800: 256, 7500: 246, 7200: 236, 6900: 226, 6600: 217, 6300: 207, 6e3: 197, 5700: 187, 5400: 177, 5100: 167, 4800: 157, 4500: 148, 4200: 138, 3900: 128, 3600: 118, 3300: 108, 3e3: 98, 2700: 89, 2400: 79, 2100: 69, 1800: 59, 1500: 49, 1200: 39, 900: 30, 600: 20, 300: 10 };
+  const WXU = LS.get("fb_wxu", {});
+  let WXKEY = LS.get("fb_wx_key", "");
+  const tafNorm = (t) => t.replace(/\s+/g, " ").trim().replace(/\s+(BECMG|TEMPO|PROB\d{2}|FM\d{6})\b/g, "\n$1").replace(/(PROB\d{2})\nTEMPO/g, "$1 TEMPO");
+  async function awc(kind, icao) {
+    const r = await fetch("https://aviationweather.gov/api/data/" + kind + "?ids=" + icao + "&format=raw" + (kind === "metar" ? "&hours=3" : ""));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return (await r.text()).trim();
+  }
+  async function cwx(kind, icao) {
+    const r = await fetch("https://api.checkwx.com/" + kind + "/" + icao, { headers: { "X-API-Key": WXKEY } });
+    if (!r.ok) throw new Error("CheckWX HTTP " + r.status);
+    const j = await r.json();
+    return (j && j.data || [])[0] || "";
+  }
+  async function wxFetch(icao) {
+    if (navigator.onLine === false) throw new Error("\uC778\uD130\uB137 \uC5F0\uACB0 \uC5C6\uC74C");
+    const out = { at: Date.now() };
+    try {
+      out.taf = await awc("taf", icao);
+      out.metar = (await awc("metar", icao)).split("\n")[0];
+      out.src = "NOAA";
+    } catch (e) {
+      if (!WXKEY) throw new Error("\uAE30\uC0C1 \uC11C\uBC84(NOAA)\uC5D0 \uC811\uC18D\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC544\uB798 ATIS \uCE78\uC5D0\uC11C CheckWX \uD0A4\uB97C \uB123\uC73C\uBA74 \uADF8 \uC11C\uBC84\uB85C \uBC1B\uC2B5\uB2C8\uB2E4");
+      out.taf = await cwx("taf", icao);
+      out.metar = await cwx("metar", icao);
+      out.src = "CheckWX";
+    }
+    if (!out.taf && !out.metar) throw new Error("\uBC1B\uC740 \uC790\uB8CC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4");
+    WXU[icao] = out;
+    LS.set("fb_wxu", WXU);
+    return out;
+  }
+  const ATIS = { list: LS.get("fb_atis", ["", "", ""]), res: {} };
+  async function atisFetch(ic) {
+    if (/^(K|P[AHG])/.test(ic)) {
+      try {
+        const r = await fetch("https://datis.clowd.io/api/" + ic);
+        if (r.ok) {
+          const j = await r.json();
+          if (Array.isArray(j) && j.length && j[0].datis) return { kind: "D-ATIS", text: j.map((x) => (x.type && x.type !== "combined" ? x.type.toUpperCase() + ": " : "") + x.datis).join("\n\n") };
+        }
+      } catch (e) {
+      }
+    }
+    const w = await wxFetch(ic);
+    return { kind: "METAR (ATIS \uB300\uC2E0)", text: w.metar || "(METAR \uC5C6\uC74C)" };
+  }
   const hm = (s) => {
     const m = /(\d{1,2})[.:](\d{2})/.exec(s || "");
     return m ? +m[1] * 60 + +m[2] : null;
@@ -1168,10 +1340,13 @@
   const NF = { lv: LS.get("fb_nf_lv", [3, 2, 1]), hideOut: LS.get("fb_nf_out", false), sec: "ALL", q: "" };
   const ST = { active: ["\uBE44\uD589 \uC911 \uC720\uD6A8", "st-active"], outside: ["\uBE44\uD589 \uC2DC\uAC04 \uC678", "st-outside"], check: ["D) \uC2DC\uAC04 \uD655\uC778", "st-check"] };
   const LVL = { 3: ["\uC911\uC694", "l3"], 2: ["\uC8FC\uC758", "l2"], 1: ["\uCC38\uACE0", "l1"] };
+  const FOLD = {}, GOPEN = {};
+  const isFold = (n) => FOLD[n.key] != null ? FOLD[n.key] : !(n.sec === "DEP" || n.sec === "DEST");
   let STARS = null;
   const isStar = (n) => stars2().has(n.key);
+  window.addEventListener("resize", () => setStk2());
   const AMM_SEC = ["DEP", "DEST", "ALTN", "REFILE", "ERA"];
-  const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null };
+  const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null, retries: 0 };
   const STOP = /* @__PURE__ */ new Set(["CL", "ON", "OF", "TO", "AT", "IS", "IN", "BY", "FM", "AND", "BTN", "LTD", "FOR", "NR", "U", "S", "AS", "OR", "NO", "THE", "WI", "DUE", "MAX", "EXC", "ALL", "PPR", "CLSD", "AVBL"]);
   async function ammHave(icao) {
     if (AMM.cache[icao]) return true;
@@ -1198,7 +1373,7 @@
       el.textContent = "0/" + N + " \uBC1B\uC740 \uACF5\uD56D \uC5C6\uC74C";
       el.className = "ammst amb";
     } else {
-      el.textContent = k + "/" + N + " \uC77C\uBD80\uB9CC \uBC1B\uC74C";
+      el.textContent = k + "/" + N + (AMM.rt ? " \uB04A\uAE40 \xB7 \uACE7 \uC774\uC5B4 \uBC1B\uC74C" : " \uC77C\uBD80\uB9CC \uBC1B\uC74C");
       el.className = "ammst amb";
     }
   }
