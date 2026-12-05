@@ -920,6 +920,7 @@
     <details><summary>\uC6E8\uC774\uD3EC\uC778\uD2B8 \uD45C (${o.wpts.length})</summary><div class="scroll"><table><tr><th>\uD3EC\uC778\uD2B8</th><th class="n">\uC704\uB3C4</th><th class="n">\uACBD\uB3C4</th><th class="n">FL</th><th class="n">\uACBD\uACFC</th><th class="n">ETO</th><th class="n">\uC794\uC5EC\uC5F0\uB8CC</th><th>FIR</th></tr>
     ${o.wpts.map((p) => `<tr><td class="mono">${esc(p.id)}</td><td class="n">${p.lat.toFixed(3)}</td><td class="n">${p.lon.toFixed(3)}</td><td class="n">${esc(p.fl)}</td><td class="n">${p.el != null ? hmStr(p.el) : ""}</td><td class="n">${p.el != null ? hhmm(t0 + p.el * 6e4) + "Z" : ""}</td><td class="n">${p.rf ? fmtN(p.rf * (o.unitMul || 1)) : ""}</td><td class="mono">${esc(p.firEntry || "")}</td></tr>`).join("")}</table></div></details>`;
     $("#arealist").querySelectorAll("[data-k]").forEach((r) => r.onclick = () => showOnMap2(r.dataset.k));
+    keepDetails2($("#arealist"));
   }, zoomLabels2 = function() {
     if (!map || !LY.wl) return;
     const on = MF.lbl && map.getZoom() >= 5;
@@ -1082,7 +1083,7 @@
       <label>\uBE44\uD589\uC2DC\uAC04 (${S && briefMin2() != null ? "BRIEFING" : "OFP TRIP"})<input type="text" id="crDur" inputmode="numeric" value="${esc(CR.dur)}" placeholder="11:34"></label>
       <label>\uAD50\uB300 \uC2DC\uAC01 \uD45C\uC2DC \uAE30\uC900<select id="crB">${bOpts.map(([k, t]) => `<option value="${k}"${CR.basis === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       ${f.mid.length > 1 ? `<label style="flex-direction:row;align-items:center;gap:6px;min-height:40px"><input type="checkbox" id="crSw"${CR.swap ? " checked" : ""}>\uD734\uC2DD \uC21C\uC11C \uBC14\uAFB8\uAE30</label>` : ""}
-      <button class="btn" id="crReset">\uC218\uB3D9 \uC870\uC815 \uCD08\uAE30\uD654</button><button class="btn" id="crCopy">\uAD50\uB300\uD45C \uBCF5\uC0AC</button></div>` : ""}
+      <button class="btn" id="crReset">\uC218\uB3D9 \uC870\uC815 \uCD08\uAE30\uD654</button><button class="btn" id="crCopy">\uAD50\uB300\uD45C \uBCF5\uC0AC (\uADF8\uB9BC+\uAE00\uC790)</button></div>` : ""}
     <div class="rost"><label class="btn copy" for="rosFile">\u{1F465} \uC2B9\uBB34\uC6D0 \uBA85\uB2E8 PDF \uCD94\uAC00</label><input type="file" id="rosFile" accept="application/pdf,.pdf" hidden><span class="muted" id="rosMsg">${esc(ROS.msg || "cwpCrewRosterReport PDF\uB97C \uB123\uC73C\uBA74 \uC774 \uBE44\uD589\uC758 \uC870\uC885\uC0AC\uAC00 \uC790\uB3D9\uC73C\uB85C \uB4E4\uC5B4\uAC11\uB2C8\uB2E4")}</span></div>
     ${rosterPanel2()}
     <div class="names">${f.crew.map((k) => `<label>${ROLE[k][0]}<input type="text" data-nm="${k}" value="${esc(names[k] || "")}" placeholder="\uC774\uB984" autocomplete="off"></label>`).join("")}</div>
@@ -1141,7 +1142,7 @@
         adj = [];
         renderCrewOut2();
       };
-      $("#crCopy").onclick = (e) => copyText2(crewText2(), e.target);
+      $("#crCopy").onclick = (e) => copyCrew(e.target);
     }
     renderCrewOut2();
   }, basisOff2 = function(ms) {
@@ -1194,6 +1195,104 @@
       adj[i] = (adj[i] || 0) + +b.dataset.d;
       renderCrewOut2();
     });
+  }, crewCanvas2 = function() {
+    const P = crewPlan2();
+    if (!P) return null;
+    const f = FMT[CR.fmt], { T, t0, segs } = P, [off, blbl] = basisOff2(t0);
+    const dIc = S ? S.ofp.dest : "", dOff = S ? offOf2(tzOf2(dIc), t0 + T * 6e4) : 0;
+    const order3 = f.crew.slice().sort((a, b) => "ABECD".indexOf(a) - "ABECD".indexOf(b));
+    const W = 1100, sc = 2, F = '-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif', M = "ui-monospace,Menlo,Consolas,monospace";
+    const rowH = 30, gTop = 92, gH = order3.length * rowH, tTop = gTop + gH + 64, tRow = 34;
+    const H = tTop + tRow * (segs.length + 1) + 40;
+    const cv = document.createElement("canvas");
+    cv.width = W * sc;
+    cv.height = H * sc;
+    const c = cv.getContext("2d");
+    c.scale(sc, sc);
+    c.fillStyle = "#ffffff";
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = "#0b1220";
+    c.font = "800 22px " + F;
+    c.textBaseline = "middle";
+    c.fillText((S ? S.fl + "  " + S.ofp.dep + " \u2192 " + S.ofp.dest + "  " : "") + "CREW REST \xB7 " + f.t, 24, 30);
+    c.fillStyle = "#5b6d86";
+    c.font = "14px " + F;
+    c.fillText("\uC774\uB959 " + hhmm(t0) + "Z \xB7 \uBE44\uD589\uC2DC\uAC04 " + hmStr(T) + " \xB7 \uD45C\uC2DC " + blbl + " \xB7 " + (dIc ? dIc + " \uD604\uC9C0 " + utcLbl(dOff) : ""), 24, 56);
+    const gx = 170, gw = W - gx - 110, X = (m) => gx + m / T * gw;
+    c.font = "12px " + M;
+    c.fillStyle = "#5b6d86";
+    c.textAlign = "center";
+    [0, ...segs.map((x) => x.e)].forEach((t) => c.fillText(hhmm(t0 + t * 6e4, off), X(t), gTop - 12));
+    const target = T * 2 / f.crew.length;
+    order3.forEach((k, r) => {
+      const y = gTop + r * rowH;
+      let tot = 0;
+      c.textAlign = "left";
+      c.fillStyle = "#14213a";
+      c.font = "700 14px " + F;
+      c.fillText((k + " " + who(k)).slice(0, 16), 24, y + rowH / 2);
+      c.fillStyle = "#eef2f7";
+      c.fillRect(gx, y + 4, gw, rowH - 8);
+      for (const sg of segs) {
+        const side = sg.L === k ? "L" : sg.R === k ? "R" : null;
+        if (!side) continue;
+        tot += sg.e - sg.s;
+        c.fillStyle = side === "L" ? "#0a6f80" : "#1aa3b8";
+        c.fillRect(X(sg.s) + 1, y + 4, X(sg.e) - X(sg.s) - 1, rowH - 8);
+        c.fillStyle = "#ffffff";
+        c.font = "800 13px " + M;
+        c.textAlign = "center";
+        c.fillText(side, (X(sg.s) + X(sg.e)) / 2, y + rowH / 2);
+      }
+      c.textAlign = "right";
+      c.fillStyle = "#14213a";
+      c.font = "700 14px " + M;
+      const d = Math.round(tot - target);
+      c.fillText(hmStr(tot) + " " + (d >= 0 ? "+" : "") + d, W - 24, y + rowH / 2);
+    });
+    const o = S && S.ofp;
+    c.strokeStyle = "#e09000";
+    c.setLineDash([4, 4]);
+    for (const t of [o && o.toc, o && o.tod]) if (t != null) {
+      c.beginPath();
+      c.moveTo(X(t), gTop);
+      c.lineTo(X(t), gTop + gH);
+      c.stroke();
+    }
+    c.setLineDash([]);
+    const cols = [["#", 24, "left"], ["\uC2DC\uAC04 (" + blbl + ")", 54, "left"], ["Z", 250, "left"], [dIc + " \uD604\uC9C0", 400, "left"], ["\uAE38\uC774", 590, "right"], ["\uC67C\uCABD", 610, "left"], ["\uC624\uB978\uCABD", 740, "left"], ["\uD734\uC2DD", 870, "left"]];
+    c.fillStyle = "#5b6d86";
+    c.font = "700 13px " + F;
+    cols.forEach(([t, x, a]) => {
+      c.textAlign = a;
+      c.fillText(t, x, tTop);
+    });
+    segs.forEach((sg, i) => {
+      const y = tTop + tRow * (i + 1);
+      if (i % 2 === 0) {
+        c.fillStyle = "#f5f8fb";
+        c.fillRect(16, y - tRow / 2, W - 32, tRow);
+      }
+      const v = [String(i + 1), hhmm(t0 + sg.s * 6e4, off) + "\u2013" + hhmm(t0 + sg.e * 6e4, off), hhmm(t0 + sg.s * 6e4) + "\u2013" + hhmm(t0 + sg.e * 6e4), hhmm(t0 + sg.s * 6e4, dOff) + "\u2013" + hhmm(t0 + sg.e * 6e4, dOff), hmStr(sg.e - sg.s), who(sg.L), who(sg.R), sg.rest.map(who).join(", ")];
+      cols.forEach(([t, x, a], j) => {
+        c.textAlign = a;
+        c.fillStyle = j === 3 ? "#0d8a9e" : "#14213a";
+        c.font = (j === 1 || j >= 5 ? "700 " : "") + (j >= 5 ? "14px " + F : "14px " + M);
+        c.fillText(String(v[j]).slice(0, j === 7 ? 30 : 16), x, y);
+      });
+    });
+    return cv;
+  }, showCrewImg2 = function(cv, txt) {
+    let ov = $("#crImg");
+    if (!ov) {
+      ov = document.createElement("div");
+      ov.id = "crImg";
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = '<div class="crimgbox"><div class="row" style="justify-content:space-between"><b>\uAD50\uB300\uD45C \uADF8\uB9BC</b><button class="btn copy" id="crImgX">\uB2EB\uAE30</button></div><div class="muted" style="font-size:13px;margin:6px 0">\uC774 \uD654\uBA74\uC5D0\uC11C\uB294 \uBC14\uB85C \uBCF5\uC0AC\uAC00 \uB9C9\uD600 \uC788\uC5B4\uC694. \uADF8\uB9BC\uC744 \uAE38\uAC8C \uB20C\uB7EC "\uBCF5\uC0AC" \uB610\uB294 "\uC0AC\uC9C4\uC5D0 \uC800\uC7A5"\uC744 \uC120\uD0DD\uD558\uC138\uC694.</div><img alt="\uAD50\uB300\uD45C" src="' + cv.toDataURL("image/png") + '"><button class="btn copy" id="crImgT" style="margin-top:8px">\uAE00\uC790\uB9CC \uBCF5\uC0AC</button></div>';
+    ov.classList.add("on");
+    $("#crImgX").onclick = () => ov.classList.remove("on");
+    $("#crImgT").onclick = (e) => copyText2(txt, e.target);
   }, crewText2 = function() {
     const P = crewPlan2();
     if (!P) return "";
@@ -1201,10 +1300,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v15";
+  const APP_VER = "v16";
   const LS = {
     get(k, d) {
       try {
@@ -1784,6 +1883,28 @@
     renderCrew2();
   }
   const who = (k) => (names[k] || "").trim() || ROLE[k][1];
+  async function copyCrew(btn) {
+    const cv = crewCanvas2();
+    if (!cv) return;
+    const txt = crewText2(), o0 = btn.textContent;
+    const done = (m) => {
+      btn.textContent = m;
+      setTimeout(() => btn.textContent = o0, 1800);
+    };
+    const blobP = new Promise((r) => cv.toBlob(r, "image/png"));
+    try {
+      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw new Error("no");
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blobP, "text/plain": new Blob([txt], { type: "text/plain" }) })]);
+      done("\uADF8\uB9BC+\uAE00\uC790 \uBCF5\uC0AC\uB428");
+    } catch (e) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blobP })]);
+        done("\uADF8\uB9BC \uBCF5\uC0AC\uB428");
+      } catch (e2) {
+        showCrewImg2(cv, txt);
+      }
+    }
+  }
   renderCrew2();
   $("#melNav").onclick = (e) => {
     e.preventDefault();
