@@ -190,7 +190,7 @@
   }, wxHi2 = function(t) {
     return esc(t).replace(/(\s)((?:\+|-|VC)?(?:TS|FZ|SN|GR|FG|SQ|FC|\+RA)\w*)(?=\s|$)/g, "$1<strong>$2</strong>").replace(/(\s)((?:-)?(?:RA|DZ|SH\w+|BR|HZ|BLSN|DU|SA))(?=\s|$)/g, "$1<em>$2</em>").replace(/\b((?:BKN|OVC)00\d|VV00\d)\b/g, "<strong>$1</strong>").replace(/(\s)(0[0-9]00|1[0-4]00)(?=\s|$)/g, "$1<strong>$2</strong>").replace(/\b(\d{3}\d{2}G\d{2}(?:KT|MPS))\b/g, "<em>$1</em>");
   }, renderInfo2 = function() {
-    const o = S.ofp, t0 = o.etd.getTime(), t1 = o.eta.getTime();
+    const o = S.ofp, t0 = o.etd.getTime(), bm = briefMin2(), t1 = t0 + (bm != null ? bm : o.tripMin) * 6e4;
     const FH = { "RAMP OUT": "hl-o", "RQD TAKEOFF": "hl-o", "FOD": "hl-g", "PLN TAKEOFF": "hl-g" };
     const fuel = o.fuel.map((f) => '<tr class="' + (FH[f.k] || "") + '"><td>' + esc(f.k) + '</td><td class="n">' + fmtN(f.v) + '</td><td class="n">' + esc(f.t.replace(".", ":")) + "</td></tr>").join("");
     const wt = [["ZFW", "MZFW"], ["TOW", "MTOW"], ["LDW", "MLDW"], ["TOF", null], ["TIF", null], ["PLD", null], ["SOW", null], ["AGTOW", null]].filter(([a]) => o.wt[a] != null).map(([a, b]) => "<tr" + (a === "TOW" ? ' class="hl-o"' : "") + "><td>" + a + '</td><td class="n">' + fmtN(o.wt[a]) + '</td><td class="n">' + (b && o.wt[b] ? fmtN(o.wt[b]) : "") + '</td><td class="n" style="color:var(--grn)">' + (b && o.wt[b] ? fmtN(o.wt[b] - o.wt[a]) : "") + "</td></tr>").join("");
@@ -229,7 +229,9 @@
   <div class="hero">
     <div class="legs">
       ${apRow2("\uCD9C\uBC1C", o.dep, t0, { gate: true })}
-      <div class="trip"><span class="mono">${esc(S.fl)}</span><i></i><b class="mono">${hmStr(o.tripMin)}</b><span class="muted">TRIP</span><i></i></div>
+      <div class="trip"><span class="mono">${esc(S.fl)}</span><i></i><b class="mono">${hmStr(o.tripMin)}</b><span class="muted">TRIP</span><i></i>
+        <label class="brief${bm != null ? " on" : ""}"><span>BRIEFING</span><input type="text" id="briefIn" inputmode="numeric" placeholder="h:mm" value="${bm != null ? hmStr(bm) : ""}" autocomplete="off"></label></div>
+      <div class="briefw" id="briefW">${bm != null ? "\uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uBE44\uD589\uC2DC\uAC04\uC744 Briefing " + hmStr(bm) + " \uAE30\uC900\uC73C\uB85C \uACC4\uC0B0\uD569\uB2C8\uB2E4" : ""}</div>
       ${apRow2("\uB3C4\uCC29", o.dest, t1, { gate: true })}
       ${altRows}
     </div>
@@ -252,7 +254,7 @@
   </div>
   <div class="sub atis" id="atis" style="margin-top:14px"></div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
-  <div class="eralist"><b>ERA</b> ${S.N.places.filter((p) => p.sec === "ERA").map((p) => '<span class="mono">' + esc(p.icao) + "</span>").join(" ") || '<span class="muted">\uC5C6\uC74C</span>'}</div>
+  ${eraListHtml2()}
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
     $("#info").querySelector("[data-copy=route]").onclick = (e) => copyText2(o.routeStr || "", e.target);
     $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => {
@@ -268,6 +270,80 @@
     liveFetch(false);
     renderAtis2();
     wxBind2();
+    briefBind2();
+  }, briefKey2 = function() {
+    return "fb_brief_" + S.fl + "_" + dmy(S.ofp.etd.getTime());
+  }, briefMin2 = function() {
+    if (!S) return null;
+    const v = LS.get(briefKey2(), null);
+    return v != null && v > 0 ? v : null;
+  }, etaEff2 = function() {
+    const bm = briefMin2();
+    return S.ofp.etd.getTime() + (bm != null ? bm : S.ofp.tripMin) * 6e4;
+  }, toast2 = function(m, warn) {
+    let e = $("#toast");
+    if (!e) {
+      e = document.createElement("div");
+      e.id = "toast";
+      document.body.appendChild(e);
+    }
+    e.textContent = m;
+    e.className = "toast on" + (warn ? " warn" : "");
+    clearTimeout(e._t);
+    e._t = setTimeout(() => e.className = "toast", 5e3);
+  }, briefBind2 = function() {
+    const i = $("#briefIn");
+    if (!i) return;
+    i.onkeydown = (e) => {
+      if (e.key === "Enter") i.blur();
+    };
+    i.onchange = () => {
+      const v = i.value.trim(), o = S.ofp;
+      if (!v) {
+        LS.set(briefKey2(), null);
+        CR.dur = hmStr(o.tripMin);
+        adj = [];
+        renderWxOnly2();
+        renderCrew2();
+        return;
+      }
+      const m = /^(\d{1,2})[:.]?(\d{2})$/.exec(v);
+      if (!m || +m[2] > 59) {
+        toast2("Briefing \uC2DC\uAC04 \uD615\uC2DD\uC774 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4 (\uC608: 12:00)", true);
+        i.value = briefMin2() != null ? hmStr(briefMin2()) : "";
+        return;
+      }
+      const b = +m[1] * 60 + +m[2];
+      if (b < o.tripMin) {
+        toast2("\u26A0 Briefing " + hmStr(b) + "\uC774 TRIP " + hmStr(o.tripMin) + "\uBCF4\uB2E4 \uC9E7\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uD655\uC778\uD574 \uC8FC\uC138\uC694", true);
+        i.value = briefMin2() != null ? hmStr(briefMin2()) : "";
+        $("#briefW").innerHTML = '<span style="color:var(--red)">Briefing ' + esc(hmStr(b)) + "\uC774 TRIP " + hmStr(o.tripMin) + "\uBCF4\uB2E4 \uC9E7\uC544\uC11C \uC801\uC6A9\uD558\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4</span>";
+        return;
+      }
+      LS.set(briefKey2(), b);
+      CR.dur = hmStr(b);
+      adj = [];
+      renderWxOnly2();
+      renderCrew2();
+      toast2("Briefing " + hmStr(b) + " \uC801\uC6A9: \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uBE44\uD589\uC2DC\uAC04\uC774 \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4");
+    };
+  }, eraListHtml2 = function() {
+    const R = S.A.route.dense, list = S.N.places.filter((p) => p.sec === "ERA");
+    if (!list.length) return '<div class="eralist"><b>ERA</b><span class="muted">\uC5C6\uC74C</span></div>';
+    const d = list.map((p) => {
+      const a = AP[p.icao];
+      let m = null;
+      if (a && R.length) {
+        m = 1e9;
+        for (const q of R) {
+          const x = OFPParser.hav([a[0], a[1]], [q[0], q[1] > 180 ? q[1] - 360 : q[1] < -180 ? q[1] + 360 : q[1]]);
+          if (x < m) m = x;
+        }
+      }
+      return { ic: p.icao, d: m };
+    });
+    const v = d.filter((x) => x.d != null), avg = v.length ? v.reduce((a, x) => a + x.d, 0) / v.length : null;
+    return '<div class="eralist"><b>ERA</b> ' + d.map((x) => '<span class="mono' + (avg != null && x.d != null && x.d < avg ? " near" : "") + '" title="' + (x.d != null ? "\uACBD\uB85C\uC5D0\uC11C " + Math.round(x.d) + "NM" : "") + '">' + esc(x.ic) + "</span>").join(" ") + (avg != null ? '<span class="eraavg">\uD3C9\uADE0 \uC774\uACA9 <b class="mono">' + Math.round(avg) + " NM</b> \xB7 \uC8FC\uD669 = \uD3C9\uADE0\uBCF4\uB2E4 \uAC00\uAE4C\uC6B4 \uACF5\uD56D</span>" : "") + "</div>";
   }, wxEntry2 = function(w, t) {
     const u = w.kind === "TAF" && WXU[w.icao] && WXU[w.icao].taf ? WXU[w.icao] : null;
     const txt = u ? tafNorm(u.taf) : w.text;
@@ -845,9 +921,9 @@
       l.openPopup(l.getBounds ? l.getBounds().getCenter() : void 0);
     }, 350);
   }, crewFromOfp2 = function() {
-    const o = S.ofp;
+    const o = S.ofp, bm = briefMin2();
     CR.t0 = o.etdZ || "";
-    CR.dur = o.tripMin != null ? hmStr(o.tripMin) : "";
+    CR.dur = bm != null ? hmStr(bm) : o.tripMin != null ? hmStr(o.tripMin) : "";
     adj = [];
   }, crewPlan2 = function() {
     const f = FMT[CR.fmt];
@@ -868,13 +944,23 @@
     const bnd = [];
     for (let i = 0; i < seq.length - 1; i++) {
       const ideal = Lb / 2 + i * Lb, abs = t0 / 6e4 + ideal;
-      let b = Math.ceil(abs / 5 - 1e-9) * 5 - t0 / 6e4 + (adj[i] || 0) * 5;
-      bnd.push(b);
+      bnd.push(Math.ceil(abs / 5 - 1e-9) * 5 - t0 / 6e4);
+    }
+    let firstFix = 0;
+    if (CR.fmt === "2SET" && bnd.length && bnd[0] < 120) {
+      const tgt = Math.ceil((t0 / 6e4 + 120) / 5 - 1e-9) * 5 - t0 / 6e4;
+      firstFix = tgt - bnd[0];
+      for (let i = 0; i < bnd.length; i++) bnd[i] += firstFix;
+    }
+    let cum = 0;
+    for (let i = 0; i < bnd.length; i++) {
+      cum += (adj[i] || 0) * 5;
+      bnd[i] += cum;
     }
     for (let i = 0; i < bnd.length; i++) bnd[i] = Math.min(Math.max(bnd[i], (i ? bnd[i - 1] : 0) + 5), T - 5 * (bnd.length - i));
     const pts = [0, ...bnd, T];
     const segs = seq.map((p, i) => ({ s: pts[i], e: pts[i + 1], L: p[0], R: p[1], rest: f.crew.filter((c) => !p.includes(c)) }));
-    return { T, t0, segs, f };
+    return { T, t0, segs, f, firstFix };
   }, renderCrew2 = function() {
     const el = $("#crew"), f = FMT[CR.fmt];
     const o = S && S.ofp;
@@ -884,7 +970,7 @@
     ${f.mid ? `<div class="ctl">
       <label>\uAD50\uB300 \uD69F\uC218 (1\uC778\uB2F9 \uD734\uC2DD)<select id="crR"><option value="1"${CR.rounds === 1 ? " selected" : ""}>1\uD68C (\uBC18\uBC18)</option><option value="2"${CR.rounds === 2 ? " selected" : ""}>2\uD68C</option><option value="3"${CR.rounds === 3 ? " selected" : ""}>3\uD68C</option></select></label>
       <label>\uC774\uB959 \uC2DC\uAC01 Z (ETD \uAE30\uC900)<input type="text" id="crT0" inputmode="numeric" value="${esc(CR.t0)}" placeholder="1940"></label>
-      <label>\uBE44\uD589\uC2DC\uAC04 (OFP TRIP)<input type="text" id="crDur" inputmode="numeric" value="${esc(CR.dur)}" placeholder="11:34"></label>
+      <label>\uBE44\uD589\uC2DC\uAC04 (${S && briefMin2() != null ? "BRIEFING" : "OFP TRIP"})<input type="text" id="crDur" inputmode="numeric" value="${esc(CR.dur)}" placeholder="11:34"></label>
       <label>\uAD50\uB300 \uC2DC\uAC01 \uD45C\uC2DC \uAE30\uC900<select id="crB">${bOpts.map(([k, t]) => `<option value="${k}"${CR.basis === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       ${f.mid.length > 1 ? `<label style="flex-direction:row;align-items:center;gap:6px;min-height:40px"><input type="checkbox" id="crSw"${CR.swap ? " checked" : ""}>\uD734\uC2DD \uC21C\uC11C \uBC14\uAFB8\uAE30</label>` : ""}
       <button class="btn" id="crReset">\uC218\uB3D9 \uC870\uC815 \uCD08\uAE30\uD654</button><button class="btn" id="crCopy">\uAD50\uB300\uD45C \uBCF5\uC0AC</button></div>` : ""}
@@ -954,6 +1040,7 @@
       return;
     }
     const { T, t0, segs } = P, [off, blbl] = basisOff2(t0);
+    const dIc = S ? S.ofp.dest : "", dOff = S ? offOf2(tzOf2(dIc), t0 + T * 6e4) : 0;
     const target = T * 2 / f.crew.length;
     const x = (m) => (m / T * 100).toFixed(3) + "%";
     const ticks = [0, ...segs.map((s) => s.e)];
@@ -973,11 +1060,11 @@
     }).join("");
     out.innerHTML = `<div class="gantt"><div class="gt">${ticks.map((t, i) => `<span style="left:${x(t)}">${i === 0 || i === ticks.length - 1 || ticks.length < 9 || i % 2 === 0 ? hhmm(t0 + t * 6e4, off) : ""}</span>`).join("")}</div>${rows}
     <div class="note">\uC2DC\uC548 = \uC88C\uC11D (L \uC67C\uCABD \xB7 R \uC624\uB978\uCABD) \xB7 \uBE48\uCE78 = \uD734\uC2DD \xB7 TOC\xB7TOD \uC810\uC120 \xB7 \uC624\uB978\uCABD \uC22B\uC790 = \uC88C\uC11D \uC2DC\uAC04 (\uBAA9\uD45C ${hmStr(target)} \uB300\uBE44 \uBD84)</div></div>
-    <div class="scroll"><table><tr><th>#</th><th>\uC2DC\uAC04 (${esc(blbl)})</th><th>Z</th><th class="n">\uAE38\uC774</th><th>\uC67C\uCABD</th><th>\uC624\uB978\uCABD</th><th>\uD734\uC2DD</th><th></th></tr>
-    ${segs.map((s, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${hhmm(t0 + s.s * 6e4, off)}\u2013${hhmm(t0 + s.e * 6e4, off)}</td><td class="muted">${hhmm(t0 + s.s * 6e4)}\u2013${hhmm(t0 + s.e * 6e4)}</td><td class="n">${hmStr(s.e - s.s)}</td>
+    <div class="scroll"><table><tr><th>#</th><th>\uC2DC\uAC04 (${esc(blbl)})</th><th>Z</th><th>${esc(dIc)} \uD604\uC9C0</th><th class="n">\uAE38\uC774</th><th>\uC67C\uCABD</th><th>\uC624\uB978\uCABD</th><th>\uD734\uC2DD</th><th></th></tr>
+    ${segs.map((s, i) => `<tr><td>${i + 1}</td><td style="font-weight:700">${hhmm(t0 + s.s * 6e4, off)}\u2013${hhmm(t0 + s.e * 6e4, off)}</td><td class="muted">${hhmm(t0 + s.s * 6e4)}\u2013${hhmm(t0 + s.e * 6e4)}</td><td class="dl">${S ? hhmm(t0 + s.s * 6e4, dOff) + "\u2013" + hhmm(t0 + s.e * 6e4, dOff) : ""}</td><td class="n">${hmStr(s.e - s.s)}</td>
       <td class="nm">${esc(who(s.L))}</td><td class="nm">${esc(who(s.R))}</td><td style="font-family:inherit">${s.rest.map((k) => esc(who(k))).join(", ")}</td>
       <td>${i < segs.length - 1 ? `<div class="adj"><button data-a="${i}" data-d="-1" aria-label="${i + 1}\uBC88 \uB05D 5\uBD84 \uC55E\uB2F9\uAE30\uAE30">\u22125</button><button data-a="${i}" data-d="1" aria-label="${i + 1}\uBC88 \uB05D 5\uBD84 \uB2A6\uCD94\uAE30">+5</button></div>` : '<span class="muted" style="font-family:inherit">\uCC29\uB959</span>'}</td></tr>`).join("")}</table></div>
-    <div class="note">\uC774\uCC29\uB959\uC740 PIC(\uC67C\uCABD) + \uBD80\uAE30\uC7A5 C(\uC624\uB978\uCABD) \xB7 \uC21C\uD56D \uC911 \uAE30\uC7A5 \uC624\uB978\uCABD \uCC29\uC11D \uAC00\uB2A5 \xB7 \uAD50\uB300 \uC2DC\uAC01 5\uBD84 \uB2E8\uC704 \uC62C\uB9BC \xB7 \u22125/+5\uB85C \uAC01 \uAD50\uB300 \uB05D \uC2DC\uAC01 \uC870\uC815</div>`;
+    <div class="note">\uC774\uCC29\uB959\uC740 PIC(\uC67C\uCABD) + \uBD80\uAE30\uC7A5 C(\uC624\uB978\uCABD) \xB7 \uC21C\uD56D \uC911 \uAE30\uC7A5 \uC624\uB978\uCABD \uCC29\uC11D \uAC00\uB2A5 \xB7 \uAD50\uB300 \uC2DC\uAC01 5\uBD84 \uB2E8\uC704 \uC62C\uB9BC \xB7 \u22125/+5\uB85C \uAD50\uB300 \uC2DC\uAC01\uC744 \uC62E\uAE30\uBA74 \uB4A4\uC758 \uAD50\uB300\uAC00 \uD568\uAED8 \uBC00\uB9AC\uACE0 \uB9C8\uC9C0\uB9C9(\uCC29\uB959) \uADFC\uBB34\uC2DC\uAC04\uC774 \uB298\uAC70\uB098 \uC904\uC5B4\uB4ED\uB2C8\uB2E4${P.firstFix ? " \xB7 2SET \uCCAB \uADFC\uBB34\uB97C 2\uC2DC\uAC04 \uC774\uC0C1\uC73C\uB85C \uB9DE\uCD94\uBA70 " + P.firstFix + "\uBD84 \uB298\uB9AC\uACE0 \uB9C8\uC9C0\uB9C9 \uADFC\uBB34\uB97C \uADF8\uB9CC\uD07C \uC904\uC600\uC2B5\uB2C8\uB2E4" : ""}</div>`;
     out.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => {
       const i = +b.dataset.a;
       adj[i] = (adj[i] || 0) + +b.dataset.d;
@@ -990,10 +1077,10 @@
     const head = (S ? S.fl + " " + S.ofp.dep + "-" + S.ofp.dest + " " : "") + "CREW REST " + FMT[CR.fmt].t + " (" + blbl + ")";
     return head + "\n" + P.segs.map((s, i) => i + 1 + ". " + hhmm(P.t0 + s.s * 6e4, off) + "-" + hhmm(P.t0 + s.e * 6e4, off) + " (" + hmStr(s.e - s.s) + ") L " + who(s.L) + " / R " + who(s.R) + " / \uD734\uC2DD " + s.rest.map(who).join(", ")).join("\n");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v11";
+  const APP_VER = "v12";
   const LS = {
     get(k, d) {
       try {
