@@ -237,7 +237,55 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const firName = {};
     for (const p of S.N.places) if (p.sec === "FIR") firName[p.icao] = p.name.split(",")[0];
     for (const w of o.wpts) if (w.firEntry && !firName[w.firEntry]) firName[w.firEntry] = w.firName;
-    const firs = (o.eet || []).map((e) => '<tr><td class="mono">' + e.fir + "</td><td>" + esc(firName[e.fir] || "") + '</td><td class="n">' + hmStr(e.min) + '</td><td class="n">' + hhmm(t0 + e.min * 6e4) + 'Z</td><td class="n">' + hhmm(t0 + e.min * 6e4, 540) + "</td></tr>").join("");
+    const fp = S.N.places.filter((p) => p.sec === "FIR").map((p) => p.icao), wf = o.wpts.filter((w) => w.firEntry && w.firEntry !== "ADIZ" && !/ADIZ/.test(w.firName || ""));
+    const fe = [];
+    const depFir = fp.find((f) => !wf.length || f !== wf[0].firEntry) || "";
+    if (depFir && (!wf.length || wf[0].firEntry !== depFir)) fe.push({ fir: depFir, name: firName[depFir] || "", pt: o.dep + " (\uCD9C\uBC1C)", el: 0 });
+    const llS = (v, d, P, M) => {
+      const a = Math.abs(v), g = Math.floor(a + 1e-9);
+      return (v < 0 ? M : P) + String(g).padStart(d, "0") + " " + String(Math.round((a - g) * 60)).padStart(2, "0");
+    };
+    for (const w of wf) fe.push({ fir: w.firEntry, name: w.firName || firName[w.firEntry] || "", pt: w.name && w.name !== "FIR" && !/^-+$/.test(w.name) ? w.name : w.id !== "FIR" ? w.id : llS(w.lon, 3, "E", "W"), el: w.el });
+    const rg = o.wpts.filter((w) => w.lat != null).map((w) => ({ el: w.el == null ? 0 : w.el, r: koRegion(w.lat, w.lon) })).filter((x) => x.r);
+    {
+      const ad = AP[o.dep], aa = AP[o.dest];
+      if (ad) rg.unshift({ el: -1, r: koRegion(ad[0], ad[1]) });
+      if (aa) rg.push({ el: 1e8, r: koRegion(aa[0], aa[1]) });
+    }
+    for (let i = rg.length - 2; i > 0; i--) if (rg[i - 1].r === rg[i + 1].r && rg[i].r !== rg[i - 1].r) rg[i].r = rg[i - 1].r;
+    for (let i = rg.length - 1; i >= 0; i--) if (!rg[i].r) rg.splice(i, 1);
+    const uniq = (a) => a.filter((x, i) => x !== a[i - 1]);
+    const firSum = uniq(rg.map((x) => x.r)).join(" \u2013 ");
+    fe.forEach((e, i) => {
+      const nx = fe[i + 1], a = e.el || 0, b = nx ? nx.el : 1e9;
+      e.rg = uniq(rg.filter((x) => (i ? x.el >= a : true) && x.el < b).map((x) => x.r)).join(" \u2013 ");
+      if (!e.rg) {
+        const pv = rg.filter((x) => x.el <= a).pop();
+        e.rg = pv ? pv.r : "";
+      }
+    });
+    const slNo = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f);
+    const endEl = (o.wpts.filter((w) => w.el != null).pop() || {}).el || 0;
+    let slMin = 0;
+    const slSeg = [];
+    fe.forEach((e, i) => {
+      e.sl = slNo(e.fir);
+      if (!e.sl) return;
+      const b = fe[i + 1] ? fe[i + 1].el : endEl, d = Math.max(0, b - (e.el || 0));
+      slMin += d;
+      const last2 = slSeg[slSeg.length - 1];
+      if (last2 && last2.b === (e.el || 0)) last2.b = b;
+      else slSeg.push({ a: e.el || 0, b });
+    });
+    const hm2 = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    const slTxt = slMin ? "\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 \uCD1D " + hm2(slMin) + " (" + slSeg.map((x) => hhmm(t0 + x.a * 6e4) + "\u2013" + hhmm(t0 + x.b * 6e4) + "Z").join(", ") + ")" : "";
+    const eetOf = (e) => {
+      const c = (o.eet || []).filter((x) => x.fir === e.fir);
+      if (!c.length) return "";
+      const m = c.reduce((p, x) => Math.abs(x.min - e.el) < Math.abs(p.min - e.el) ? x : p);
+      return Math.abs(m.min - e.el) <= 20 ? String(Math.floor(m.min / 60)).padStart(2, "0") + ":" + String(m.min % 60).padStart(2, "0") : "";
+    };
+    const firs = fe.map((e) => "<tr" + (e.sl ? ' class="hl-o slno"' : "") + '><td class="mono">' + esc(e.fir) + "</td><td>" + esc(e.name) + '</td><td class="firko">' + esc(e.rg || "\u2014") + (e.sl ? ' <b class="sltag">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00</b>' : "") + '</td><td class="mono">' + esc(e.pt) + '</td><td class="n">' + String(Math.floor(e.el / 60)).padStart(2, "0") + ":" + String(e.el % 60).padStart(2, "0") + '</td><td class="n">' + hhmm(t0 + e.el * 6e4) + 'Z</td><td class="n">' + hhmm(t0 + e.el * 6e4, 540) + '</td><td class="n muted">' + eetOf(e) + "</td></tr>").join("");
     const pax = o.pax ? (o.pax.F[0] ? "F " + o.pax.F[0] + "/" + o.pax.F[1] + " \xB7 " : "") + "C " + o.pax.C[0] + "/" + o.pax.C[1] + " \xB7 Y " + o.pax.Y[0] + "/" + o.pax.Y[1] + " (\uCD1D " + (o.pax.F[0] + o.pax.C[0] + o.pax.Y[0]) + ")" : "\u2013";
     const kv = [
       ["\uD56D\uACF5\uAE30", (o.acType || o.type) + " \xB7 " + o.reg],
@@ -286,7 +334,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       ${o.release ? '<details style="margin-top:10px"><summary>\uB514\uC2A4\uD328\uCE58 \uB9B4\uB9AC\uC988 \uC804\uBB38</summary><pre>' + esc(o.release) + "</pre></details>" : ""}</div>
   </div>
   <div class="sub melpart" id="melPart" style="margin-top:14px"><h3>MEL / CDL</h3><div class="muted">\uBD88\uB7EC\uC624\uB294 \uC911\u2026</div></div>
-  <details class="sub" style="margin-top:14px"><summary style="font-size:13px;font-weight:600">FIR \uD1B5\uACFC (EET \uAE30\uC900) \xB7 ${(o.eet || []).length}\uAC1C</summary><div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th class="n">EET</th><th class="n">UTC</th><th class="n">KST</th></tr>${firs}</table></div></details>
+  <details class="sub" style="margin-top:14px"><summary style="font-size:13px;font-weight:600">FIR \uD1B5\uACFC \xB7 ${fe.length}\uAC1C${slMin ? ' \xB7 <span class="slsum">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 ' + hm2(slMin) + "</span>" : ""}</summary>${firSum ? '<div class="firsum"><b>\uACBD\uC720 \uC9C0\uC5ED</b> ' + esc(firSum) + "</div>" : ""}${slTxt ? '<div class="firsum slline">' + esc(slTxt) + "</div>" : '<div class="firsum muted">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 \uAD6C\uAC04 \uC5C6\uC74C</div>'}<div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th>\uC9C0\uC5ED(\uD55C\uAE00)</th><th>\uC9C4\uC785\uC9C0\uC810</th><th class="n">Flight time</th><th class="n">UTC</th><th class="n">KST</th><th class="n">FPL EET</th></tr>${firs}</table></div></details>
   <div class="grid2">
     <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
     <div class="sub">${wxBlk("\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1", ["ALTERNATE"], altT, "\uAD50\uCCB4 \uB3C4\uCC29")}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${o.wx.filter((w) => w.grp === "ENROUTE").map((w) => '<div class="wx">' + wxHi2(w.text) + "</div>").join("")}</details>
@@ -1495,7 +1543,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v27";
+  const APP_VER = "v29";
   const LS = {
     get(k, d) {
       try {
