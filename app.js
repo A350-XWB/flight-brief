@@ -698,7 +698,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const d = LIVE.me.departure || {}, a = LIVE.me.arrival || {};
       body += '<div class="muted" style="font-size:12px;margin-top:4px">\uC774\uBC88 \uD3B8: \uCD9C\uBC1C ' + esc([d.terminal ? "T" + d.terminal : "", d.gate ? "GATE " + d.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + " \xB7 \uB3C4\uCC29 " + esc([a.terminal ? "T" + a.terminal : "", a.gate ? "GATE " + a.gate : ""].filter(Boolean).join(" ") || "\uAC8C\uC774\uD2B8 \uBBF8\uC815") + "</div>";
     }
-    el.innerHTML = '<div class="lh"><b>\uC2E4\uC2DC\uAC04 \uC815\uBCF4</b><span class="muted">' + (LIVE.at ? hhmm(LIVE.at) + "Z \uAC31\uC2E0" : "") + '</span><button class="btn copy" id="adbRe">\uB2E4\uC2DC \uCC3E\uAE30</button><button class="btn copy" id="adbKeyEd">\uD0A4</button></div>' + body;
+    el.innerHTML = '<div class="lh"><b>\uC2E4\uC2DC\uAC04 \uC815\uBCF4</b><span class="muted">' + (LIVE.at ? hhmm(LIVE.at) + "Z \uAC31\uC2E0" : "") + (() => {
+      const u = LS.get("fb_adb_use", null), ym = (/* @__PURE__ */ new Date()).toISOString().slice(0, 7);
+      return u && u.ym === ym ? " \xB7 \uC774\uBC88 \uB2EC \uC870\uD68C " + u.n + "\uD68C" : "";
+    })() + '</span><button class="btn copy" id="adbRe" title="\uB2E4\uC2DC \uBC1B\uAE30 (\uC870\uD68C 2\uBC88 \uC0AC\uC6A9)">\u21BB \uB2E4\uC2DC \uBC1B\uAE30</button><button class="btn copy" id="adbKeyEd">\uD0A4</button></div>' + body;
     $("#adbRe").onclick = () => liveFetch(true);
     $("#adbKeyEd").onclick = () => {
       LIVE.editKey = true;
@@ -1655,7 +1658,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v3.4";
+  const APP_VER = "v3.5";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -2005,9 +2008,18 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
   };
   async function adb(path) {
+    {
+      const ym = (/* @__PURE__ */ new Date()).toISOString().slice(0, 7), u = LS.get("fb_adb_use", { ym, n: 0 });
+      if (u.ym !== ym) {
+        u.ym = ym;
+        u.n = 0;
+      }
+      u.n++;
+      LS.set("fb_adb_use", u);
+    }
     const r = await fetch("https://aerodatabox.p.rapidapi.com" + path, { headers: { "X-RapidAPI-Key": LIVE.key, "X-RapidAPI-Host": "aerodatabox.p.rapidapi.com" } });
     if (r.status === 204) return [];
-    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "\uD0A4\uAC00 \uB9DE\uC9C0 \uC54A\uAC70\uB098 AeroDataBox \uAD6C\uB3C5\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (HTTP " + r.status + ")" : r.status === 429 ? "\uC0AC\uC6A9 \uD55C\uB3C4\uB97C \uB118\uC5C8\uC2B5\uB2C8\uB2E4 (HTTP 429)" : "\uC751\uB2F5 \uC624\uB958 HTTP " + r.status);
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? "\uD0A4\uAC00 \uB9DE\uC9C0 \uC54A\uAC70\uB098 AeroDataBox \uAD6C\uB3C5\uC774 \uD544\uC694\uD569\uB2C8\uB2E4 (HTTP " + r.status + ")" : r.status === 429 ? "\uC774\uBC88 \uB2EC \uBB34\uB8CC \uC0AC\uC6A9 \uD55C\uB3C4\uB97C \uB118\uC5C8\uC2B5\uB2C8\uB2E4 (HTTP 429) \xB7 \uAC00\uC785\uD55C \uB0A0\uC9DC\uC5D0 \uB2E4\uC2DC \uCC44\uC6CC\uC9D1\uB2C8\uB2E4" : "\uC751\uB2F5 \uC624\uB958 HTTP " + r.status);
     return r.json();
   }
   const ymd = (ms, off) => {
@@ -2025,14 +2037,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return;
     }
     const o = S.ofp, t0 = o.etd.getTime(), fk = S.fl + t0;
-    if (!force && LIVE.fk === fk && Date.now() - LIVE.at < 25 * 6e4) {
+    if (LIVE.fk !== fk) {
+      const c = LS.get("fb_live_" + fk, null);
+      LIVE.prev = c ? c.prev : null;
+      LIVE.me = c ? c.me : null;
+      LIVE.at = c ? c.at : 0;
+      LIVE.fk = c ? fk : "";
+      LIVE.err = "";
+    }
+    if (!force && LIVE.fk === fk) {
       liveRender2();
       return;
-    }
-    if (LIVE.fk !== fk) {
-      LIVE.prev = null;
-      LIVE.me = null;
-      LIVE.at = 0;
     }
     LIVE.busy = true;
     LIVE.err = "";
@@ -2059,8 +2074,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         gateTags2();
       }
       let prev = null;
-      for (let back = 0; back < 2 && !prev; back++) {
-        const to = t0 - back * 12 * 36e5, from = to - 12 * 36e5;
+      for (let back = 0; back < 1 && !prev; back++) {
+        const to = t0 - 30 * 6e4, from = to - 12 * 36e5;
         const r = await adb("/flights/reg/" + encodeURIComponent(o.reg) + "/" + ymd(from, 0) + "T" + hhmm(from) + "/" + ymd(to, 0) + "T" + hhmm(to) + "?withLocation=true&withAircraftImage=false");
         const L2 = (Array.isArray(r) ? r : []).filter((f) => f.departure && adbT(f.departure.scheduledTime) != null && adbT(f.departure.scheduledTime) < t0 - 30 * 6e4);
         L2.sort((a, b) => adbT(b.departure.scheduledTime) - adbT(a.departure.scheduledTime));
@@ -2069,13 +2084,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       LIVE.prev = prev;
       LIVE.at = Date.now();
       LIVE.fk = fk;
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith("fb_live_") && k !== "fb_live_" + fk) localStorage.removeItem(k);
+      } catch (e) {
+      }
+      LS.set("fb_live_" + fk, { prev: LIVE.prev, me: LIVE.me, at: LIVE.at });
     } catch (e) {
+      LIVE.fk = fk;
       LIVE.err = e instanceof TypeError ? "\uC678\uBD80 \uC811\uC18D\uC774 \uB9C9\uD600 \uC788\uC2B5\uB2C8\uB2E4 (\uC6F9 \uB9C1\uD06C \uBC84\uC804\uC740 \uD648 \uD654\uBA74 \uC571\uC5D0\uC11C\uB9CC \uB3D9\uC791)" : e.message || String(e);
     }
     LIVE.busy = false;
     liveRender2();
-    clearTimeout(LIVE.timer);
-    if (o.eta && Date.now() < o.eta.getTime()) LIVE.timer = setTimeout(() => liveFetch(true), 30 * 6e4);
   }
   const MELD = { p: null };
   const b64u8 = (b) => {
