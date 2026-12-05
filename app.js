@@ -448,15 +448,20 @@
       const body = [];
       let hd = l;
       for (let j = i + 1; j < lines.length && !isHead(lines[j]); j++) {
-        if (isWx(lines[j])) break;
-        if (!body.length && /^\d{2}:?\d{2} ?Z$/.test(lines[j])) {
-          hd += " " + lines[j];
+        const t = lines[j];
+        if (isWx(t) || /unhandled error|^reload$|no atis available/i.test(t)) break;
+        if (!body.length && (/^\d{2}:?\d{2} ?Z$/.test(t) || /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})? ?UTC$/.test(t))) {
+          hd += " \xB7 " + t;
           continue;
         }
-        if (/[A-Z]{3}/.test(lines[j]) && lines[j] === lines[j].toUpperCase()) body.push(lines[j]);
-        else if (body.length) break;
+        if (/[a-z]/.test(t)) {
+          if (body.length) break;
+          continue;
+        }
+        body.push(t);
       }
-      if (body.join(" ").length > 25) out.push(hd + "\n" + body.join("\n"));
+      if (body.length > 3 && body.every((x) => x.length < 50)) body.splice(0, body.length, body.join(" "));
+      if (body.join(" ").length > 25 && /[A-Z]{3}/.test(body.join(" "))) out.push(hd + "\n" + body.join("\n"));
     }
     if (!out.length) {
       lines.forEach((l) => {
@@ -1341,7 +1346,7 @@
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, eraListHtml = eraListHtml2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v17";
+  const APP_VER = "v18";
   const LS = {
     get(k, d) {
       try {
@@ -1563,13 +1568,15 @@
       } catch (e) {
       }
     }
+    let none = false;
     try {
       const g = await atisGuru(ic);
-      if (g) return g;
+      if (g && !g.none) return g;
+      none = !!(g && g.none);
     } catch (e) {
     }
     const w = await wxFetch(ic);
-    return { kind: "METAR (ATIS \uB300\uC2E0)", text: w.metar || "(METAR \uC5C6\uC74C)" };
+    return { kind: none ? "METAR (ATIS.guru\uC5D0 \uD604\uC7AC ATIS \uC5C6\uC74C)" : "METAR (ATIS \uB300\uC2E0)", text: w.metar || "(METAR \uC5C6\uC74C)" };
   }
   async function atisGuru(ic) {
     const src = "https://atis.guru/atis/" + ic;
@@ -1591,7 +1598,7 @@
       if (!/atis/i.test(html)) continue;
       const t = atisGuruParse2(html, ic);
       if (t) return { kind: "D-ATIS (ATIS.guru)", text: t };
-      return null;
+      return { none: true };
     }
     return null;
   }
