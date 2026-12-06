@@ -2811,6 +2811,183 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const k = b.dataset.cp2;
       copyText2(B.querySelector("#" + k + "K").value + "\n\n" + B.querySelector("#" + k + "E").value, b);
     });
+  }, ednState2 = function(k) {
+    const e = EDN[k], today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    return { e, due: today >= e.next };
+  }, ednBox2 = function(k) {
+    const { e, due } = ednState2(k), nm = k === "cta" ? "FAA Cold Temperature Airports" : "FAA Holdover Time Guidelines";
+    const st = MEMO["up_" + k];
+    return '<div class="ednbox' + (due ? " due" : "") + '" id="edn_' + k + '"><div><b>' + (due ? "\u26A0 " : "\u{1F4C4} ") + nm + "</b> \xB7 \uAE30\uC900\uD310 <b>" + esc(e.label) + '</b> <span class="muted small">(' + esc(e.src) + ')</span></div><div class="small">' + (due ? "<b>\uC0C8 \uD310\uC774 \uB098\uC654\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4 (" + e.next + " \uC774\uD6C4) \u2014 \uC544\uB798 \uC0AC\uC774\uD2B8\uC5D0\uC11C \uD655\uC778\uD558\uACE0, \uC0C8 PDF\uB97C \uBC1B\uC544 \uC62C\uB824 \uC8FC\uC138\uC694.</b>" : "\uB2E4\uC74C \uAC1C\uC815 \uC608\uC0C1: " + e.next + " \uC774\uD6C4" + (k === "hot" ? " \xB7 \uC2DC\uC98C \uC911 \uAC1C\uC815\uD310(Revision)\uC774 \uB098\uC62C \uC218 \uC788\uC73C\uB2C8 \uAC00\uB054 \uD655\uC778\uD558\uC138\uC694" : "")) + "</div><details" + (due ? " open" : "") + '><summary class="small">\uD655\uC778\uD560 \uC0AC\uC774\uD2B8 \xB7 \uC0C8 PDF \uC62C\uB9AC\uAE30</summary><ul class="small">' + EDN_URL[k].map((u) => '<li><a href="' + u[1] + '" target="_blank" rel="noopener">' + esc(u[0]) + '</a><br><span class="mono muted">' + esc(u[1]) + "</span></li>").join("") + '</ul><div class="row tin"><label class="btn copy" for="up_' + k + '">\u21E7 \uBC1B\uC740 PDF \uC62C\uB9AC\uAE30</label><input type="file" id="up_' + k + '" data-up="' + k + '" accept="application/pdf,.pdf" hidden>' + (e.src !== "\uC571 \uB0B4\uC7A5" ? '<button class="btn copy" data-uprst="' + k + '">\uAE30\uBCF8 \uC790\uB8CC\uB85C \uB418\uB3CC\uB9AC\uAE30</button>' : "") + "</div>" + (st ? '<div class="upst ' + (st.err ? "bad" : st.ok ? "ok" : "") + '">' + st.html + "</div>" : "") + "</details></div>";
+  }, parseCTA2 = function(pages) {
+    const all = pages.map((p) => p.map((r) => r.t).join("\n")).join("\n"), em = /Effective\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec(all);
+    if (!em) throw new Error("\u201CEffective \uB0A0\uC9DC\u201D\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. FAA Cold Temperature Airports PDF\uAC00 \uB9DE\uB294\uC9C0 \uD655\uC778\uD574 \uC8FC\uC138\uC694.");
+    const out = {};
+    let state = "";
+    for (const rows of pages) {
+      let cols = null, pend = null, last2 = null, identX = null;
+      for (const r of rows) {
+        if (!r.tok) {
+          const T = [];
+          r.it.forEach((i) => {
+            const str = i.s, cw = str.length ? (i.w || str.length * r.fs * 0.5) / str.length : 0;
+            for (const m of str.matchAll(/\S+/g)) T.push({ x: i.x + m.index * cw, w: m[0].length * cw, s: m[0] });
+          });
+          const M = [];
+          T.forEach((t) => {
+            const p = M[M.length - 1];
+            if (p && t.x - (p.x + p.w) < r.fs * 0.12 && !(/^X$/.test(t.s) || /^X$/.test(p.s))) {
+              p.s += t.s;
+              p.w = t.x + t.w - p.x;
+            } else M.push(Object.assign({}, t));
+          });
+          r.it = M;
+          r.tok = 1;
+        }
+        if (/Initial/.test(r.t) && /Intermediate/.test(r.t)) {
+          cols = ["Initial", "Intermediate", "Final", "Missed"].map((n2) => {
+            const i = r.it.find((i2) => i2.s === n2) || r.it.find((i2) => i2.s.includes(n2));
+            return i ? [n2, i.x + (i.w || 0) / 2] : null;
+          }).filter(Boolean);
+          continue;
+        }
+        if (!cols) continue;
+        const Xs = r.it.filter((i) => /^X$/.test(i.s.trim())).map((i) => i.x + (i.w || 0) / 2);
+        const segOf = (xs) => [...new Set(xs.map((x) => cols.reduce((a, c) => Math.abs(c[1] - x) < Math.abs(a[1] - x) ? c : a)[0]))].sort((a, b) => ["Initial", "Intermediate", "Final", "Missed"].indexOf(a) - ["Initial", "Intermediate", "Final", "Missed"].indexOf(b));
+        const id = r.it[0] && /^[A-Z0-9]{3,4}$/.test(r.it[0].s.trim()) ? r.it[0].s.trim() : null, ti = r.it.findIndex((i) => /^[+-]?\d{1,2}\s?C?$/.test(i.s.trim()));
+        if (id && ti > 0) {
+          const nm = r.it.slice(1, ti).map((i) => i.s.trim()).join(" "), tp = parseInt(r.it[ti].s.replace(/[^\d+-]/g, ""), 10);
+          let seg = segOf(Xs);
+          if (!seg.length && pend) {
+            seg = segOf(pend);
+            pend = null;
+          }
+          if (/Military|Additional Information/i.test(state)) state = "Military";
+          if (identX == null || r.it[0].x < identX) identX = r.it[0].x;
+          out[id] = [tp, seg, nm, state];
+          last2 = id;
+          continue;
+        }
+        const txt = r.it.filter((i) => i.s.trim() !== "X").map((i) => i.s.trim()).join(" ").trim();
+        if (Xs.length && !id) pend = Xs;
+        if (r.it[0] && (identX == null || r.it[0].x < identX + r.fs * 2) && /^[A-Z][A-Za-z ]+?(\s*\(cont\))?$/.test(txt) && txt.length < 28 && !/Identifier|Airport|Temperature|Segment/.test(txt)) {
+          state = txt.replace(/\s*\(cont\)/, "");
+          last2 = null;
+        } else if (last2 && txt && !Xs.length && !/^\d/.test(txt) && txt.length < 40) out[last2][2] += " " + txt;
+      }
+      if (/military airfields/i.test(rows.map((r) => r.t).join(" "))) state = "Military";
+    }
+    const n = Object.keys(out).length;
+    if (n < 80) throw new Error("\uACF5\uD56D\uC744 " + n + "\uACF3\uBC16\uC5D0 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uD30C\uC77C \uD615\uC2DD\uC774 \uBC14\uB00C\uC5C8\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
+    const eff = ymdOf(em[1], em[2], em[3]);
+    return { meta: { label: "Effective " + p2(+em[1]) + " " + em[2].slice(0, 3).toUpperCase() + " " + em[3], eff, next: addYear(eff), src: "\uC62C\uB9B0 \uD30C\uC77C" }, data: out, n };
+  }, parseHOT2 = function(pages) {
+    const C9 = ["FZFG", "SN_FZFG", "VLSN", "LSN", "MSN", "FZDZ", "LFZRA", "SNRA", "ROCSW"], C7 = ["FZFG", "SN_FZFG", "SN", "FZDZ", "LFZRA", "SNRA", "ROCSW"];
+    const BAND = /(-?\d+(?:\.\d)?) °C and above|below (-?\d+(?:\.\d)?) to (-?\d+(?:\.\d)?) °C|below (-?\d+(?:\.\d)?) °C/g, TIME = /(\d{1,2}:\d\d)\s*-\s*(\d{1,2}:\d\d)/g, mins = (s) => {
+      const [h, m] = s.split(":");
+      return +h * 60 + +m;
+    };
+    const p1 = pages.slice(0, 3).map((p) => p.map((r) => r.t).join("\n")).join("\n"), sm = /WINTER\s+(\d{4})\s*-\s*(\d{4})/i.exec(p1);
+    if (!sm) throw new Error("\u201CWINTER 20xx-20xx\u201D \uC2DC\uC98C\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. FAA Holdover Time Guidelines PDF\uAC00 \uB9DE\uB294\uC9C0 \uD655\uC778\uD574 \uC8FC\uC138\uC694.");
+    const im = /(ORIGINAL ISSUE|REVISION\s*\d*)\s*:?\s*([A-Z]+)\s+(\d{1,2}),\s*(\d{4})/i.exec(p1);
+    let issue = im ? { k: im[1].replace(/\s+/g, " "), d: ymdOf(im[3], im[2], im[4]) } : null;
+    const out = [], bad = [];
+    pages.forEach((rows) => {
+      const lines = rows.map((r) => r.t), txt = lines.join("\n");
+      lines.forEach((l) => {
+        const m2 = /(Revision\s*\d+)\s+Page\s+\d+\s+of\s+\d+\s+([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})/i.exec(l);
+        if (m2) {
+          const d = ymdOf(m2[3], m2[2], m2[4]);
+          if (d && (!issue || d > issue.d)) issue = { k: m2[1], d };
+        }
+      });
+      const m = /TABLE (\d+)\s*:\s*(?:GENERIC HOLDOVER TIMES FOR SAE TYPE (II|IV) FLUIDS|TYPE (II|IV) HOLDOVER TIMES FOR ([^\n]+)|HOLDOVER TIMES FOR SAE TYPE I FLUID ON CRITICAL AIRCRAFT SURFACES)/.exec(txt);
+      if (!m || /CONT/.test(txt.slice(m.index, m.index + 30))) return;
+      const no = +m[1];
+      let typ, name, comp = false;
+      if (!m[2] && !m[3]) {
+        typ = "I";
+        comp = /COMPOSED PREDOMINANTLY OF COMPOSITES/.test(txt);
+        name = "Type I " + (comp ? "Composite" : "Aluminum");
+      } else if (m[2]) {
+        typ = m[2];
+        name = "Generic Type " + typ;
+      } else {
+        typ = m[3];
+        name = m[4].replace(/\d+$/, "").replace(/\s+/g, " ").trim();
+      }
+      const body = txt.split(/\nNOTES\b/)[0], cols = /Very Light/.test(body) ? C9 : C7, labels = [], rws = [];
+      body.split("\n").forEach((l) => {
+        for (const b of l.matchAll(BAND)) {
+          if (b[1] != null) labels.push([99, +b[1], b[0]]);
+          else if (b[2] != null) labels.push([+b[2], +b[3], b[0]]);
+          else labels.push([+b[4], -99, b[0]]);
+        }
+        const tm = [...l.matchAll(TIME)];
+        if (tm.length) {
+          const c = /\b(100\/0|75\/25|50\/50)\b/.exec(l);
+          rws.push([c ? c[1] : "100/0", tm.map((x) => [mins(x[1]), mins(x[2])])]);
+        }
+      });
+      const bands = [];
+      rws.forEach(([c, v]) => {
+        if (typ === "I" || c === "100/0" || !bands.length) bands.push({ rows: {} });
+        bands[bands.length - 1].rows[c] = v.concat(Array(Math.max(0, cols.length - v.length)).fill(null));
+      });
+      if (labels.length !== bands.length || !bands.length) {
+        bad.push("Table " + no);
+        return;
+      }
+      bands.forEach((b, i) => {
+        b.hi = labels[i][0];
+        b.lo = labels[i][1];
+        b.label = labels[i][2];
+      });
+      out.push({ no, type: typ, name, cols, bands, comp });
+    });
+    const need = [out.some((t) => t.type === "I" && t.comp), out.some((t) => t.type === "I" && !t.comp), out.some((t) => /^Generic Type II$/.test(t.name)), out.some((t) => /^Generic Type IV$/.test(t.name))];
+    if (out.length < 20 || need.includes(false)) throw new Error("HOT \uD45C\uB97C \uCDA9\uBD84\uD788 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4 (" + out.length + "\uAC1C" + (bad.length ? ", \uC2E4\uD328: " + bad.join(", ") : "") + "). \uD30C\uC77C \uD615\uC2DD\uC774 \uBC14\uB00C\uC5C8\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
+    const season = sm[1] + "-" + sm[2], iss = issue ? issue.k.replace(/^ORIGINAL ISSUE$/i, "Original Issue") + " (" + issue.d + ")" : "";
+    return { meta: { label: "Winter " + season + (iss ? " \xB7 " + iss : ""), season, issued: issue ? issue.d : "", next: sm[2] + "-08-01", src: "\uC62C\uB9B0 \uD30C\uC77C" }, data: out, n: out.length, bad };
+  }, ednBind2 = function(B) {
+    B = B || $("#toolB");
+    if (!B) return;
+    B.querySelectorAll("[data-up]").forEach((i) => i.onchange = () => {
+      const f = i.files[0];
+      i.value = "";
+      if (f) ednUpload(i.dataset.up, f);
+    });
+    B.querySelectorAll("[data-upok]").forEach((b) => b.onclick = async () => {
+      const k = b.dataset.upok, R = MEMO["pend_" + k];
+      if (!R) return;
+      await IDB.put(k + "_user", JSON.stringify({ meta: R.meta, data: R.data }));
+      EDN[k] = R.meta;
+      if (k === "cta") CTA = R.data;
+      else HOT = R.data;
+      MEMO["pend_" + k] = null;
+      MEMO["up_" + k] = { html: "\u2713 " + esc(R.meta.label) + " \uC790\uB8CC\uB85C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4. \uC774 \uAE30\uAE30\uC5D0 \uC800\uC7A5\uB418\uC5B4 \uACC4\uC18D \uC4F0\uC785\uB2C8\uB2E4.", ok: true };
+      toast2("\uAE30\uC900 \uC790\uB8CC\uB97C \uBC14\uAFE8\uC2B5\uB2C8\uB2E4");
+      toolRender();
+    });
+    B.querySelectorAll("[data-upno]").forEach((b) => b.onclick = () => {
+      const k = b.dataset.upno;
+      MEMO["pend_" + k] = null;
+      MEMO["up_" + k] = null;
+      toolRender();
+    });
+    B.querySelectorAll("[data-uprst]").forEach((b) => b.onclick = async () => {
+      const k = b.dataset.uprst;
+      if (!b.classList.contains("arm")) {
+        b.classList.add("arm");
+        b.textContent = "\uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uB418\uB3CC\uB9BD\uB2C8\uB2E4";
+        return;
+      }
+      await IDB.del(k + "_user");
+      EDN[k] = EDN_BASE[k];
+      if (k === "cta") CTA = null;
+      else HOT = null;
+      MEMO["up_" + k] = { html: "\uC571 \uB0B4\uC7A5 \uC790\uB8CC\uB85C \uB418\uB3CC\uB838\uC2B5\uB2C8\uB2E4.", ok: true };
+      toolRender();
+    });
   }, snowInt2 = function(vis, t, day2) {
     if (vis == null) return null;
     const cold = t != null && t <= -1;
@@ -2841,7 +3018,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const T = HOT.find((x) => x.no === +fl);
     if (!T) return { err: "\uC561\uCCB4 \uD45C\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4" };
     if (pc === "FROST") {
-      if (T.type === "I") return { r: [T.no === 3 ? 35 : 45, T.no === 3 ? 35 : 45], src: "Table 1 Active Frost \xB7 Type I " + (T.no === 3 ? "Composite" : "Aluminum") };
+      if (T.type === "I") return { r: [T.comp ? 35 : 45, T.comp ? 35 : 45], src: "Table 1 Active Frost \xB7 Type I " + (T.comp ? "Composite" : "Aluminum") };
       const b = FROST.find((f) => t >= f[0] && t < f[1] || f[1] === 99 && t >= f[0]);
       if (!b) return { err: "\u221225\xB0C \uBBF8\uB9CC: Frost Holdover Time \uC5C6\uC74C", bad: 1 };
       const v2 = b[2][T.type] && b[2][T.type][conc];
@@ -2873,7 +3050,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, tAI2 = function() {
     if (!S) return needS();
     const o = S.ofp, H = hotForm2(), dep = o.dep, d = depMs2(), tw = Math.abs(Date.now() - d) < 6 * 36e5 ? Date.now() : d, x = apWx2(dep, tw), au = pcpAuto2(x, dep, tw);
-    const ty = H.ty || "IV", list = HOT.filter((t) => t.type === ty), fl = H.fl && list.some((t) => t.no === +H.fl) ? +H.fl : ty === "I" ? composite() ? 3 : 2 : list[0] && list[0].no;
+    const ty = H.ty || "IV", list = HOT.filter((t) => t.type === ty), fl = H.fl && list.some((t) => t.no === +H.fl) ? +H.fl : ty === "I" ? (list.find((t) => !!t.comp === composite()) || list[0] || {}).no : list[0] && list[0].no;
     const T = HOT.find((t) => t.no === fl), concs = T ? [...new Set(T.bands.flatMap((b) => Object.keys(b.rows)))] : ["100/0"], conc = ty === "I" ? "100/0" : concs.includes(H.conc) ? H.conc : "100/0";
     const oat = H.t != null && H.t !== "" ? +H.t : x && x.temp != null ? x.temp : null, pc = H.pc || au.c;
     const R = T ? hotCalc2(fl, conc, pc, oat) : { err: "\uD45C \uC5C6\uC74C" }, oD = offOf2(tzOf2(dep), Date.now());
@@ -2894,8 +3071,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       res = '<div class="hotres"><div class="hotbig mono">' + hmm(R.r[0]) + (R.r[1] !== R.r[0] ? " \u2013 " + hmm(R.r[1]) : "") + '</div><div class="muted small">' + esc(R.src) + "</div>" + tl + '<div class="small" style="margin-top:6px"><b>\uCD08\uACFC \uC2DC \uC870\uCE58</b>: ' + esc(hotAfter2(T.type, pc)) + "</div>" + (R.r[0] !== R.r[1] ? '<div class="muted small">\uC2DC\uAC04 \uBC94\uC704: \uC9E7\uC740 \uC2DC\uAC04 = \uAC15\uC218\uAC00 \uB354 \uC13C \uC870\uAC74, \uAE34 \uC2DC\uAC04 = \uC57D\uD55C \uC870\uAC74. \uC9E7\uC740 \uC2DC\uAC04\uC744 \uB118\uC9C0 \uC54A\uC558\uACE0 Jet blast \uB4F1 \uB2E4\uB978 \uC694\uC778\uC774 \uC5C6\uC73C\uBA74 Cockpit \uC678 \uC810\uAC80 \uC0DD\uB7B5 \uAC00\uB2A5 (OM 4.2.3.4)</div>' : "") + "</div>";
     }
     const lg = LS.get("fb_hotlog", []);
-    return '<h3>Holdover Time \uACC4\uC0B0 <small class="muted">FAA HOT Guidelines Winter 2026-2027 \xB7 ' + esc(dep) + " " + esc(koName(dep)) + '</small></h3><div class="hotgrid"><div class="apcard"><div class="row tin"><label>\uC678\uAE30\uC628\uB3C4 OAT <input type="text" inputmode="numeric" id="hT" value="' + (oat != null ? oat : "") + '" style="width:64px"> \xB0C</label><span class="muted small">' + esc(H.t != null && H.t !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? x.src + (x.tempSrc ? " \xB7 " + x.tempSrc : "") : "\uAE30\uC0C1 \uC5C6\uC74C") + '</span></div><div class="row tin"><label>\uAC15\uC218 \uD615\uD0DC <select id="hP">' + PCP.map((p) => '<option value="' + p[0] + '"' + (p[0] === pc ? " selected" : "") + ">" + p[1] + "</option>").join("") + '</select></label></div><div class="muted small">\uC790\uB3D9 \uD310\uB2E8: ' + esc(PCPK[au.c]) + " \u2014 " + esc(au.why) + (x && x.raw ? '<br><span class="mono">' + esc(x.raw) + "</span>" : "") + '</div><div class="row tin"><div class="seg2">' + ["I", "II", "IV"].map((t) => '<button data-hty="' + t + '" class="' + (t === ty ? "on" : "") + '">Type ' + t + "</button>").join("") + "</div>" + (ty === "I" ? '<span class="muted small">' + (fl === 3 ? "Composite \uD45C\uBA74 (Table 3)" : "Aluminum \uD45C\uBA74 (Table 2)") + " \xB7 " + esc(o.acType || "") + "</span>" : '<label>\uB18D\uB3C4 <select id="hC">' + concs.map((c) => "<option" + (c === conc ? " selected" : "") + ">" + c + "</option>").join("") + "</select></label>") + '</div><div class="row tin"><label>\uC561\uCCB4 \uBE0C\uB79C\uB4DC <select id="hF" style="max-width:340px">' + list.map((t) => '<option value="' + t.no + '"' + (t.no === fl ? " selected" : "") + ">" + esc(t.name) + " (Table " + t.no + ")</option>").join("") + '</select></label></div><div class="row tin"><label>Final Step \uC2DC\uC791 <input type="text" inputmode="numeric" id="hS" value="' + esc(st) + '" placeholder="HH:MM" style="width:80px"> \uD604\uC9C0</label><button class="btn copy" id="hNow">\uC9C0\uAE08</button></div>' + res + '</div><div class="apcard"><b>De/Anti-icing Code Report \uAE30\uB85D</b><div class="muted small">\uC9C0\uC0C1\uC694\uC6D0\uC774 \uC778\uD130\uD3F0\uC73C\uB85C \uBD88\uB7EC \uC900 \uB0B4\uC6A9\uC744 \uC801\uACE0 Read back \uD558\uC138\uC694 (OM 4.2.3.3 d)</div><div class="row tin"><label>A/C No <input type="text" id="lgReg" value="' + esc(H.reg || o.reg || "") + '" style="width:90px"></label><div class="seg2"><button data-lgm="One" class="' + ((H.m || "One") === "One" ? "on" : "") + '">One Step</button><button data-lgm="Two" class="' + (H.m === "Two" ? "on" : "") + '">Two Step</button></div></div><div class="row tin"><label>Station <input type="text" id="lgSt" value="' + esc(H.stn || (AP[dep] || [])[3] || dep) + '" style="width:70px"></label><label>Signature(\uC9C0\uC0C1\uC694\uC6D0) <input type="text" id="lgSg" value="' + esc(H.sg || "") + '" style="width:120px"></label></div><button class="btn pri" id="lgSave">\u{1F4D2} \uAE30\uB85D \uC800\uC7A5</button></div></div><details class="sub" open><summary><b>De/Anti-icing \uAE30\uB85D ' + lg.length + '\uAC74</b></summary><div class="scroll"><table class="ttab"><tr><th>No</th><th>Date</th><th>Station</th><th>A/C</th><th>Method</th><th>Fluid Type & Brand</th><th>%</th><th>Final Step</th><th>OAT\xB7\uAC15\uC218</th><th>HOT</th><th>Sign</th><th></th></tr>' + lg.slice().reverse().map((r, i) => "<tr><td>" + (lg.length - i) + '</td><td class="mono">' + esc(r.date) + "</td><td>" + esc(r.stn) + '</td><td class="mono">' + esc(r.reg) + "</td><td>" + esc(r.m) + " Step</td><td>" + esc(r.fluid) + "</td><td>" + esc(r.pct) + '</td><td class="mono">' + esc(r.st) + "</td><td>" + esc(r.wx) + '</td><td class="mono">' + esc(r.hot) + "</td><td>" + esc(r.sg) + '</td><td><button class="btn copy" data-lgdel="' + esc(r.id) + '">\xD7</button></td></tr>').join("") + '</table></div><button class="btn copy" id="lgX">\u21EA CSV \uB0B4\uBCF4\uB0B4\uAE30</button></details><h3>\uACB0\uBE59 \uC870\uAC74 \uD655\uC778 <small class="muted">\uCD9C\uBC1C\uC740 ETD, \uB3C4\uCC29\xB7\uAD50\uCCB4\uB294 ETA \uC2DC\uAC01 \uAE30\uC900</small></h3><div class="scroll"><table class="ttab"><tr><th>\uAD6C\uBD84</th><th>\uACF5\uD56D</th><th>\uC2DC\uAC01</th><th>\uAE30\uC628</th><th>\uAE30\uC0C1</th><th>\uD310\uB2E8</th></tr>' + aiRows2() + '</table></div><div class="tipbox"><b>\uADFC\uAC70 (OM 4.2.3 \xB7 4.2.4, FAA HOT Guidelines 2026-27)</b><ul><li>HOT \uC124\uC815 3\uB2E8\uACC4: \u2460 \uC9C0\uC0C1\uC694\uC6D0\uC758 Post De/Anti-icing Report \uD655\uC778 (Fluid \uC885\uB958, \uD76C\uC11D\uBE44 \u2014 Type II\xB7IV\uB9CC \uD574\uB2F9, <b>\uB9C8\uC9C0\uB9C9 Fluid\uB97C \uBFCC\uB9AC\uAE30 \uC2DC\uC791\uD55C \uC2DC\uAC01 = HOT \uC2DC\uC791</b>) \u2461 \uD604\uC7AC \uAE30\uC0C1 \uACB0\uC815 (\uCD5C\uADFC METAR\xB7ATIS\uC758 \uC678\uAE30\uC628\uB3C4\xB7\uAC15\uC218 \uC885\uB958, \uAC15\uC124 \uAC15\uB3C4\uB294 <b>Table 57 \uC2DC\uC815 \uAE30\uC900</b>) \u2462 \uD45C\uC5D0\uC11C \uC2DC\uAC04 \uC0B0\uCD9C.</li><li><b>Heavy Ice Pellets, Heavy Snow, Hail(Small Hail \uC81C\uC678), Moderate\xB7Heavy Freezing Rain</b>\uC774 \uACF5\uD56D\uC5D0 \uB0B4\uB9AC\uBA74 <b>\uC774\uB959 \uAE08\uC9C0</b>.</li><li>Holdover Time\uC740 \uB300\uB7B5\uC801\uC778 \uC2DC\uAC04\uC774\uBA70 Cockpit Check(Pre-takeoff Check)\uC640 \uD568\uAED8 \uC368\uC57C \uD569\uB2C8\uB2E4. \uAE30\uC628 \uD558\uAC15, \uAC15\uC218 \uAC15\uB3C4 \uC99D\uAC00, Jet blast, \uBC14\uB78C \uC99D\uAC00\uB294 HOT\uC744 \uC904\uC785\uB2C8\uB2E4.</li><li>Cabin Check\xB7External Check\uB294 <b>\uC774\uB959 5\uBD84 \uC774\uB0B4</b>. Type I\uC73C\uB85C FZDZ \uC911 HOT \uCD08\uACFC \uC2DC Cabin\xB7External Check \uBD88\uC778\uC815 \u2192 Secondary De/Anti-icing.</li><li>Type I \uD63C\uD569\uC561\uC740 \uC5B4\uB294\uC810\uC774 OAT\uBCF4\uB2E4 10\xB0C \uC774\uC0C1 \uB0AE\uC544\uC57C \uD558\uACE0, \uBAA8\uB4E0 Fluid\uB294 LOUT\uB97C \uC9C0\uCF1C\uC57C \uD569\uB2C8\uB2E4. A350\xB7B787\uC740 Composite \uD45C\uBA74 Type I \uD45C(Table 3)\uB97C \uC501\uB2C8\uB2E4.</li><li>FZDZ\xB7Light FZRA\uB294 \u221210\xB0C \uBBF8\uB9CC(Type II\xB7IV), Snow mixed with Rain\xB7Rain on Cold Soaked Wing\uC740 0\xB0C \uC774\uD558\uC5D0\uC11C HOT \uC5C6\uC74C. Type III\xB7Allowance Time\xB7DSHOT\uC740 \uC774 \uACC4\uC0B0\uC5D0 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.</li><li>\uC774 \uACC4\uC0B0\uC740 \uCC38\uACE0\uC6A9\uC785\uB2C8\uB2E4. \uD68C\uC0AC \uADDC\uC815\uACFC FAA HOT \uC6D0\uBB38\uC744 \uC6B0\uC120\uD558\uC138\uC694.</li></ul></div><div class="tipbox"><b>\uACB0\uBE59 \uC870\uAC74(\uC77C\uBC18 \uAE30\uC900 \uC694\uC57D)</b><ul><li>OAT(\uC9C0\uC0C1\xB7\uC774\uB959) \uB610\uB294 TAT(\uBE44\uD589 \uC911) <b>10\xB0C \uC774\uD558</b> + <b>\uAC00\uC2DC \uC218\uBD84</b>(\uAD6C\uB984, \uC2DC\uC815 1,600m \uC774\uD558 \uC548\uAC1C, \uBE44\xB7\uB208\xB7\uC9C4\uB208\uAE68\uBE44\xB7\uBE59\uC815), \uB610\uB294 \uC9C0\uC0C1\uC5D0\uC11C \uB208\xB7\uACE0\uC778 \uBB3C\xB7\uC2AC\uB7EC\uC2DC\uAC00 \uC788\uC744 \uB54C. SAT \u221240\xB0C \uC774\uD558\uC5D0\uC11C\uB294 \uC77C\uBC18\uC801\uC73C\uB85C \uACB0\uBE59 \uC870\uAC74 \uC544\uB2D8. ENG\xB7WING ANTI ICE \uC0AC\uC6A9 \uAE30\uC900\uC740 FCOM\uC744 \uB530\uB974\uC138\uC694.</li></ul></div>';
+    return ednBox2("hot") + '<h3>Holdover Time \uACC4\uC0B0 <small class="muted">FAA HOT \xB7 ' + esc(EDN.hot.label) + " \xB7 " + esc(dep) + " " + esc(koName(dep)) + '</small></h3><div class="hotgrid"><div class="apcard"><div class="row tin"><label>\uC678\uAE30\uC628\uB3C4 OAT <input type="text" inputmode="numeric" id="hT" value="' + (oat != null ? oat : "") + '" style="width:64px"> \xB0C</label><span class="muted small">' + esc(H.t != null && H.t !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? x.src + (x.tempSrc ? " \xB7 " + x.tempSrc : "") : "\uAE30\uC0C1 \uC5C6\uC74C") + '</span></div><div class="row tin"><label>\uAC15\uC218 \uD615\uD0DC <select id="hP">' + PCP.map((p) => '<option value="' + p[0] + '"' + (p[0] === pc ? " selected" : "") + ">" + p[1] + "</option>").join("") + '</select></label></div><div class="muted small">\uC790\uB3D9 \uD310\uB2E8: ' + esc(PCPK[au.c]) + " \u2014 " + esc(au.why) + (x && x.raw ? '<br><span class="mono">' + esc(x.raw) + "</span>" : "") + '</div><div class="row tin"><div class="seg2">' + ["I", "II", "IV"].map((t) => '<button data-hty="' + t + '" class="' + (t === ty ? "on" : "") + '">Type ' + t + "</button>").join("") + "</div>" + (ty === "I" ? '<span class="muted small">' + (T && T.comp ? "Composite \uD45C\uBA74" : "Aluminum \uD45C\uBA74") + " (Table " + fl + ") \xB7 " + esc(o.acType || "") + "</span>" : '<label>\uB18D\uB3C4 <select id="hC">' + concs.map((c) => "<option" + (c === conc ? " selected" : "") + ">" + c + "</option>").join("") + "</select></label>") + '</div><div class="row tin"><label>\uC561\uCCB4 \uBE0C\uB79C\uB4DC <select id="hF" style="max-width:340px">' + list.map((t) => '<option value="' + t.no + '"' + (t.no === fl ? " selected" : "") + ">" + esc(t.name) + " (Table " + t.no + ")</option>").join("") + '</select></label></div><div class="row tin"><label>Final Step \uC2DC\uC791 <input type="text" inputmode="numeric" id="hS" value="' + esc(st) + '" placeholder="HH:MM" style="width:80px"> \uD604\uC9C0</label><button class="btn copy" id="hNow">\uC9C0\uAE08</button></div>' + res + '</div><div class="apcard"><b>De/Anti-icing Code Report \uAE30\uB85D</b><div class="muted small">\uC9C0\uC0C1\uC694\uC6D0\uC774 \uC778\uD130\uD3F0\uC73C\uB85C \uBD88\uB7EC \uC900 \uB0B4\uC6A9\uC744 \uC801\uACE0 Read back \uD558\uC138\uC694 (OM 4.2.3.3 d)</div><div class="row tin"><label>A/C No <input type="text" id="lgReg" value="' + esc(H.reg || o.reg || "") + '" style="width:90px"></label><div class="seg2"><button data-lgm="One" class="' + ((H.m || "One") === "One" ? "on" : "") + '">One Step</button><button data-lgm="Two" class="' + (H.m === "Two" ? "on" : "") + '">Two Step</button></div></div><div class="row tin"><label>Station <input type="text" id="lgSt" value="' + esc(H.stn || (AP[dep] || [])[3] || dep) + '" style="width:70px"></label><label>Signature(\uC9C0\uC0C1\uC694\uC6D0) <input type="text" id="lgSg" value="' + esc(H.sg || "") + '" style="width:120px"></label></div><button class="btn pri" id="lgSave">\u{1F4D2} \uAE30\uB85D \uC800\uC7A5</button></div></div><details class="sub" open><summary><b>De/Anti-icing \uAE30\uB85D ' + lg.length + '\uAC74</b></summary><div class="scroll"><table class="ttab"><tr><th>No</th><th>Date</th><th>Station</th><th>A/C</th><th>Method</th><th>Fluid Type & Brand</th><th>%</th><th>Final Step</th><th>OAT\xB7\uAC15\uC218</th><th>HOT</th><th>Sign</th><th></th></tr>' + lg.slice().reverse().map((r, i) => "<tr><td>" + (lg.length - i) + '</td><td class="mono">' + esc(r.date) + "</td><td>" + esc(r.stn) + '</td><td class="mono">' + esc(r.reg) + "</td><td>" + esc(r.m) + " Step</td><td>" + esc(r.fluid) + "</td><td>" + esc(r.pct) + '</td><td class="mono">' + esc(r.st) + "</td><td>" + esc(r.wx) + '</td><td class="mono">' + esc(r.hot) + "</td><td>" + esc(r.sg) + '</td><td><button class="btn copy" data-lgdel="' + esc(r.id) + '">\xD7</button></td></tr>').join("") + '</table></div><button class="btn copy" id="lgX">\u21EA CSV \uB0B4\uBCF4\uB0B4\uAE30</button></details><h3>\uACB0\uBE59 \uC870\uAC74 \uD655\uC778 <small class="muted">\uCD9C\uBC1C\uC740 ETD, \uB3C4\uCC29\xB7\uAD50\uCCB4\uB294 ETA \uC2DC\uAC01 \uAE30\uC900</small></h3><div class="scroll"><table class="ttab"><tr><th>\uAD6C\uBD84</th><th>\uACF5\uD56D</th><th>\uC2DC\uAC01</th><th>\uAE30\uC628</th><th>\uAE30\uC0C1</th><th>\uD310\uB2E8</th></tr>' + aiRows2() + '</table></div><div class="tipbox"><b>\uADFC\uAC70 (OM 4.2.3 \xB7 4.2.4, FAA HOT Guidelines 2026-27)</b><ul><li>HOT \uC124\uC815 3\uB2E8\uACC4: \u2460 \uC9C0\uC0C1\uC694\uC6D0\uC758 Post De/Anti-icing Report \uD655\uC778 (Fluid \uC885\uB958, \uD76C\uC11D\uBE44 \u2014 Type II\xB7IV\uB9CC \uD574\uB2F9, <b>\uB9C8\uC9C0\uB9C9 Fluid\uB97C \uBFCC\uB9AC\uAE30 \uC2DC\uC791\uD55C \uC2DC\uAC01 = HOT \uC2DC\uC791</b>) \u2461 \uD604\uC7AC \uAE30\uC0C1 \uACB0\uC815 (\uCD5C\uADFC METAR\xB7ATIS\uC758 \uC678\uAE30\uC628\uB3C4\xB7\uAC15\uC218 \uC885\uB958, \uAC15\uC124 \uAC15\uB3C4\uB294 <b>Table 57 \uC2DC\uC815 \uAE30\uC900</b>) \u2462 \uD45C\uC5D0\uC11C \uC2DC\uAC04 \uC0B0\uCD9C.</li><li><b>Heavy Ice Pellets, Heavy Snow, Hail(Small Hail \uC81C\uC678), Moderate\xB7Heavy Freezing Rain</b>\uC774 \uACF5\uD56D\uC5D0 \uB0B4\uB9AC\uBA74 <b>\uC774\uB959 \uAE08\uC9C0</b>.</li><li>Holdover Time\uC740 \uB300\uB7B5\uC801\uC778 \uC2DC\uAC04\uC774\uBA70 Cockpit Check(Pre-takeoff Check)\uC640 \uD568\uAED8 \uC368\uC57C \uD569\uB2C8\uB2E4. \uAE30\uC628 \uD558\uAC15, \uAC15\uC218 \uAC15\uB3C4 \uC99D\uAC00, Jet blast, \uBC14\uB78C \uC99D\uAC00\uB294 HOT\uC744 \uC904\uC785\uB2C8\uB2E4.</li><li>Cabin Check\xB7External Check\uB294 <b>\uC774\uB959 5\uBD84 \uC774\uB0B4</b>. Type I\uC73C\uB85C FZDZ \uC911 HOT \uCD08\uACFC \uC2DC Cabin\xB7External Check \uBD88\uC778\uC815 \u2192 Secondary De/Anti-icing.</li><li>Type I \uD63C\uD569\uC561\uC740 \uC5B4\uB294\uC810\uC774 OAT\uBCF4\uB2E4 10\xB0C \uC774\uC0C1 \uB0AE\uC544\uC57C \uD558\uACE0, \uBAA8\uB4E0 Fluid\uB294 LOUT\uB97C \uC9C0\uCF1C\uC57C \uD569\uB2C8\uB2E4. A350\xB7B787\uC740 Composite \uD45C\uBA74 Type I \uD45C(Table 3)\uB97C \uC501\uB2C8\uB2E4.</li><li>FZDZ\xB7Light FZRA\uB294 \u221210\xB0C \uBBF8\uB9CC(Type II\xB7IV), Snow mixed with Rain\xB7Rain on Cold Soaked Wing\uC740 0\xB0C \uC774\uD558\uC5D0\uC11C HOT \uC5C6\uC74C. Type III\xB7Allowance Time\xB7DSHOT\uC740 \uC774 \uACC4\uC0B0\uC5D0 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.</li><li>\uC774 \uACC4\uC0B0\uC740 \uCC38\uACE0\uC6A9\uC785\uB2C8\uB2E4. \uD68C\uC0AC \uADDC\uC815\uACFC FAA HOT \uC6D0\uBB38\uC744 \uC6B0\uC120\uD558\uC138\uC694.</li></ul></div><div class="tipbox"><b>\uACB0\uBE59 \uC870\uAC74(\uC77C\uBC18 \uAE30\uC900 \uC694\uC57D)</b><ul><li>OAT(\uC9C0\uC0C1\xB7\uC774\uB959) \uB610\uB294 TAT(\uBE44\uD589 \uC911) <b>10\xB0C \uC774\uD558</b> + <b>\uAC00\uC2DC \uC218\uBD84</b>(\uAD6C\uB984, \uC2DC\uC815 1,600m \uC774\uD558 \uC548\uAC1C, \uBE44\xB7\uB208\xB7\uC9C4\uB208\uAE68\uBE44\xB7\uBE59\uC815), \uB610\uB294 \uC9C0\uC0C1\uC5D0\uC11C \uB208\xB7\uACE0\uC778 \uBB3C\xB7\uC2AC\uB7EC\uC2DC\uAC00 \uC788\uC744 \uB54C. SAT \u221240\xB0C \uC774\uD558\uC5D0\uC11C\uB294 \uC77C\uBC18\uC801\uC73C\uB85C \uACB0\uBE59 \uC870\uAC74 \uC544\uB2D8. ENG\xB7WING ANTI ICE \uC0AC\uC6A9 \uAE30\uC900\uC740 FCOM\uC744 \uB530\uB974\uC138\uC694.</li></ul></div>';
   }, bAI2 = function(B) {
+    ednBind2(B);
     const re = () => {
       const y = $("#toolB").scrollTop;
       toolRender().then(() => $("#toolB").scrollTop = y);
@@ -2989,7 +3167,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const need = tt == null ? false : us ? cta ? tt <= cta[0] : false : tt <= 0;
       const row = tt != null && need ? ctRow(tt) || "0" : null;
       let body = "";
-      const ctaBox = !us ? "" : cta ? '<div class="ctabox">\u2744 <b>FAA Cold Temperature Airport</b> (CTA 2026 \xB7 ' + esc(cta[3]) + " \xB7 " + esc(cta[2]) + ") \u2014 \uAE30\uC900 <b>" + (cta[0] > 0 ? "+" : "") + cta[0] + "\xB0C</b> \xB7 \uBCF4\uC815 \uAD6C\uAC04 <b>" + esc(cta[1].join(", ") || "\u2014") + "</b>" + (tt != null ? need ? "<br>\u26A0 \uACF5\uD56D OAT " + tt + "\xB0C \u2264 \uAE30\uC900 \u2192 <b>\uD45C\uC2DC\uB41C \uAD6C\uAC04\uB9CC</b> \uACE0\uB3C4 \uBCF4\uC815 (Individual Segments Method)" : "<br>\uACF5\uD56D OAT " + tt + "\xB0C > \uAE30\uC900 \u2192 \uACE0\uB3C4 \uBCF4\uC815 \uD544\uC694 \uC5C6\uC74C" : "") + "</div>" : '<div class="ctabox">\uBBF8\uAD6D \uACF5\uD56D \xB7 <b>CTA \uBAA9\uB85D\uC5D0 \uC5C6\uC74C</b> \u2192 IAP\uC5D0 \uD2B9\uBCC4\uD55C Note\uAC00 \uC5C6\uC73C\uBA74 \uACE0\uB3C4 \uBCF4\uC815 \uD544\uC694 \uC5C6\uC74C (OM 4.4.2.2 f). \uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 ATC\uC5D0 \uB354 \uB192\uC740 \uACE0\uB3C4\uB97C \uC694\uAD6C\uD558\uC138\uC694.</div>';
+      const ctaBox = !us ? "" : cta ? '<div class="ctabox">\u2744 <b>FAA Cold Temperature Airport</b> (CTA ' + esc(EDN.cta.label) + " \xB7 " + esc(cta[3]) + " \xB7 " + esc(cta[2]) + ") \u2014 \uAE30\uC900 <b>" + (cta[0] > 0 ? "+" : "") + cta[0] + "\xB0C</b> \xB7 \uBCF4\uC815 \uAD6C\uAC04 <b>" + esc(cta[1].join(", ") || "\u2014") + "</b>" + (tt != null ? need ? "<br>\u26A0 \uACF5\uD56D OAT " + tt + "\xB0C \u2264 \uAE30\uC900 \u2192 <b>\uD45C\uC2DC\uB41C \uAD6C\uAC04\uB9CC</b> \uACE0\uB3C4 \uBCF4\uC815 (Individual Segments Method)" : "<br>\uACF5\uD56D OAT " + tt + "\xB0C > \uAE30\uC900 \u2192 \uACE0\uB3C4 \uBCF4\uC815 \uD544\uC694 \uC5C6\uC74C" : "") + "</div>" : '<div class="ctabox">\uBBF8\uAD6D \uACF5\uD56D \xB7 <b>CTA \uBAA9\uB85D\uC5D0 \uC5C6\uC74C</b> \u2192 IAP\uC5D0 \uD2B9\uBCC4\uD55C Note\uAC00 \uC5C6\uC73C\uBA74 \uACE0\uB3C4 \uBCF4\uC815 \uD544\uC694 \uC5C6\uC74C (OM 4.4.2.2 f). \uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 ATC\uC5D0 \uB354 \uB192\uC740 \uACE0\uB3C4\uB97C \uC694\uAD6C\uD558\uC138\uC694.</div>';
       if (elev == null || tt == null) body = '<div class="muted">\uACF5\uD56D \uD45C\uACE0\uC640 \uAE30\uC628\uC744 \uB123\uC73C\uBA74 \uACC4\uC0B0\uD569\uB2C8\uB2E4.</div>';
       else if (us && !need) body = "";
       else if (row == null) body = '<div class="muted">\uACF5\uD56D OAT ' + tt + "\xB0C \u2014 0\xB0C\uBCF4\uB2E4 \uB192\uC544 \uACE0\uB3C4 \uBCF4\uC815 \uD544\uC694 \uC5C6\uC74C (OM 4.4.2.2 d). \uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 \uB354 \uB192\uC740 \uACE0\uB3C4\uB97C \uC694\uAD6C\uD558\uC138\uC694.</div>";
@@ -3007,8 +3185,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const alt = hf * 100, c = alt * 4 * -hd / 1e3, n = Math.ceil((alt + c) / 1e3) * 10;
       return "\u2192 \uC9C4\uACE0\uB3C4 \uBCF4\uC815 \uC57D +" + Math.round(c).toLocaleString("en-US") + "ft \xB7 <b>\uCD5C\uC800 FL" + n + "</b>";
     })() : "";
-    return '<h3>Cold Temp \xB7 \uC800\uC628 \uACE0\uB3C4 \uBCF4\uC815 <small class="muted">OM 4.4.2 \uAE30\uC555\uACE0\uB3C4\uACC4 \uBCF4\uC815 \xB7 4.4.2.2 Cold Temperature Corrections</small></h3>' + (cards || '<div class="muted">PDF\uB97C \uC5F4\uAC70\uB098 \uC544\uB798\uC5D0 \uACF5\uD56D\uC744 \uCD94\uAC00\uD558\uC138\uC694.</div>') + '<div class="row tin"><input type="text" id="ctAdd" maxlength="4" placeholder="ICAO" autocapitalize="characters" style="width:90px"><button class="btn copy" id="ctAddB">\uACF5\uD56D \uCD94\uAC00</button></div><details class="sub"><summary><b>OM \uBCF4\uC815\uD45C (feet)</b> \u2014 Values to be added to minimum promulgated heights/altitudes</summary><div class="scroll"><table class="ttab ct"><tr><th>Airport Temp</th>' + CTH.map((h) => '<th class="n">' + h.toLocaleString("en-US") + "</th>").join("") + "</tr>" + Object.keys(CTT).sort((a, b) => b - a).map((k) => "<tr><td>" + k + "\xB0C</td>" + CTT[k].map((v) => '<td class="n">' + v + "</td>").join("") + "</tr>").join("") + '</table></div><div class="muted small">Height above the elevation of the altimeter setting reference. \uBCF4\uC815\uAC12\uC740 10ft \uB2E8\uC704\uB85C \uC62C\uB9BC. \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uBCF4\uACE0 \uC9C0\uC810(\uBCF4\uD1B5 \uACF5\uD56D)\uC758 \uAE30\uC628\uC744 \uC501\uB2C8\uB2E4.</div></details><details class="sub"><summary><b>\uBBF8\uAD6D Cold Temperature Airports (CTA, Effective 04 SEP 2026)</b> \u2014 ' + Object.keys(CTA || {}).length + '\uACF3</summary><div class="row tin"><input type="text" id="ctaQ" placeholder="ICAO \xB7 \uACF5\uD56D \xB7 \uC8FC \uAC80\uC0C9" style="width:220px"></div><div class="scroll" style="max-height:420px"><table class="ttab" id="ctaT"><tr><th>ICAO</th><th>\uACF5\uD56D</th><th>\uC8FC</th><th class="n">\uAE30\uC900</th><th>\uBCF4\uC815 \uAD6C\uAC04</th></tr>' + Object.entries(CTA || {}).map(([k, v]) => '<tr data-q="' + esc((k + " " + v[2] + " " + v[3]).toUpperCase()) + '"><td class="mono"><b>' + k + "</b></td><td>" + esc(v[2]) + "</td><td>" + esc(v[3]) + '</td><td class="n">' + (v[0] > 0 ? "+" : "") + v[0] + "\xB0C</td><td>" + esc(v[1].join(", ")) + "</td></tr>").join("") + '</table></div><ul class="small"><li>IAP\uC758 \uB208\uC1A1\uC774(\u2744) \uAE30\uD638 \uC606 \uC628\uB3C4\uAC00 \uAE30\uC900\uC785\uB2C8\uB2E4. \uACF5\uD56D OAT\uAC00 \uADF8 \uC628\uB3C4 <b>\uC774\uD558</b>\uC774\uBA74 \uBCF4\uC815\uD569\uB2C8\uB2E4 (AIM 7-3-4).</li><li><b>Individual Segment(s) Method</b>: \uD45C\uC758 X \uAD6C\uAC04(Initial \xB7 Intermediate \xB7 Final \xB7 Missed)\uB9CC \uBCF4\uC815. <b>All Segments Method</b>\uB97C \uC4F0\uBA74 \uBAA8\uB4E0 \uAD6C\uAC04\uC744 \uBCF4\uC815\uD569\uB2C8\uB2E4.</li><li>Intermediate\xB7Missed \uAD6C\uAC04 \uACE0\uB3C4\uB97C \uBCF4\uC815\uD558\uBA74 ATC\uC5D0 \uBCF4\uC815\uAC12\uC744 \uC54C\uB824\uC57C \uD569\uB2C8\uB2E4. Final \uAD6C\uAC04 \uBCF4\uC815\uC740 MDA\xB7DA\uC5D0 \uC801\uC6A9\uD569\uB2C8\uB2E4.</li><li>\uAD70 \uBE44\uD589\uC7A5(Military)\uC740 FAA \uC778\uAC00 \uC6B4\uC601\uC790\uC5D0\uAC8C \uC801\uC6A9\uB418\uB294 \uCC38\uACE0 \uBAA9\uB85D\uC785\uB2C8\uB2E4.</li></ul></details><div class="apcard"><b>\uACE0\uACE0\uB3C4 \uC628\uB3C4\uBCF4\uC815 (OM 4.4.2.2 h)</b><div class="row tin"><label>MEA\xB7\uCD5C\uC800\uACE0\uB3C4 FL <input type="text" inputmode="numeric" id="hiFl" value="' + esc(hi.fl) + '" placeholder="200" style="width:70px"></label><label>ISA \uD3B8\uCC28 <input type="text" inputmode="numeric" id="hiD" value="' + esc(hi.d) + '" placeholder="-30" style="width:70px"> \xB0C</label><span>' + hiRes + '</span></div><div class="muted small">\uACE0\uB3C4\uACC4 \uC624\uCC28 4ft / 1,000ft / \xB0C(ISA \uC774\uD558)\uB85C \uADFC\uC0AC \uACC4\uC0B0 \u2014 \uC608: FL200 \xB7 ISA\u221230\xB0C \u2192 FL230. \uC815\uD655\uD55C \uAC12\uC740 OM\uC758 High Altitude \uADF8\uB798\uD504\uB97C \uD655\uC778\uD558\uC138\uC694.</div></div><div class="tipbox"><b>\uADFC\uAC70 (OM 4.4.2.2)</b><ul><li><b>"WHEN IT IS COLD, LOOK OUT BELOW"</b> \u2014 \uD639\uD55C \uC2DC \uACE0\uB3C4\uACC4 \uC624\uCC28 \uBCF4\uC815\uC740 \uC6B4\uD56D\uC2B9\uBB34\uC6D0 \uCC45\uC784. \uACE0\uB3C4\uACC4 \uC624\uCC28: altimeter setting source \uD45C\uACE0 \uC704 1,000ft\uB2F9, ISA\uBCF4\uB2E4 1\xB0C \uB0AE\uC744 \uB54C\uB9C8\uB2E4 <b>4ft</b>.</li><li>Approach \uC2DC <b>IAF\uBD80\uD130 Missed Approach \uACE0\uB3C4\uAE4C\uC9C0</b> \uBAA8\uB4E0 \uACE0\uB3C4\uB97C \uBCF4\uC815. \uBCF4\uC815\uD55C \uACE0\uB3C4\uB97C \uC720\uC9C0\uD558\uAE30 \uC804\uC5D0 <b>ATC \uC778\uAC00</b> \uD544\uC694 (Profile View\uC758 Minimum \uACE0\uB3C4 \uBCF4\uC815\uC740 \uC778\uAC00 \uBD88\uD544\uC694).</li><li>Chart\uC5D0 <b>"Mandatory"</b>\uB85C \uBA85\uC2DC\uB41C \uACE0\uB3C4\uC640 <b>Missed Approach Altitude</b>\uB294 ATC \uC0AC\uC804 \uC778\uAC00 \uC5C6\uC774 \uBCF4\uC815\uD558\uC9C0 \uC54A\uC74C. Transition Alt/Level \uBBF8\uB9CC QNH \uACE0\uB3C4\uC5D0\uB9CC \uC801\uC6A9.</li><li>\uBCF4\uC815 \uBD88\uD544\uC694: SID Restriction \uACE0\uB3C4, ATC Radar Vector, ATC \uC9C0\uC2DC\uACE0\uB3C4 \uC720\uC9C0, \uACF5\uD56D OAT\uAC00 0\xB0C\uBCF4\uB2E4 \uB192\uAC70\uB098 Approach\uC758 Minimum Published Temperature \uC774\uC0C1\uC77C \uB54C (\uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 \uB354 \uB192\uC740 \uACE0\uB3C4 \uC694\uAD6C).</li><li>IAP\uC5D0 \uC628\uB3C4 \uC81C\uD55C\uCE58(\uC608: Baro-VNAV not authorized below \u221220\xB0C)\uAC00 \uC788\uACE0 OAT\uAC00 \uADF8\uBCF4\uB2E4 \uB192\uC73C\uBA74 VNAV \uC811\uADFC \uC2DC DA\xB7MDA \uC678 \uACE0\uB3C4\uB294 \uBCF4\uC815 \uBD88\uD544\uC694. \uC81C\uD55C\uCE58\uBCF4\uB2E4 \uB0AE\uC73C\uBA74 DA\uB97C \uC4F0\uB294 VNAV \uC808\uCC28 \uC0AC\uC6A9 \uBD88\uAC00 (LNAV MDA\uAE4C\uC9C0\uB9CC \uAC00\uB2A5).</li><li>\uBBF8\uAD6D: "Cold Temperature Altitude Correction Required at or below \u221225\xB0C" Note\uAC00 \uC788\uC73C\uBA74 \uADF8 \uC628\uB3C4 \uC774\uD558\uC5D0\uC11C \uBCF4\uC815. \uD2B9\uBCC4\uD55C Note\uAC00 \uC5C6\uC73C\uBA74 \uBCF4\uC815 \uBD88\uD544\uC694.</li><li><b>\uACC4\uC0B0\uBC95</b>: Published Minimum Altitude \u2212 \uACF5\uD56D \uD45C\uACE0 = Height Above Altimeter Source \u2192 \uD45C\uC5D0\uC11C <b>\uB2E4\uC74C \uB354 \uB0AE\uC740 \uC628\uB3C4</b> \uC904\uACFC <b>\uB2E4\uC74C \uB354 \uB192\uC740 \uB192\uC774</b> \uCE78\uC758 \uAC12. 1,000ft\uB97C \uB118\uB294 \uB192\uC774\uB294 OM \uC608\uC2DC\uCC98\uB7FC \uD070 \uCE78 \uAC12 + \uB098\uBA38\uC9C0 \uB192\uC774 \uAC12\uC744 \uB354\uD568 (\uC608: 1,643ft\xB7\u221218\xB0C \u2192 1,500\uCE78 210 + 200\uCE78 30 = 240).</li><li>Required Obstacle Clearance: PT\xB7Arc\xB7Initial 1,000ft \xB7 Intermediate 500ft \xB7 FAF~MAP 250ft \xB7 Circling A/B/C 500ft, D 600ft.</li></ul></div>';
+    return '<h3>Cold Temp \xB7 \uC800\uC628 \uACE0\uB3C4 \uBCF4\uC815 <small class="muted">OM 4.4.2 \uAE30\uC555\uACE0\uB3C4\uACC4 \uBCF4\uC815 \xB7 4.4.2.2 Cold Temperature Corrections</small></h3>' + ednBox2("cta") + (cards || '<div class="muted">PDF\uB97C \uC5F4\uAC70\uB098 \uC544\uB798\uC5D0 \uACF5\uD56D\uC744 \uCD94\uAC00\uD558\uC138\uC694.</div>') + '<div class="row tin"><input type="text" id="ctAdd" maxlength="4" placeholder="ICAO" autocapitalize="characters" style="width:90px"><button class="btn copy" id="ctAddB">\uACF5\uD56D \uCD94\uAC00</button></div><details class="sub"><summary><b>OM \uBCF4\uC815\uD45C (feet)</b> \u2014 Values to be added to minimum promulgated heights/altitudes</summary><div class="scroll"><table class="ttab ct"><tr><th>Airport Temp</th>' + CTH.map((h) => '<th class="n">' + h.toLocaleString("en-US") + "</th>").join("") + "</tr>" + Object.keys(CTT).sort((a, b) => b - a).map((k) => "<tr><td>" + k + "\xB0C</td>" + CTT[k].map((v) => '<td class="n">' + v + "</td>").join("") + "</tr>").join("") + '</table></div><div class="muted small">Height above the elevation of the altimeter setting reference. \uBCF4\uC815\uAC12\uC740 10ft \uB2E8\uC704\uB85C \uC62C\uB9BC. \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uBCF4\uACE0 \uC9C0\uC810(\uBCF4\uD1B5 \uACF5\uD56D)\uC758 \uAE30\uC628\uC744 \uC501\uB2C8\uB2E4.</div></details><details class="sub"><summary><b>\uBBF8\uAD6D Cold Temperature Airports (CTA, ' + esc(EDN.cta.label) + ")</b> \u2014 " + Object.keys(CTA || {}).length + '\uACF3</summary><div class="row tin"><input type="text" id="ctaQ" placeholder="ICAO \xB7 \uACF5\uD56D \xB7 \uC8FC \uAC80\uC0C9" style="width:220px"></div><div class="scroll" style="max-height:420px"><table class="ttab" id="ctaT"><tr><th>ICAO</th><th>\uACF5\uD56D</th><th>\uC8FC</th><th class="n">\uAE30\uC900</th><th>\uBCF4\uC815 \uAD6C\uAC04</th></tr>' + Object.entries(CTA || {}).map(([k, v]) => '<tr data-q="' + esc((k + " " + v[2] + " " + v[3]).toUpperCase()) + '"><td class="mono"><b>' + k + "</b></td><td>" + esc(v[2]) + "</td><td>" + esc(v[3]) + '</td><td class="n">' + (v[0] > 0 ? "+" : "") + v[0] + "\xB0C</td><td>" + esc(v[1].join(", ")) + "</td></tr>").join("") + '</table></div><ul class="small"><li>IAP\uC758 \uB208\uC1A1\uC774(\u2744) \uAE30\uD638 \uC606 \uC628\uB3C4\uAC00 \uAE30\uC900\uC785\uB2C8\uB2E4. \uACF5\uD56D OAT\uAC00 \uADF8 \uC628\uB3C4 <b>\uC774\uD558</b>\uC774\uBA74 \uBCF4\uC815\uD569\uB2C8\uB2E4 (AIM 7-3-4).</li><li><b>Individual Segment(s) Method</b>: \uD45C\uC758 X \uAD6C\uAC04(Initial \xB7 Intermediate \xB7 Final \xB7 Missed)\uB9CC \uBCF4\uC815. <b>All Segments Method</b>\uB97C \uC4F0\uBA74 \uBAA8\uB4E0 \uAD6C\uAC04\uC744 \uBCF4\uC815\uD569\uB2C8\uB2E4.</li><li>Intermediate\xB7Missed \uAD6C\uAC04 \uACE0\uB3C4\uB97C \uBCF4\uC815\uD558\uBA74 ATC\uC5D0 \uBCF4\uC815\uAC12\uC744 \uC54C\uB824\uC57C \uD569\uB2C8\uB2E4. Final \uAD6C\uAC04 \uBCF4\uC815\uC740 MDA\xB7DA\uC5D0 \uC801\uC6A9\uD569\uB2C8\uB2E4.</li><li>\uAD70 \uBE44\uD589\uC7A5(Military)\uC740 FAA \uC778\uAC00 \uC6B4\uC601\uC790\uC5D0\uAC8C \uC801\uC6A9\uB418\uB294 \uCC38\uACE0 \uBAA9\uB85D\uC785\uB2C8\uB2E4.</li></ul></details><div class="apcard"><b>\uACE0\uACE0\uB3C4 \uC628\uB3C4\uBCF4\uC815 (OM 4.4.2.2 h)</b><div class="row tin"><label>MEA\xB7\uCD5C\uC800\uACE0\uB3C4 FL <input type="text" inputmode="numeric" id="hiFl" value="' + esc(hi.fl) + '" placeholder="200" style="width:70px"></label><label>ISA \uD3B8\uCC28 <input type="text" inputmode="numeric" id="hiD" value="' + esc(hi.d) + '" placeholder="-30" style="width:70px"> \xB0C</label><span>' + hiRes + '</span></div><div class="muted small">\uACE0\uB3C4\uACC4 \uC624\uCC28 4ft / 1,000ft / \xB0C(ISA \uC774\uD558)\uB85C \uADFC\uC0AC \uACC4\uC0B0 \u2014 \uC608: FL200 \xB7 ISA\u221230\xB0C \u2192 FL230. \uC815\uD655\uD55C \uAC12\uC740 OM\uC758 High Altitude \uADF8\uB798\uD504\uB97C \uD655\uC778\uD558\uC138\uC694.</div></div><div class="tipbox"><b>\uADFC\uAC70 (OM 4.4.2.2)</b><ul><li><b>"WHEN IT IS COLD, LOOK OUT BELOW"</b> \u2014 \uD639\uD55C \uC2DC \uACE0\uB3C4\uACC4 \uC624\uCC28 \uBCF4\uC815\uC740 \uC6B4\uD56D\uC2B9\uBB34\uC6D0 \uCC45\uC784. \uACE0\uB3C4\uACC4 \uC624\uCC28: altimeter setting source \uD45C\uACE0 \uC704 1,000ft\uB2F9, ISA\uBCF4\uB2E4 1\xB0C \uB0AE\uC744 \uB54C\uB9C8\uB2E4 <b>4ft</b>.</li><li>Approach \uC2DC <b>IAF\uBD80\uD130 Missed Approach \uACE0\uB3C4\uAE4C\uC9C0</b> \uBAA8\uB4E0 \uACE0\uB3C4\uB97C \uBCF4\uC815. \uBCF4\uC815\uD55C \uACE0\uB3C4\uB97C \uC720\uC9C0\uD558\uAE30 \uC804\uC5D0 <b>ATC \uC778\uAC00</b> \uD544\uC694 (Profile View\uC758 Minimum \uACE0\uB3C4 \uBCF4\uC815\uC740 \uC778\uAC00 \uBD88\uD544\uC694).</li><li>Chart\uC5D0 <b>"Mandatory"</b>\uB85C \uBA85\uC2DC\uB41C \uACE0\uB3C4\uC640 <b>Missed Approach Altitude</b>\uB294 ATC \uC0AC\uC804 \uC778\uAC00 \uC5C6\uC774 \uBCF4\uC815\uD558\uC9C0 \uC54A\uC74C. Transition Alt/Level \uBBF8\uB9CC QNH \uACE0\uB3C4\uC5D0\uB9CC \uC801\uC6A9.</li><li>\uBCF4\uC815 \uBD88\uD544\uC694: SID Restriction \uACE0\uB3C4, ATC Radar Vector, ATC \uC9C0\uC2DC\uACE0\uB3C4 \uC720\uC9C0, \uACF5\uD56D OAT\uAC00 0\xB0C\uBCF4\uB2E4 \uB192\uAC70\uB098 Approach\uC758 Minimum Published Temperature \uC774\uC0C1\uC77C \uB54C (\uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 \uB354 \uB192\uC740 \uACE0\uB3C4 \uC694\uAD6C).</li><li>IAP\uC5D0 \uC628\uB3C4 \uC81C\uD55C\uCE58(\uC608: Baro-VNAV not authorized below \u221220\xB0C)\uAC00 \uC788\uACE0 OAT\uAC00 \uADF8\uBCF4\uB2E4 \uB192\uC73C\uBA74 VNAV \uC811\uADFC \uC2DC DA\xB7MDA \uC678 \uACE0\uB3C4\uB294 \uBCF4\uC815 \uBD88\uD544\uC694. \uC81C\uD55C\uCE58\uBCF4\uB2E4 \uB0AE\uC73C\uBA74 DA\uB97C \uC4F0\uB294 VNAV \uC808\uCC28 \uC0AC\uC6A9 \uBD88\uAC00 (LNAV MDA\uAE4C\uC9C0\uB9CC \uAC00\uB2A5).</li><li>\uBBF8\uAD6D: "Cold Temperature Altitude Correction Required at or below \u221225\xB0C" Note\uAC00 \uC788\uC73C\uBA74 \uADF8 \uC628\uB3C4 \uC774\uD558\uC5D0\uC11C \uBCF4\uC815. \uD2B9\uBCC4\uD55C Note\uAC00 \uC5C6\uC73C\uBA74 \uBCF4\uC815 \uBD88\uD544\uC694.</li><li><b>\uACC4\uC0B0\uBC95</b>: Published Minimum Altitude \u2212 \uACF5\uD56D \uD45C\uACE0 = Height Above Altimeter Source \u2192 \uD45C\uC5D0\uC11C <b>\uB2E4\uC74C \uB354 \uB0AE\uC740 \uC628\uB3C4</b> \uC904\uACFC <b>\uB2E4\uC74C \uB354 \uB192\uC740 \uB192\uC774</b> \uCE78\uC758 \uAC12. 1,000ft\uB97C \uB118\uB294 \uB192\uC774\uB294 OM \uC608\uC2DC\uCC98\uB7FC \uD070 \uCE78 \uAC12 + \uB098\uBA38\uC9C0 \uB192\uC774 \uAC12\uC744 \uB354\uD568 (\uC608: 1,643ft\xB7\u221218\xB0C \u2192 1,500\uCE78 210 + 200\uCE78 30 = 240).</li><li>Required Obstacle Clearance: PT\xB7Arc\xB7Initial 1,000ft \xB7 Intermediate 500ft \xB7 FAF~MAP 250ft \xB7 Circling A/B/C 500ft, D 600ft.</li></ul></div>';
   }, bCT2 = function(B) {
+    ednBind2(B);
     const re = () => {
       const y = $("#toolB").scrollTop;
       toolRender().then(() => $("#toolB").scrollTop = y);
@@ -3436,6 +3615,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const D = LS.get("fb_dg_" + fk2(), { rows: [] });
       return D.none ? "NIL" : D.rows.filter((r) => r.un || r.nm).length ? D.rows.filter((r) => r.un || r.nm).length + "\uAC74" : "";
     }
+    if (id === "ai" && (ednState2("hot").due || ednState2("cta").due)) return "\u26A0 HOT\xB7CTA \uC790\uB8CC \uD310 \uD655\uC778";
     if (id === "crew") return crewPlan2() ? FMT[CR.fmt].t : "";
     if (id === "fuel") {
       const w = o.wt || {};
@@ -3549,10 +3729,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     saveCsvFile("flight_log.csv", [["\uB0A0\uC9DC(UTC)", "\uD3B8\uBA85", "\uCD9C\uBC1C", "\uB3C4\uCC29", "\uAE30\uC885", "\uB4F1\uB85D\uBD80\uD638", "\uCD9C\uBC1C(Z)", "\uB3C4\uCC29 \uC608\uC815(Z)", "\uAE30\uC900", "\uBE44\uD589\uC2DC\uAC04", "\uC57C\uAC04", "EDTO", "\uC6B4\uD56D\uC2B9\uBB34\uC6D0"]].concat(L2.map((r) => [r.date, r.fl, r.dep, r.dest, r.type, r.reg, r.off, r.on, r.atd, r.blk, r.night, r.edto, r.crew])), L2.length + "\uD3B8\uC744 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, placeIdx = placeIdx2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2, memoFk = memoFk2, memoTk = memoTk2, memoIk = memoIk2, memoSync = memoSync2, memoBuild = memoBuild2, memoTop = memoTop2, memoOpen = memoOpen2, memoSaveTxt = memoSaveTxt2, inkSave = inkSave2, inkBar = inkBar2, inkCol = inkCol2, inkDraw = inkDraw2, inkStroke = inkStroke2, inkInit = inkInit2, legs = legs2, wxTok = wxTok2, tafGroups = tafGroups2, tafAt = tafAt2, apWx = apWx2, wxKo = wxKo2, wxEn = wxEn2, sunEl = sunEl2, routeTrack = routeTrack2, sunInfo = sunInfo2, apSun = apSun2, llTxt = llTxt2, sunLine = sunLine2, progUpd = progUpd2, toolOpen = toolOpen2, wxSum = wxSum2, jbText = jbText2, tJB = tJB2, bJB = bJB2, icing = icing2, wComp = wComp2, rwyVar = rwyVar2, paWxAuto = paWxAuto2, paState = paState2, paBuild = paBuild2, tPA = tPA2, bPA = bPA2, snowInt = snowInt2, pcpAuto = pcpAuto2, hotCalc = hotCalc2, hotAfter = hotAfter2, aiRows = aiRows2, hotForm = hotForm2, tAI = tAI2, bAI = bAI2, ctTab = ctTab2, tCT = tCT2, bCT = bCT2, acFam = acFam2, windLegs = windLegs2, windEval = windEval2, windSvg = windSvg2, tWD = tWD2, bWD = bWD2, dryTableHtml = dryTableHtml2, dgCodes = dgCodes2, dgWarn = dgWarn2, tDG = tDG2, bDG = bDG2, dgsMatch = dgsMatch2, dgsCard = dgsCard2, dgsOpen = dgsOpen2, fplEquip = fplEquip2, eqRegions = eqRegions2, eqCheck = eqCheck2, eqpHtml = eqpHtml2, goEl = goEl2, chkItems = chkItems2, chkHint = chkHint2, chkPaint = chkPaint2, logAll = logAll2, renderBchk = renderBchk2, briefText = briefText2, logSave = logSave2, logExport = logExport2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, placeIdx = placeIdx2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2, memoFk = memoFk2, memoTk = memoTk2, memoIk = memoIk2, memoSync = memoSync2, memoBuild = memoBuild2, memoTop = memoTop2, memoOpen = memoOpen2, memoSaveTxt = memoSaveTxt2, inkSave = inkSave2, inkBar = inkBar2, inkCol = inkCol2, inkDraw = inkDraw2, inkStroke = inkStroke2, inkInit = inkInit2, legs = legs2, wxTok = wxTok2, tafGroups = tafGroups2, tafAt = tafAt2, apWx = apWx2, wxKo = wxKo2, wxEn = wxEn2, sunEl = sunEl2, routeTrack = routeTrack2, sunInfo = sunInfo2, apSun = apSun2, llTxt = llTxt2, sunLine = sunLine2, progUpd = progUpd2, toolOpen = toolOpen2, wxSum = wxSum2, jbText = jbText2, tJB = tJB2, bJB = bJB2, icing = icing2, wComp = wComp2, rwyVar = rwyVar2, paWxAuto = paWxAuto2, paState = paState2, paBuild = paBuild2, tPA = tPA2, bPA = bPA2, ednState = ednState2, ednBox = ednBox2, parseCTA = parseCTA2, parseHOT = parseHOT2, ednBind = ednBind2, snowInt = snowInt2, pcpAuto = pcpAuto2, hotCalc = hotCalc2, hotAfter = hotAfter2, aiRows = aiRows2, hotForm = hotForm2, tAI = tAI2, bAI = bAI2, ctTab = ctTab2, tCT = tCT2, bCT = bCT2, acFam = acFam2, windLegs = windLegs2, windEval = windEval2, windSvg = windSvg2, tWD = tWD2, bWD = bWD2, dryTableHtml = dryTableHtml2, dgCodes = dgCodes2, dgWarn = dgWarn2, tDG = tDG2, bDG = bDG2, dgsMatch = dgsMatch2, dgsCard = dgsCard2, dgsOpen = dgsOpen2, fplEquip = fplEquip2, eqRegions = eqRegions2, eqCheck = eqCheck2, eqpHtml = eqpHtml2, goEl = goEl2, chkItems = chkItems2, chkHint = chkHint2, chkPaint = chkPaint2, logAll = logAll2, renderBchk = renderBchk2, briefText = briefText2, logSave = logSave2, logExport = logExport2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v4.91";
+  const APP_VER = "v4.92";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -4628,9 +4808,108 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return w + (c >= 44032 && c <= 55203 && (c - 44032) % 28 ? a : b);
   };
   const enAp = (ic) => (enName(ic) || ((AP[ic] || [])[5] || ic)).replace(/Int['’]l/g, "International");
+  const EDN_BASE = {
+    cta: { label: "Effective 04 SEP 2026", eff: "2026-09-04", next: "2027-09-01", src: "\uC571 \uB0B4\uC7A5" },
+    hot: { label: "Winter 2026-2027 \xB7 Original Issue (2026-08-11)", season: "2026-2027", issued: "2026-08-11", next: "2027-08-01", src: "\uC571 \uB0B4\uC7A5" }
+  };
+  const EDN_URL = {
+    cta: [["FAA Terminal Procedures \uAC80\uC0C9 \uD398\uC774\uC9C0 (\uB9E8 \uC544\uB798 Cold Temperature Airports PDF)", "https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/"], ["PDF \uBC14\uB85C\uAC00\uAE30 (\uC8FC\uC18C\uAC00 \uBC14\uB014 \uC218 \uC788\uC74C)", "https://aeronav.faa.gov/d-tpp/Cold_Temp_Airports.pdf"]],
+    hot: [["FAA Aircraft Ground Deicing \uD398\uC774\uC9C0 (Holdover Time Guidelines)", "https://www.faa.gov/other_visit/aviation_industry/airline_operators/airline_safety/deicing/"]]
+  };
+  let EDN = { cta: EDN_BASE.cta, hot: EDN_BASE.hot };
+  const MONS = { JANUARY: 0, FEBRUARY: 1, MARCH: 2, APRIL: 3, MAY: 4, JUNE: 5, JULY: 6, AUGUST: 7, SEPTEMBER: 8, OCTOBER: 9, NOVEMBER: 10, DECEMBER: 11, JAN: 0, FEB: 1, MAR: 2, APR: 3, JUN: 5, JUL: 6, AUG: 7, SEP: 8, SEPT: 8, OCT: 9, NOV: 10, DEC: 11 };
+  const ymdOf = (d, mo, y) => {
+    const m = MONS[String(mo).toUpperCase()];
+    return m == null ? null : y + "-" + p2(m + 1) + "-" + p2(+d);
+  };
+  const addYear = (s) => +s.slice(0, 4) + 1 + s.slice(4);
+  async function ednInit() {
+    for (const k of ["cta", "hot"]) {
+      try {
+        const r = await IDB.get(k + "_user");
+        if (r) {
+          const o = JSON.parse(r);
+          if (o && o.meta && o.data) {
+            EDN[k] = o.meta;
+            if (k === "cta") CTA = o.data;
+            else HOT = o.data;
+          }
+        }
+      } catch (e) {
+      }
+    }
+  }
+  async function pdfRowsOf(file, onP) {
+    const lib = await getPdfjs2(), doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise, pages = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const tc = await (await doc.getPage(p)).getTextContent(), rows = [];
+      for (const it of tc.items) {
+        if (!it.str || !it.str.trim()) continue;
+        const t = it.transform, fs = Math.hypot(t[2], t[3]) || 10;
+        let r = rows.find((r2) => Math.abs(r2.y - t[5]) < fs * 0.45);
+        if (!r) {
+          r = { y: t[5], fs, it: [] };
+          rows.push(r);
+        }
+        r.it.push({ x: t[4], w: it.width || 0, s: it.str });
+      }
+      rows.sort((a, b) => b.y - a.y);
+      rows.forEach((r) => {
+        r.it.sort((a, b) => a.x - b.x);
+        let s = "", end = null;
+        r.it.forEach((i) => {
+          if (end != null && i.x - end > r.fs * 0.25) s += " ";
+          s += i.s;
+          end = i.x + i.w;
+        });
+        r.t = s.replace(/[−–]/g, "-").replace(/\s*°\s*C\b/g, " \xB0C").replace(/\s+/g, " ").trim();
+      });
+      pages.push(rows);
+      if (onP) onP(p, doc.numPages);
+    }
+    return pages;
+  }
+  async function ednUpload(k, file) {
+    const set = (html, ok, err) => {
+      MEMO["up_" + k] = { html, ok, err };
+      const b = $("#edn_" + k);
+      if (b) {
+        const d = b.querySelector(".upst") || b.querySelector("details").appendChild(Object.assign(document.createElement("div"), { className: "upst" }));
+        d.className = "upst " + (err ? "bad" : ok ? "ok" : "");
+        d.innerHTML = html;
+      }
+    };
+    try {
+      set("PDF \uC77D\uB294 \uC911\u2026");
+      const pages = await pdfRowsOf(file, (p, n) => {
+        if (p % 10 === 0 || p === n) set("PDF \uC77D\uB294 \uC911\u2026 " + p + " / " + n + "\uCABD");
+      });
+      const R = k === "cta" ? parseCTA2(pages) : parseHOT2(pages);
+      MEMO["pend_" + k] = R;
+      const old = EDN[k], sample = k === "cta" ? ["PAKN", "PANC", "KJAC"].filter((i) => R.data[i]).map((i) => i + " " + R.data[i][0] + "\xB0C " + R.data[i][1].join("/")).join(" \xB7 ") : (() => {
+        const g = R.data.find((t) => t.name === "Generic Type IV"), b = g && g.bands[0], v = b && b.rows["100/0"];
+        return g ? "Generic Type IV \xB7 " + b.label + " 100/0 FZFG " + v[0].map((x) => Math.floor(x / 60) + ":" + p2(x % 60)).join("\u2013") : "";
+      })();
+      set("<b>\uC77D\uAE30 \uC644\uB8CC</b> \u2014 " + esc(R.meta.label) + " \xB7 " + (k === "cta" ? "\uACF5\uD56D " + R.n + "\uACF3" : "\uD45C " + R.n + "\uAC1C" + (R.bad.length ? " (\uC77D\uC9C0 \uBABB\uD55C \uD45C: " + esc(R.bad.join(", ")) + ")" : "")) + '<br><span class="muted">\uC9C0\uAE08 \uC790\uB8CC: ' + esc(old.label) + "</span>" + (sample ? '<br><span class="mono small">\uD655\uC778 \uC608: ' + esc(sample) + "</span>" : "") + '<div class="row tin"><button class="btn pri" data-upok="' + k + '">\uC774 \uC790\uB8CC\uB85C \uBC14\uAFB8\uAE30</button><button class="btn copy" data-upno="' + k + '">\uCDE8\uC18C</button></div><div class="muted small">\uBC14\uAFB8\uAE30 \uC804\uC5D0 \uC6D0\uBB38 PDF\uC758 \uC22B\uC790 \uBA87 \uAC1C\uC640 \uC704 \uD655\uC778 \uC608\uB97C \uB9DE\uCDB0 \uBCF4\uC138\uC694.</div>', true);
+      ednBind2();
+    } catch (e) {
+      set("\u26A0 " + esc(e.message || String(e)), false, true);
+    }
+  }
   let HOT = null, CTA = null;
   async function ctaLoad() {
     if (CTA) return CTA;
+    try {
+      const r = await IDB.get("cta_user");
+      if (r) {
+        const o = JSON.parse(r);
+        if (o && o.data) {
+          EDN.cta = o.meta;
+          return CTA = o.data;
+        }
+      }
+    } catch (e) {
+    }
     try {
       CTA = await (await fetch("data/cta.json")).json();
     } catch (e) {
@@ -4641,7 +4920,21 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   async function hotLoad() {
     if (HOT) return HOT;
     try {
+      const r = await IDB.get("hot_user");
+      if (r) {
+        const o = JSON.parse(r);
+        if (o && o.data) {
+          EDN.hot = o.meta;
+          return HOT = o.data;
+        }
+      }
+    } catch (e) {
+    }
+    try {
       HOT = await (await fetch("data/hot.json")).json();
+      HOT.forEach((t) => {
+        if (t.type === "I" && t.comp == null) t.comp = t.no === 3;
+      });
     } catch (e) {
       HOT = [];
     }
