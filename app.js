@@ -319,9 +319,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       ["\uD68C\uC0AC \uACBD\uB85C", o.route],
       ["CFP PLAN", o.plan],
       ["\uAC70\uB9AC GND/AIR", fmtN(o.gnd) + " / " + fmtN(o.nam) + " NM"],
-      ["APMS", o.apms ? (o.apms.s === "P" ? "+" : "\u2212") + o.apms.v.toFixed(1) + " % (" + o.apms.s + " " + String(o.apms.v.toFixed(1)).padStart(4, "0") + " PCNT)" : "\u2013"],
-      ["REFILE POINT", o.rifPoint || "\u2013"],
-      ["REFILE \uACF5\uD56D", o.rifApt ? o.rifApt + (o.rifAlt ? " (\uAD50\uCCB4 " + o.rifAlt + ")" : "") : "\u2013"],
+      ["APMS", o.apms ? (o.apms.s === "P" ? "+" : "\u2212") + o.apms.v.toFixed(1) + " %" : "\u2013"],
+      ["REFILE POINT", o.rifPoint ? { h: '<b class="mono">' + esc(o.rifPoint) + "</b>" + (o.rifRqrd || o.rifPlan ? '<div class="rifl">' + (o.rifRqrd ? "RQRD " + fmtN(o.rifRqrd.v) + ' <span class="muted">(' + esc(o.rifRqrd.t.replace(".", ":")) + ")</span>" : "") + (o.rifPlan ? "<br>\uC608\uC0C1 \uC5F0\uB8CC " + fmtN(o.rifPlan) + (o.rifRqrd ? ' <span style="color:' + (o.rifPlan - o.rifRqrd.v >= 0 ? "var(--grn)" : "var(--red,#ff5a5a)") + '">(\uC5EC\uC720 ' + fmtN(o.rifPlan - o.rifRqrd.v) + ")</span>" : "") : "") + "</div>" : "") } : "\u2013"],
+      ["REFILE \uACF5\uD56D", o.rifApt ? { h: apLine2(o.rifApt) + (o.rifAlt ? '<div class="rifl">\uAD50\uCCB4 ' + apLine2(o.rifAlt) + "</div>" : "") } : "\u2013"],
       ["\uC2B9\uAC1D", pax],
       ["\uD654\uBB3C", o.cargoWt ? o.cargoWt + " LBS" : "\u2013"]
     ];
@@ -349,7 +349,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       ${apRow2("\uB3C4\uCC29", o.dest, t1, { gate: true })}
       ${altRows}
     </div>
-    <div class="rcol"><div class="live" id="live"></div><div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : "") + "><span>" + k + "</span><b>" + esc(v) + "</b></div>").join("")}</div></div>
+    <div class="rcol"><div class="live" id="live"></div><div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : "") + "><span>" + k + "</span><b>" + (v && v.h ? v.h : esc(v)) + "</b></div>").join("")}</div></div>
   </div>
   <div class="grid2">
     <div class="sub"><h3>\uC5F0\uB8CC (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uC5F0\uB8CC</th><th class="n">\uC2DC\uAC04</th></tr>${fuel}</table></div>
@@ -579,6 +579,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     });
     const v = d.filter((x) => x.d != null), avg = v.length ? v.reduce((a, x) => a + x.d, 0) / v.length : null;
     return '<div class="eralist"><b>ERA</b> ' + d.map((x) => '<button class="mono erab' + (avg != null && x.d != null && x.d < avg ? " near" : "") + '" data-era="' + esc(x.ic) + '" data-ed="' + (x.d != null ? Math.round(x.d) : "") + '">' + esc(x.ic) + "</button>").join(" ") + (avg != null ? '<span class="eraavg">\uD3C9\uADE0 \uC774\uACA9 <b class="mono">' + Math.round(avg) + " NM</b> \xB7 \uC8FC\uD669 = \uD3C9\uADE0\uBCF4\uB2E4 \uAC00\uAE4C\uC6B4 \uACF5\uD56D</span>" : "") + '</div><div class="erainfo" id="eraInfo"><span class="muted">ERA \uACF5\uD56D\uC744 \uB204\uB974\uBA74 \uACF5\uD56D \uC815\uBCF4\uAC00 \uB098\uD0C0\uB0A9\uB2C8\uB2E4</span></div>';
+  }, apLine2 = function(ic) {
+    const a = AP[ic] || [];
+    return '<b class="mono">' + esc(ic) + "</b>" + (a[3] ? ' <span class="mono wxiata">' + esc(a[3]) + "</span>" : "") + (koName(ic) ? ' <span class="wxko">' + esc(koName(ic)) + "</span>" : "");
   }, wxHead2 = function(w) {
     const ap = AP[w.icao] || [];
     return '<div class="wxt"><span class="mono"><b>' + esc(w.icao) + "</b></span>" + (ap[3] ? ' <span class="mono wxiata">' + esc(ap[3]) + "</span>" : "") + (koName(w.icao) ? ' <span class="wxko">' + esc(koName(w.icao)) + "</span>" : "") + ' <span class="mono wxkind">' + esc(w.kind || "") + "</span></div>";
@@ -996,25 +999,23 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, ammPaneHtml2 = function() {
     const aps = ammNeeded2();
     return `<aside class="amm" id="amm"><div class="ammdrag" id="ammDrag" title="\uB04C\uC5B4\uC11C \uD06C\uAE30 \uC870\uC808 \xB7 \uB450 \uBC88 \uB204\uB974\uBA74 \uD06C\uAC8C/\uC6D0\uB798\uB300\uB85C"><i></i></div><div class="ammh"><b>AMM</b><select id="ammSel">${aps.map(([i, r]) => `<option value="${esc(i)}">${esc(SEC[r] || r)} ${esc(i)}</option>`).join("")}</select>
-    <button class="btn copy" id="ammDl">AMM \uBC1B\uAE30 (Wi-Fi)</button><button class="btn copy ammstop" id="ammStop" hidden>\u25A0 \uBC1B\uAE30 \uC911\uC9C0</button><span id="ammSt" class="ammst"></span><button class="btn copy ammx" id="ammX" aria-label="\uB2EB\uAE30">\uB2EB\uAE30</button></div>
-    <div class="ammgot" id="ammGot"></div><div class="ammwifi" id="ammWifi" hidden></div>
+    <button class="btn copy" id="ammDl">AMM \uB2E4\uC6B4\uB85C\uB4DC</button><button class="btn copy ammstop" id="ammStop" hidden>\u25A0 \uB2E4\uC6B4\uB85C\uB4DC \uC911\uC9C0</button><span id="ammSt" class="ammst"></span><button class="btn copy ammx" id="ammX" aria-label="\uB2EB\uAE30">\uB2EB\uAE30</button></div>
+    <div class="ammgot" id="ammGot"></div><div class="ammuse" id="ammUse"></div>
     <div id="ammMap"></div><div id="ammInfo" class="ammi">\uACF5\uD56D NOTAM\uC744 \uB204\uB974\uBA74 \uAD00\uB828 \uD65C\uC8FC\uB85C\xB7\uC720\uB3C4\uB85C\xB7\uC8FC\uAE30\uC7A5\uC774 \uC5EC\uAE30\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4.</div></aside>`;
   }, ammInit2 = function() {
     AMM.map = null;
     $("#ammSel").onchange = (e) => ammShow(e.target.value, null);
     $("#ammX").onclick = () => $("#amm").classList.remove("open");
-    $("#ammDl").onclick = () => ammGo(true);
-    {
-      const b1 = $("#ammDl1"), s1 = $("#ammStop1");
-      if (b1) b1.onclick = () => ammGo(true);
-      if (s1) s1.onclick = () => $("#ammStop").click();
-    }
+    $("#ammDl").onclick = () => {
+      AMM.paused = false;
+      ammGo(true);
+    };
     $("#ammStop").onclick = () => {
       AMM.stop = true;
+      AMM.paused = true;
       clearTimeout(AMM.rt);
       AMM.rt = null;
-      AMM.retries = 99;
-      ammWifiMsg2('\uBC1B\uAE30\uB97C \uC911\uC9C0\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uBC1B\uC73C\uB824\uBA74 Wi-Fi\uC5D0\uC11C "AMM \uBC1B\uAE30 (Wi-Fi)"\uB97C \uB204\uB974\uC138\uC694.');
+      ammStatus();
     };
     ammDragInit2();
     AMM.dl = async () => {
@@ -1029,61 +1030,47 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         if (AMM.stop) break;
         if (await ammHave(i)) continue;
         let ok = false;
-        for (let t = 0; t < 3 && !ok; t++) {
+        for (let t = 0; t < 2 && !ok && !AMM.stop; t++) {
           if (navigator.onLine === false) break;
           try {
             await ammData(i);
             ok = true;
           } catch (er) {
-            await new Promise((r) => setTimeout(r, 3e3 * (t + 1)));
+            await new Promise((r) => setTimeout(r, 2500 * (t + 1)));
           }
         }
         if (!ok) fail++;
         ammStatus();
-        await new Promise((r) => setTimeout(r, 1200));
+        await new Promise((r) => setTimeout(r, 800));
       }
       AMM.busy = false;
       ammStatus();
       clearTimeout(AMM.rt);
-      if (fail && !AMM.stop && AMM.retries < 5) {
-        AMM.retries++;
-        AMM.rt = setTimeout(() => ammGo(false), 2e4);
-      }
+      if (fail && !AMM.stop) {
+        AMM.retries = (AMM.retries || 0) + 1;
+        AMM.rt = setTimeout(() => {
+          AMM.rt = null;
+          ammGo(false);
+        }, Math.min(60, 8 * AMM.retries) * 1e3);
+        ammStatus();
+      } else AMM.retries = 0;
     };
     if (!AMM.onl) {
       AMM.onl = true;
       window.addEventListener("online", () => {
         AMM.retries = 0;
-        setTimeout(() => ammGo(false), 2e3);
+        setTimeout(() => ammGo(false), 1500);
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) setTimeout(() => ammGo(false), 1500);
       });
     }
     ammStatus();
-    if (navigator.onLine !== false && !AMM.auto) {
+    if (!AMM.auto) {
       AMM.auto = true;
-      setTimeout(() => ammGo(false), 1500);
+      setTimeout(() => ammGo(false), 1200);
     }
-  }, netKind2 = function() {
-    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    return c && c.type ? c.type : "";
-  }, ammWifiMsg2 = function(t, ask) {
-    document.querySelectorAll("#ammWifi, #ammWifi1").forEach((w) => {
-      if (!t) {
-        w.hidden = true;
-        w.innerHTML = "";
-        return;
-      }
-      w.hidden = false;
-      w.innerHTML = "<span>" + esc(t) + "</span>" + (ask ? '<button class="btn copy ammWifiOk">Wi-Fi \uC5F0\uACB0\uB428 \xB7 \uBC1B\uAE30 \uC2DC\uC791</button>' : "");
-    });
-    document.querySelectorAll(".ammWifiOk").forEach((b) => b.onclick = () => {
-      try {
-        sessionStorage.setItem("fb_wifi_ok", "1");
-      } catch (e) {
-      }
-      AMM.retries = 0;
-      ammWifiMsg2("");
-      AMM.dl();
-    });
+  }, ammWifiMsg2 = function() {
   }, ammDragInit2 = function() {
     const h = $("#ammDrag"), wrap = document.querySelector(".nwrap");
     if (!h || !wrap) return;
@@ -1507,8 +1494,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     return true;
   }, rosterKeep22 = function(list) {
-    const ms = [...new Set(list.map((f) => (f.std || "").slice(0, 7)).filter(Boolean))].sort().slice(-2);
-    return list.filter((f) => ms.includes((f.std || "").slice(0, 7)));
+    const d = /* @__PURE__ */ new Date(), ym = (k) => {
+      const x = new Date(d.getFullYear(), d.getMonth() + k, 1);
+      return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0");
+    };
+    const keep = [ym(-1), ym(0), ym(1)], has = list.filter((f) => keep.includes((f.std || "").slice(0, 7)));
+    if (has.length) return has;
+    const last2 = list.map((f) => (f.std || "").slice(0, 7)).filter(Boolean).sort().pop();
+    return last2 ? list.filter((f) => (f.std || "").slice(0, 7) === last2) : [];
   }, rosterMonths2 = function() {
     const ms = [...new Set(ROS.flights.map((f) => (f.std || "").slice(0, 7)).filter(Boolean))].sort();
     if (!ms.length) return "";
@@ -1818,10 +1811,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ov.classList.add("open");
     document.body.style.overflow = "hidden";
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, netKind = netKind2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v3.7";
+  const APP_VER = "v3.8";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -2326,86 +2319,110 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const AMM_SEC = ["DEP", "DEST", "ALTN", "REFILE", "ERA"];
   const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null, retries: 0 };
   const STOP = /* @__PURE__ */ new Set(["CL", "ON", "OF", "TO", "AT", "IS", "IN", "BY", "FM", "AND", "BTN", "LTD", "FOR", "NR", "U", "S", "AS", "OR", "NO", "THE", "WI", "DUE", "MAX", "EXC", "ALL", "PPR", "CLSD", "AVBL"]);
+  const ammMeta = () => LS.get("fb_amm_meta", {});
+  const ammMo = () => Math.max(1, +LS.get("fb_amm_mo", 12) || 12);
+  const mb = (b) => b / 1048576 >= 0.1 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
   async function ammHave(icao) {
-    if (AMM.cache[icao]) return true;
-    try {
+    let has = !!AMM.cache[icao];
+    if (!has) try {
       const c = await caches.open("fb-amm");
-      return !!await c.match("amm-" + icao);
+      has = !!await c.match("amm-" + icao);
     } catch (e) {
       return false;
     }
+    if (!has) return false;
+    const m = ammMeta();
+    let t = m[icao] && m[icao].t;
+    if (!t) {
+      t = Date.now();
+      m[icao] = Object.assign(m[icao] || {}, { t });
+      LS.set("fb_amm_meta", m);
+    }
+    return Date.now() - t > ammMo() * 30.44 * 864e5 ? "old" : "ok";
+  }
+  async function ammForget(icao) {
+    delete AMM.cache[icao];
+    try {
+      const c = await caches.open("fb-amm");
+      await c.delete("amm-" + icao);
+    } catch (e) {
+    }
+    const m = ammMeta();
+    delete m[icao];
+    LS.set("fb_amm_meta", m);
   }
   async function ammStatus() {
     const el = $("#ammSt");
     if (!el) return;
-    const need = ammNeeded2(), N = need.length;
-    let k = 0;
-    for (const [i] of need) if (await ammHave(i)) k++;
+    const need = ammNeeded2(), N = need.length, hv = [];
+    for (const [i, r] of need) hv.push([i, r, await ammHave(i)]);
+    const k = hv.filter((x) => x[2]).length, old = hv.filter((x) => x[2] === "old").length, m = ammMeta();
     const got = $("#ammGot");
+    if (got) got.innerHTML = '<span class="muted">\uACF5\uD56D</span> ' + hv.map(([i, r, h]) => '<button class="ammap' + (h === "ok" ? " ok" : h === "old" ? " old" : "") + '" data-amm="' + esc(i) + '" title="' + esc(SEC[r] || r) + (m[i] && m[i].t ? " \xB7 " + new Date(m[i].t).toISOString().slice(0, 10) + " \uBC1B\uC74C" : " \xB7 \uC544\uC9C1 \uC548 \uBC1B\uC74C") + (h === "old" ? " \xB7 \uC624\uB798\uB41C \uC790\uB8CC, \uB204\uB974\uBA74 \uB2E4\uC2DC \uBC1B\uAE30" : "") + '">' + esc(i) + "</button>").join("") + '<span class="ammmo">\uB2E4\uC2DC \uBC1B\uAE30 \uAE30\uC900 <input type="number" id="ammMo" min="1" max="120" value="' + ammMo() + '"> \uAC1C\uC6D4</span>' + (old ? '<button class="btn copy" id="ammOld">\uC624\uB798\uB41C ' + old + "\uACF3 \uB2E4\uC2DC \uBC1B\uAE30</button>" : "");
     if (got) {
-      const hv = [];
-      for (const [i, r] of need) hv.push([i, r, await ammHave(i)]);
-      got.innerHTML = '<span class="muted">\uBC1B\uC740 \uACF5\uD56D</span> ' + hv.map(([i, r, h]) => '<span class="ammap' + (h ? " ok" : "") + '" title="' + esc(SEC[r] || r) + '">' + esc(i) + "</span>").join("");
-    }
-    const sb = $("#ammStop");
-    if (sb) sb.hidden = !AMM.busy;
-    {
-      const r1 = $("#ammRow1");
-      if (r1) {
-        r1.hidden = !N;
-        const b1 = $("#ammDl1"), s1 = $("#ammStop1"), t1 = $("#ammSt1");
-        if (b1) b1.hidden = AMM.busy;
-        if (s1) s1.hidden = !AMM.busy;
-        if (t1) {
-          t1.textContent = AMM.busy ? k + "/" + N + " \uBC1B\uB294 \uC911" : k === N ? k + "/" + N + " \uBC1B\uAE30 \uC644\uB8CC" : k + "/" + N + " \uBC1B\uC74C";
-          t1.className = "ammst " + (k === N && !AMM.busy ? "grn" : "amb");
+      got.querySelectorAll("[data-amm]").forEach((b) => b.onclick = async () => {
+        const i = b.dataset.amm;
+        if (b.classList.contains("old")) {
+          if (AMM.busy) return;
+          await ammForget(i);
+          AMM.paused = false;
+          ammGo(true);
+        } else {
+          $("#ammSel").value = i;
+          ammShow(i, null);
         }
-      }
+      });
+      const mo = $("#ammMo");
+      if (mo) mo.onchange = () => {
+        LS.set("fb_amm_mo", Math.max(1, Math.round(+mo.value || 12)));
+        ammStatus();
+      };
+      const ob = $("#ammOld");
+      if (ob) ob.onclick = async () => {
+        if (AMM.busy) return;
+        for (const [i, , h] of hv) if (h === "old") await ammForget(i);
+        AMM.paused = false;
+        ammGo(true);
+      };
     }
+    const tot = Object.values(m).reduce((a, x) => a + (x.b || 0), 0), xf = LS.get("fb_amm_xfer", 0);
+    const us = $("#ammUse");
+    if (us) us.innerHTML = "\uC804\uC1A1 " + (AMM.sess ? "\uC774\uBC88 " + mb(AMM.sess) + " \xB7 " : "") + "\uB204\uC801 " + mb(xf) + " \xB7 \uC800\uC7A5 " + mb(tot) + " (" + Object.keys(m).length + "\uACF3)";
+    const db = $("#ammDl"), sb = $("#ammStop");
+    if (db) {
+      db.textContent = AMM.busy ? "AMM \uB2E4\uC6B4\uB85C\uB4DC \uC911..." : "AMM \uB2E4\uC6B4\uB85C\uB4DC";
+      db.disabled = !!AMM.busy;
+    }
+    if (sb) sb.hidden = !AMM.busy;
     if (AMM.busy) {
       el.textContent = k + "/" + N + " \uBC1B\uB294 \uC911";
       el.className = "ammst amb";
     } else if (k === N) {
-      el.textContent = k + "/" + N + " \uBC1B\uAE30 \uC644\uB8CC";
-      el.className = "ammst grn";
+      el.textContent = k + "/" + N + " \uBC1B\uAE30 \uC644\uB8CC" + (old ? " \xB7 \uC624\uB798\uB41C " + old : "");
+      el.className = "ammst " + (old ? "amb" : "grn");
     } else if (k === 0) {
-      el.textContent = "0/" + N + " \uBC1B\uC740 \uACF5\uD56D \uC5C6\uC74C";
+      el.textContent = "0/" + N + " \uBC1B\uC740 \uACF5\uD56D \uC5C6\uC74C" + (AMM.paused ? " \xB7 \uC911\uC9C0\uB428" : "");
       el.className = "ammst amb";
     } else {
-      el.textContent = k + "/" + N + (AMM.rt ? " \uB04A\uAE40 \xB7 \uACE7 \uC774\uC5B4 \uBC1B\uC74C" : " \uC77C\uBD80\uB9CC \uBC1B\uC74C");
+      el.textContent = k + "/" + N + (AMM.paused ? " \xB7 \uC911\uC9C0\uB428" : AMM.rt ? " \xB7 \uB04A\uAE40, \uACE7 \uC774\uC5B4 \uBC1B\uC74C" : navigator.onLine === false ? " \xB7 \uC778\uD130\uB137 \uC5F0\uACB0 \uB300\uAE30" : " \uC77C\uBD80\uB9CC \uBC1B\uC74C");
       el.className = "ammst amb";
     }
   }
   async function ammGo(user) {
     if (AMM.busy || !AMM.dl) return;
+    if (AMM.paused && !user) return;
     const need = ammNeeded2();
     let miss = 0;
     for (const [i] of need) if (!await ammHave(i)) miss++;
     if (!miss) {
-      ammWifiMsg2("");
       ammStatus();
       return;
     }
     if (navigator.onLine === false) {
-      ammWifiMsg2("\uC778\uD130\uB137 \uC5F0\uACB0\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. AMM \uC9C0\uB3C4\uB294 Wi-Fi\uC5D0 \uC5F0\uACB0\uB41C \uB4A4\uC5D0\uB9CC \uBC1B\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.");
-      return;
-    }
-    const k = netKind2();
-    if (k === "cellular" || k === "bluetooth" || k === "wimax") {
-      ammWifiMsg2("\uC9C0\uAE08\uC740 \uBAA8\uBC14\uC77C \uB370\uC774\uD130 \uC5F0\uACB0\uC785\uB2C8\uB2E4. AMM \uC9C0\uB3C4\uB294 Wi-Fi\uC5D0\uC11C\uB9CC \uBC1B\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4. Wi-Fi\uC5D0 \uC5F0\uACB0\uD574 \uC8FC\uC138\uC694.");
-      return;
-    }
-    let ok = k === "wifi" || k === "ethernet";
-    try {
-      if (sessionStorage.getItem("fb_wifi_ok") === "1") ok = true;
-    } catch (e) {
-    }
-    if (!ok) {
-      ammWifiMsg2("AMM \uC9C0\uB3C4\uB294 Wi-Fi\uC5D0\uC11C\uB9CC \uBC1B\uC2B5\uB2C8\uB2E4 (" + miss + "\uACF3 \uB0A8\uC74C). \uC774 \uAE30\uAE30\uB294 \uC5F0\uACB0 \uC885\uB958\uB97C \uC54C\uB824\uC8FC\uC9C0 \uC54A\uC73C\uB2C8, Wi-Fi\uC5D0 \uC5F0\uACB0\uB3FC \uC788\uC73C\uBA74 \uC544\uB798 \uBC84\uD2BC\uC744 \uB20C\uB7EC\uC8FC\uC138\uC694.", true);
+      ammStatus();
       return;
     }
     if (user) AMM.retries = 0;
-    ammWifiMsg2("");
     AMM.dl();
   }
   async function ammData(icao) {
@@ -2435,12 +2452,20 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           err = "HTTP " + r.status;
           continue;
         }
-        const j = await r.json();
+        const tx = await r.text(), j = JSON.parse(tx);
+        AMM.sess = (AMM.sess || 0) + tx.length;
+        LS.set("fb_amm_xfer", LS.get("fb_amm_xfer", 0) + tx.length);
         const d = { icao, f: j.elements.map((e) => ({ k: e.tags && e.tags.aeroway, r: (e.tags && (e.tags.ref || e.tags.name) || "").toUpperCase(), g: e.geometry ? e.geometry.map((p) => [+p.lat.toFixed(6), +p.lon.toFixed(6)]) : [[+e.lat.toFixed(6), +e.lon.toFixed(6)]] })).filter((x) => x.k) };
-        try {
-          const c = await caches.open("fb-amm");
-          await c.put("amm-" + icao, new Response(JSON.stringify(d)));
-        } catch (e) {
+        {
+          const js = JSON.stringify(d);
+          try {
+            const c = await caches.open("fb-amm");
+            await c.put("amm-" + icao, new Response(js));
+          } catch (e) {
+          }
+          const m = ammMeta();
+          m[icao] = { t: Date.now(), b: js.length };
+          LS.set("fb_amm_meta", m);
         }
         return AMM.cache[icao] = d;
       } catch (e) {

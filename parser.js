@@ -185,6 +185,20 @@
       const tl = /(LGT|MOD|SEV)[-A-Z]*\s+TURBULENCE/.exec(dt);
       o.turbLvl = tl ? tl[0] : "";
     }
+    {
+      const ri = all.search(/REFILE FLT PLAN/);
+      if (ri >= 0) {
+        const sec = all.slice(ri, ri + 4e3), um = o.unitMul || 1;
+        let r = /CONT\s+\d{4}\s+\d\d\.\d\d\s+RQRD\s+(\d{4})\s+(\d\d\.\d\d)/.exec(sec);
+        if (!r) {
+          const a = [...sec.matchAll(/RQRD\s+(\d{4})\s+(\d\d\.\d\d)/g)];
+          if (a.length > 1) r = a.reduce((p, x) => +x[1] < +p[1] ? x : p);
+        }
+        if (r) o.rifRqrd = { v: +r[1] * um, t: r[2] };
+        const pl = /PLANNED R\/F AT REFILE POINT\s+(\d+)/.exec(sec);
+        if (pl) o.rifPlan = +pl[1] * um;
+      }
+    }
     if (o.rifApt) {
       const ra = new RegExp("ROUTE TO ALTN\\s*:\\s*" + o.rifApt + "[\\s\\S]{0,400}?ALTERNATE\\s+-\\s*\\d+\\s+([A-Z]{4})").exec(all);
       if (ra) o.rifAlt = ra[1];
