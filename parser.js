@@ -186,6 +186,17 @@
       o.turbLvl = tl ? tl[0] : "";
     }
     {
+      const tr = [];
+      for (const m2 of all.matchAll(/\(TDM TRK\s+([A-Z0-9]{1,2})\s+\d{12}\s+(\d{10})\s+(\d{10})\s+([\s\S]*?)\bRTS\//g)) {
+        const pts = m2[4].replace(/Page \d+/g, " ").split(/\s+/).filter((t) => /^[A-Z0-9]{2,7}$/.test(t) && !/^\d+$/.test(t));
+        const ts = (x) => Date.UTC(2e3 + +x.slice(0, 2), +x.slice(2, 4) - 1, +x.slice(4, 6), +x.slice(6, 8), +x.slice(8, 10));
+        if (pts.length >= 3) tr.push({ id: m2[1], from: ts(m2[2]), to: ts(m2[3]), pts });
+      }
+      o.pacots = tr;
+      const f = /-[NMK]\d{4}[FAS]\d{3,4}\s+([\s\S]*?)\n\s*-[A-Z]{4}\d{4}/.exec(all);
+      o.fplRoute = f ? f[1].replace(/\s+/g, " ").trim() : "";
+    }
+    {
       const ri = all.search(/REFILE FLT PLAN/);
       if (ri >= 0) {
         const sec = all.slice(ri, ri + 4e3), um = o.unitMul || 1;

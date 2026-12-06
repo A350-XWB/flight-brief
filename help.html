@@ -42,17 +42,16 @@ th{background:var(--card2)}
 <div class="top"><b>Flight Brief 사용설명서</b><a href="#new">✨ 새로운 기능</a><a href="#toc">목차</a><a href="#keys">API 키 받기</a><a href="#trouble">문제 해결</a><a href="#history">버전 기록</a></div>
 
 <div class="box new" id="new">
-<h2>✨ 새로운 기능 · v4.0</h2>
+<h2>✨ 새로운 기능 · v4.2</h2>
 <ol>
-<li><b>ROUTE MAP EDTO 원</b> — EDTO 비행이면 비행 운영 교범 5.13 거리표를 기준으로 원을 그립니다.
+<li><b>ATD 입력</b> — 운항 정보의 출발 공항 시각 아래 <b>ATD</b> 칸에 실제 출발 시각(UTC 4자리, 예: 0725)을 넣으면, 현지 시각과 ETD 대비 차이(+0:25)가 보이고 <b>도착 시각</b>과 <b>CREW REST 이륙 시각</b>이 ATD 기준으로 바뀝니다. 지우면 ETD 기준으로 돌아갑니다. 편마다 따로 저장됩니다.</li>
+<li><b>한글 이름 공유</b> — CREW REST 명단 줄의 <b>⇪ 한글 이름 내보내기</b>로 사번·영문 이름·한글 이름을 <code>crew_korean_names.csv</code> 파일로 저장하고, <b>⇩ 가져오기</b>로 불러옵니다. 스케줄표 변환(MONTHLY SKD) 앱도 같은 파일을 씁니다.
 <ul>
-<li>EEP 공항, EXP 공항: 기종별 <b>60분 Threshold</b> 거리(예: A350 422 NM) — 청록 점선</li>
-<li>ETP 공항(양쪽 공항 모두): 기종별 <b>인가 EDTO 시간</b> 거리(예: A350 180분 1,235 NM, 207분 1,419 NM) — 주황 점선</li>
-<li>원은 대권 거리로 계산해 고위도에서도 실제 거리와 맞습니다. 원 위쪽에 공항·시간·거리 라벨이 붙습니다.</li>
-<li>지도 위 <b>EDTO 원</b> 버튼으로 켜고 끕니다.</li>
+<li><b>아이패드</b>: 내보내기 → 공유 창에서 <b>“파일에 저장” › iCloud Drive</b>. 다른 아이패드에서는 가져오기 → iCloud Drive에서 파일 선택.</li>
+<li><b>PC(크롬·엣지)</b>: 내보내기를 누르면 저장 위치 창이 뜹니다. <b>iCloud Drive 폴더</b>를 골라 저장하세요. Windows는 Microsoft Store의 <b>iCloud for Windows</b>를 설치하고 iCloud Drive를 켜면 파일 탐색기에 iCloud Drive 폴더가 생깁니다. Mac은 Finder의 iCloud Drive를 고르면 됩니다.</li>
+<li>항상 같은 파일 이름으로 덮어쓰니, 한 파일을 계속 함께 쓰면 됩니다. 가져오면 사번이 같은 사람은 새 이름으로 바뀝니다.</li>
 </ul></li>
-<li><b>기종 자동 인식</b> — OFP의 기종(A359 → A350 등)으로 거리표를 고르고, 운항 정보 EDTO 제목 옆에 “A350 · 60분 422 NM · 180분 1,235 NM”처럼 보여 줍니다. 다르면 옆 목록에서 기종을 바꿀 수 있습니다(등록번호별로 기억).</li>
-<li>교범의 2026-12-17부 변경 값(A321 397 NM, B777-200·A330 거리 등)은 그 날짜 이후 비행에 자동 적용됩니다.</li>
+<li>PACOTS 칸의 NOPAC 항로 표시가 줄바꿈되지 않게 했습니다.</li>
 </ol>
 <p class="muted">새 버전이 나오면 맨 위 <b>✨ 새로운 기능</b> 버튼에 점이 표시됩니다. 한 번 열어보면 점이 사라집니다. 지난 버전의 바뀐 점은 <a href="#history">버전 기록</a>에 있습니다.</p>
 </div>
@@ -103,6 +102,7 @@ th{background:var(--card2)}
 <ul>
 <li>출발·도착 공항은 회사 공식 명칭(한글)과 4글자/3글자 코드로 표시합니다. 시간은 현지 시각(날짜 포함)과 UTC를 함께 보여 줍니다.</li>
 <li>▲ 게이트: 실시간 정보로 자동 입력되며, 직접 고쳐 쓸 수도 있습니다(<span class="mono">자동/수동</span> 표시).</li>
+<li><b>ATD</b>(출발 시각 아래): 실제 출발 시각(UTC)을 넣으면 도착 시각과 CREW REST 이륙 시각이 ATD 기준으로 바뀝니다.</li>
 <li><b>Briefing</b> 칸(Trip 오른쪽)에 실제 비행시간을 넣으면 도착 시각과 CREW REST 계산에 반영됩니다. Trip보다 짧으면 경고합니다.</li>
 <li><b>REFILE POINT</b>: 지점 아래에 리파일 지점→목적지 RQRD 연료와 리파일 지점 예상 연료, 여유. <b>REFILE 공항</b>: 첫 줄 리파일 공항, 둘째 줄 교체 공항.</li>
 <li>교체공항은 도착 아래에 거리·시간·항로와 함께 나옵니다. 공항 코드를 누르면 이름과 거리가 보입니다.</li>
@@ -135,6 +135,7 @@ th{background:var(--card2)}
 </ul>
 <h3>경로 · ERA · EDTO</h3>
 <ul>
+<li><b>PACOTS TRACK</b>(태평양 비행만): 경로가 NOTAM TDM 트랙과 같으면 트랙 번호, 아니면 Random. NOPAC 항로를 쓰면 함께 표시합니다.</li>
 <li>경로 아래 ERA 목록은 경로에서의 거리와 평균 이격을 보여 줍니다. 평균보다 가까운 공항은 주황색입니다. 공항을 누르면 정보가 나옵니다.</li>
 <li><b>EDTO</b> 비행이면 EEP, ETP(전부), EXP의 좌표·공항·Flight time ➝ UTC를 보여 주고, 공항 연결이 맞는지 확인합니다. 오른쪽에는 EDTO 공항 TAF를 적합 시간대 기준으로 강조합니다. EDTO가 아니면 “EDTO 비행 아님”으로 나옵니다.</li>
 </ul>
@@ -182,7 +183,7 @@ th{background:var(--card2)}
 <li>편조(2P/3P/2SET/5P 등)와 교대 횟수를 고르면 균등 분배로 교대표를 만듭니다. 시각은 5분 단위로 맞춥니다.</li>
 <li>±5분 버튼으로 조정하면 같은 조의 다음 근무에서 반대로 조정됩니다. 2SET은 첫 근무를 2시간 이상으로 합니다.</li>
 <li>시간 기준(출발지/UTC/도착지)을 고를 수 있고, 도착지 현지 시각 열(UTC+?)이 함께 나옵니다.</li>
-<li><b>👥 승무원 명단 PDF 추가</b>: cwpCrewRosterReport PDF를 넣으면 이 비행의 조종사가 자동으로 들어갑니다. 한글 이름을 지정해 둘 수 있습니다. 저장된 명단의 월이 <code>2612 자료있음</code>처럼 표시되고, 지난달 자료뿐이면 <b>최신자료 추가 필요</b>가 나옵니다. 명단은 이전 달·이번 달·다음 달 3개월치를 보관하고, 사번별 한글 이름은 계속 저장됩니다.</li>
+<li><b>👥 승무원 명단 PDF 추가</b>: cwpCrewRosterReport PDF를 넣으면 이 비행의 조종사가 자동으로 들어갑니다. 한글 이름을 지정해 둘 수 있고, <b>⇪ 한글 이름 내보내기 / ⇩ 가져오기</b>로 iCloud Drive의 <code>crew_korean_names.csv</code>를 통해 다른 기기·PC·스케줄표 변환 앱과 함께 씁니다. 저장된 명단의 월이 <code>2612 자료있음</code>처럼 표시되고, 지난달 자료뿐이면 <b>최신자료 추가 필요</b>가 나옵니다. 명단은 이전 달·이번 달·다음 달 3개월치를 보관하고, 사번별 한글 이름은 계속 저장됩니다.</li>
 <li><b>교대표 복사 (그림+글자)</b>: 막대그림과 표를 한 장의 그림과 글자로 복사합니다. 아이패드에서 바로 복사가 막히면 그림이 크게 뜨니 길게 눌러 복사·저장하세요.</li>
 </ul>
 
@@ -249,6 +250,8 @@ th{background:var(--card2)}
 <h2 id="history">12. 버전 기록</h2>
 <table>
 <tr><th style="width:84px">버전</th><th>추가·변경 사항</th></tr>
+<tr><td class="ver">v4.2</td><td>ATD 입력(도착 시각·CREW REST 이륙 시각 반영) · 한글 이름 CSV 내보내기/가져오기(iCloud Drive, PC 저장 위치 선택, SKD 앱과 공유)</td></tr>
+<tr><td class="ver">v4.1</td><td>PACOTS TRACK 표시(트랙/Random, NOPAC 항로) · EDTO CFR·FOB 설명 · EDTO 공항 기상 3글자 코드</td></tr>
 <tr><td class="ver">v4.0</td><td>ROUTE MAP EDTO 원(EEP·EXP 공항 60분 Threshold, ETP 공항 인가 EDTO 거리, 교범 5.13 기준) · 기종 자동 인식과 수동 선택 · 2026-12-17부 변경 값 자동 적용</td></tr>
 <tr><td class="ver">v3.9</td><td>운항 정보: 엔진·회사 경로 삭제 · CFP PLAN 강조 · 거리 (NM) 제목 · 화물 (LBS/KG) · REFILE POINT/공항 전체 폭 표시</td></tr>
 <tr><td class="ver">v3.8</td><td>AMM 자동 다운로드(인터넷 연결 시, 안 받은 공항만, 끊기면 자주 재시도) · 다운로드 중/다운로드 버튼과 중지 · 전송·저장 용량 표시 · 업데이트해도 AMM 보관 · 받은 날짜와 다시 받기 기준(개월) · OFP 아래 AMM 버튼 삭제 · 추가 연료 원래 값 가시성 · APMS % 표시 · REFILE POINT RQRD/예상 연료 · REFILE 공항 두 줄 표시 · 명단 3개월 보관</td></tr>

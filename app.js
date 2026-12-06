@@ -181,7 +181,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const gate = opt.gate ? `<label class="gate" title="\uAC8C\uC774\uD2B8 \uBC88\uD638 \uC785\uB825"><span>GATE</span><em class="gsrc" data-gs="${esc(ic)}"></em><input type="text" data-gate="${esc(ic)}" maxlength="5" value="${esc(LS.get(gateKey2(ic), ""))}" placeholder="\u2014" autocomplete="off" inputmode="text"></label>` : "";
     return `<div class="aprow${opt.alt ? " alt" : ""}"><div class="role">${role}</div>
     <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>${enName(ic) ? '<div class="en">' + esc(enName(ic)) + "</div>" : ""}
-      <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.note || ""}</div>${gate}</div>`;
+      <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.atd ? (() => {
+      const a2 = atdMs2();
+      return '<label class="atd" title="\uC2E4\uC81C \uCD9C\uBC1C \uC2DC\uAC01(UTC) \xB7 \uB123\uC73C\uBA74 \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uCD9C\uBC1C \uC2DC\uAC01\uC774 \uBC14\uB01D\uB2C8\uB2E4"><span>ATD</span><input type="text" id="atdIn" inputmode="numeric" maxlength="5" placeholder="HHMM" value="' + esc(LS.get(atdKey2(), "") || "") + '" autocomplete="off"><span class="muted">Z</span>' + (a2 != null ? '<em class="mono">' + ltFull(a2, offOf2(tz, a2)) + " LT \xB7 " + (a2 - S.ofp.etd.getTime() >= 0 ? "+" : "\u2212") + hmStr(Math.round(Math.abs(a2 - S.ofp.etd.getTime()) / 6e4)) + "</em>" : "") + "</label>";
+    })() : ""}${opt.note || ""}</div>${gate}</div>`;
   }, tafDate2 = function(dd, hh, mm, ref) {
     const r = new Date(ref);
     let y = r.getUTCFullYear(), mo = r.getUTCMonth();
@@ -242,8 +245,30 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, xfBurn2 = function(x) {
     const b = S.ofp.burnPer;
     return b && b.w ? Math.round(x * b.f / b.w) : 0;
+  }, pacotsInfo2 = function() {
+    const o = S.ofp;
+    const pac = o.wpts.some((w) => w.lon != null && (w.lon > 165 || w.lon < -165)) || o.wpts.some((w) => /^(KZAK|PAZA|NZZO|PHZH)$/.test(w.firEntry || "")) || (o.pacots || []).length && o.wpts.some((w) => w.lon != null && Math.abs(w.lon) > 150);
+    if (!pac) return null;
+    const toks = ((o.fplRoute || "") + " " + (o.routeStr || "")).replace(/\.\./g, " ").split(/\s+/).map((t) => t.split("/")[0]).filter(Boolean);
+    const ids = new Set(o.wpts.map((w) => w.id));
+    const seq = toks.concat([...ids]);
+    const inOrder = (pts) => {
+      let k = 0;
+      for (const t of toks) {
+        if (t === pts[k]) k++;
+        if (k === pts.length) return true;
+      }
+      return false;
+    };
+    const oce = o.wpts.find((w) => /^(KZAK|PAZA|RJJJ|NZZO)$/.test(w.firEntry || "")) || {};
+    const tAt = o.etd ? o.etd.getTime() + (oce.el || 0) * 6e4 : Date.now();
+    const cand = (o.pacots || []).filter((t) => inOrder(t.pts) || t.pts.every((p) => seq.includes(p)));
+    const best = cand.sort((a, b) => (a.from <= tAt && tAt <= a.to ? 0 : 1) - (b.from <= tAt && tAt <= b.to ? 0 : 1))[0];
+    const nopac = (o.airways || []).filter((a) => /^(R220|R580|A590|R591|G344)$/.test(a));
+    if (best) return { h: '<b class="mono">TRK ' + esc(best.id) + "</b>" + (best.from <= tAt && tAt <= best.to ? "" : ' <span class="muted" style="font-size:11px">(\uC2DC\uAC04 \uBC16)</span>') + (nopac.length ? ' <span class="muted pk" style="font-size:12px">NOPAC ' + esc(nopac.join(" ")) + "</span>" : "") };
+    return { h: "<b>Random</b>" + (nopac.length ? ' <span class="muted pk" style="font-size:12px">NOPAC ' + esc(nopac.join(" ")) + "</span>" : "") };
   }, renderInfo2 = function() {
-    const o = S.ofp, t0 = o.etd.getTime(), bm = briefMin2(), t1 = t0 + (bm != null ? bm : o.tripMin) * 6e4;
+    const o = S.ofp, t0 = o.etd.getTime(), bm = briefMin2(), t1 = depMs2() + (bm != null ? bm : o.tripMin) * 6e4;
     const FH = { "RAMP OUT": "hl-o", "RQD TAKEOFF": "hl-o", "FOD": "hl-g", "PLN TAKEOFF": "hl-g" };
     const XF = xfGet2(), xb = XF ? xfBurn2(XF) : 0;
     const upd = { "RAMP OUT": XF, "PLN TAKEOFF": XF, FOD: XF - xb, TOW: XF, TOF: XF, LDW: XF - xb };
@@ -317,6 +342,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const kv = [
       ["\uD56D\uACF5\uAE30", (o.acType || o.type) + " \xB7 " + o.reg],
       ["SELCAL", o.selcal],
+      ...pacotsInfo2() ? [["PACOTS TRACK", pacotsInfo2()]] : [],
       ["CFP PLAN", { h: '<span class="cfpno">' + esc(o.plan || "\u2013") + "</span>" }],
       ["\uAC70\uB9AC GND/AIR (NM)", fmtN(o.gnd) + " / " + fmtN(o.nam)],
       ["APMS", o.apms ? (o.apms.s === "P" ? "+" : "\u2212") + o.apms.v.toFixed(1) + " %" : "\u2013"],
@@ -345,7 +371,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("#info").innerHTML = `
   <div class="hero">
     <div class="legs">
-      ${apRow2("\uCD9C\uBC1C", o.dep, t0, { gate: true })}
+      ${apRow2("\uCD9C\uBC1C", o.dep, t0, { gate: true, atd: true })}
       <div class="trip"><span class="mono">${esc(S.fl)}</span><i></i><b class="mono">${hmStr(o.tripMin)}</b><span class="muted">TRIP</span><i></i>
         <label class="brief${bm != null ? " on" : ""}"><span>BRIEFING</span><input type="text" id="briefIn" inputmode="numeric" placeholder="h:mm" value="${bm != null ? hmStr(bm) : ""}" autocomplete="off"></label></div>
       <div class="briefw" id="briefW">${bm != null ? "\uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uBE44\uD589\uC2DC\uAC04\uC744 Briefing " + hmStr(bm) + " \uAE30\uC900\uC73C\uB85C \uACC4\uC0B0\uD569\uB2C8\uB2E4" : ""}</div>
@@ -382,6 +408,30 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (!v) liveFetch(true);
       gateTags2();
     });
+    {
+      const ai = $("#atdIn");
+      if (ai) {
+        ai.onkeydown = (e) => {
+          if (e.key === "Enter") ai.blur();
+        };
+        ai.onchange = () => {
+          const v = ai.value.replace(/[^0-9]/g, "");
+          if (v && !(/^\d{4}$/.test(v) && +v.slice(0, 2) < 24 && +v.slice(2) < 60)) {
+            toast2("ATD\uB294 UTC 4\uC790\uB9AC\uB85C \uB123\uC5B4\uC8FC\uC138\uC694 (\uC608: 0712)", true);
+            ai.value = LS.get(atdKey2(), "") || "";
+            return;
+          }
+          LS.set(atdKey2(), v || null);
+          CR.t0 = v || S.ofp.etdZ || "";
+          adj = [];
+          const y = window.pageYOffset;
+          renderInfo2();
+          renderCrew2();
+          window.scrollTo(0, y);
+          toast2(v ? "ATD " + v + "Z \uC801\uC6A9 \xB7 \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uCD9C\uBC1C \uC2DC\uAC01\uC744 \uBC14\uAFE8\uC2B5\uB2C8\uB2E4" : "ATD\uB97C \uC9C0\uC6E0\uC2B5\uB2C8\uB2E4 \xB7 ETD \uAE30\uC900\uC73C\uB85C \uB3CC\uC544\uAC11\uB2C8\uB2E4");
+        };
+      }
+    }
     {
       const et = $("#edType");
       if (et) et.onchange = () => {
@@ -422,6 +472,21 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       b.classList.add("sel");
       inf.innerHTML = '<b class="mono">' + esc(ic) + (a && a[3] ? " \xB7 " + esc(a[3]) : "") + "</b> " + esc(koName(ic)) + (enName(ic) ? ' <span class="muted">' + esc(enName(ic)) + "</span>" : "") + ' \u2014 \uACBD\uB85C\uC5D0\uC11C <b class="mono">' + (b.dataset.ed ? b.dataset.ed + " NM" : "?") + "</b>";
     });
+  }, atdKey2 = function() {
+    return "fb_atd_" + S.fl + "_" + dmy(S.ofp.etd.getTime());
+  }, atdMs2 = function() {
+    if (!S) return null;
+    const v = LS.get(atdKey2(), "");
+    const m = /^(\d{2})(\d{2})$/.exec(v || "");
+    if (!m) return null;
+    const e = S.ofp.etd.getTime(), d = new Date(e);
+    let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), +m[1], +m[2]);
+    if (t - e > 12 * 36e5) t -= 864e5;
+    else if (e - t > 12 * 36e5) t += 864e5;
+    return t;
+  }, depMs2 = function() {
+    const a = atdMs2();
+    return a != null ? a : S.ofp.etd.getTime();
   }, briefKey2 = function() {
     return "fb_brief_" + S.fl + "_" + dmy(S.ofp.etd.getTime());
   }, briefMin2 = function() {
@@ -430,7 +495,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     return v != null && v > 0 ? v : null;
   }, etaEff2 = function() {
     const bm = briefMin2();
-    return S.ofp.etd.getTime() + (bm != null ? bm : S.ofp.tripMin) * 6e4;
+    return depMs2() + (bm != null ? bm : S.ofp.tripMin) * 6e4;
   }, toast2 = function(m, warn) {
     let e = $("#toast");
     if (!e) {
@@ -614,11 +679,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         lbl = "\uD1B5\uACFC \xB11\uC2DC\uAC04 " + hhmm(a) + "\u2013" + hhmm(b) + "Z";
       }
       const w = o.wx.find((x) => x.icao === ic && x.kind === "TAF") || o.wx.find((x) => x.icao === ic);
-      return '<div class="edwx"><div class="edwh"><b class="mono">' + esc(ic) + '</b> <span class="muted">' + esc(koName(ic) || "") + '</span><span class="tag">' + lbl + "</span></div>" + (w ? wxEntry2(w, a, b, true) : '<div class="muted">OFP\uC5D0 \uAE30\uC0C1 \uC790\uB8CC \uC5C6\uC74C</div>') + "</div>";
+      return '<div class="edwx"><div class="edwh"><b class="mono">' + esc(ic) + "</b>" + ((AP[ic] || [])[3] ? ' <span class="mono wxiata">' + esc(AP[ic][3]) + "</span>" : "") + ' <span class="muted">' + esc(koName(ic) || "") + '</span><span class="tag">' + lbl + "</span></div>" + (w ? wxEntry2(w, a, b, true) : '<div class="muted">OFP\uC5D0 \uAE30\uC0C1 \uC790\uB8CC \uC5C6\uC74C</div>') + "</div>";
     }).join("");
     const body = rows.map((r) => '<div class="edr ed-' + r.k + (r.k === "ETP" && E.crit === r.n ? " crit" : "") + '"><span class="mono edk">' + esc(r.id) + '</span><span class="mono edc">' + r.c + '</span><span class="mono eda">' + esc(r.ap || "\u2014") + '</span><span class="mono edt">' + (r.el != null ? "<span>" + elS(r.el) + '</span><span class="edar">\u279D</span><span>' + utc(r.el) + "</span>" : "") + "</span>" + (r.extra ? '<span class="muted ede">' + esc(r.extra) + "</span>" : "") + (r.note ? '<span class="ede edn' + (r.note[0] === "\u26A0" ? " warn" : "") + '">' + esc(r.note) + "</span>" : "") + "</div>").join("");
+    const cfrNote = rows.some((r) => r.k === "ETP" && /CFR/.test(r.extra || "")) ? '<div class="edfn muted">CFR = Critical Fuel Required (EDTO \uC784\uACC4 \uC5F0\uB8CC: Critical Point\uC5D0\uC11C ERA\uAE4C\uC9C0 \uD68C\uD56D\uC5D0 \uD544\uC694\uD55C \uC5F0\uB8CC) \xB7 FOB = Fuel On Board (\uADF8 \uC9C0\uC810 \uC608\uC0C1 \uD0D1\uC7AC \uC5F0\uB8CC)</div>' : "";
     const thead = body ? '<div class="edr edhd"><span></span><span></span><span></span><span class="edt"><span>Flight time</span><span></span><span>UTC</span></span></div>' : "";
-    return '<div class="edtowrap"><div class="edtolist"><div class="edh">' + head + "</div>" + thead + (body || '<div class="muted">EDTO \uC9C0\uC810 \uC815\uBCF4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>') + "</div>" + (wxh ? '<div class="edtowx"><div class="edh"><b>EDTO \uACF5\uD56D \uAE30\uC0C1</b><span class="muted edsu">\uC8FC\uD669 = EDTO \uC81C\uBAA9 \uC606 \uACF5\uD56D\uBCC4 \uC2DC\uAC04\uB300\uC5D0 \uD574\uB2F9\uD558\uB294 TAF \uC904</span></div>' + wxh + "</div>" : "") + "</div>";
+    return '<div class="edtowrap"><div class="edtolist"><div class="edh">' + head + "</div>" + thead + (body || '<div class="muted">EDTO \uC9C0\uC810 \uC815\uBCF4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>') + cfrNote + "</div>" + (wxh ? '<div class="edtowx"><div class="edh"><b>EDTO \uACF5\uD56D \uAE30\uC0C1</b><span class="muted edsu">\uC8FC\uD669 = EDTO \uC81C\uBAA9 \uC606 \uACF5\uD56D\uBCC4 \uC2DC\uAC04\uB300\uC5D0 \uD574\uB2F9\uD558\uB294 TAF \uC904</span></div>' + wxh + "</div>" : "") + "</div>";
   }, eraListHtml2 = function() {
     const R = S.A.route.dense, list = S.N.places.filter((p) => p.sec === "ERA");
     if (!list.length) return '<div class="eralist"><b>ERA</b><span class="muted">\uC5C6\uC74C</span></div>';
@@ -1583,13 +1649,81 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (!ms.length) return "";
     const d = /* @__PURE__ */ new Date(), now = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), last2 = ms[ms.length - 1];
     return '<span class="rosym">' + ms.map((m) => m.slice(2, 4) + m.slice(5, 7)).join(" \xB7 ") + " \uC790\uB8CC\uC788\uC74C</span>" + (last2 < now ? '<span class="rosold">\uCD5C\uC2E0\uC790\uB8CC \uCD94\uAC00 \uD544\uC694</span>' : "");
+  }, csvCell2 = function(v) {
+    v = String(v == null ? "" : v);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }, csvParse2 = function(t) {
+    const R = [];
+    let r = [], c = "", q = false;
+    t = t.replace(/^﻿/, "");
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) {
+        if (ch === '"') {
+          if (t[i + 1] === '"') {
+            c += '"';
+            i++;
+          } else q = false;
+        } else c += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === "," || ch === "	" || ch === ";") {
+        r.push(c);
+        c = "";
+      } else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && t[i + 1] === "\n") i++;
+        r.push(c);
+        R.push(r);
+        r = [];
+        c = "";
+      } else c += ch;
+    }
+    if (c || r.length) {
+      r.push(c);
+      R.push(r);
+    }
+    return R.filter((x) => x.some((v) => v.trim()));
+  }, knRows2 = function() {
+    const en = {};
+    ROS.flights.forEach((f) => (f.crew || []).forEach((c) => {
+      if (c.id && c.name) en[c.id] = c.name;
+    }));
+    const m = LS.get("fb_kname_en", {});
+    Object.assign(m, en);
+    LS.set("fb_kname_en", m);
+    return Object.keys(KNAME).sort().map((id) => [id, m[id] || "", KNAME[id]]);
+  }, knImport2 = function(text) {
+    const R = csvParse2(text);
+    if (!R.length) return 0;
+    let iId = 0, iEn = 1, iKo = 2, st = 0;
+    const h = R[0].map((x) => x.trim());
+    if (h.some((x) => /사번|ID|EMPL/i.test(x))) {
+      st = 1;
+      iId = h.findIndex((x) => /사번|ID|EMPL/i.test(x));
+      const k = h.findIndex((x) => /한글|KOR/i.test(x));
+      if (k >= 0) iKo = k;
+      const e = h.findIndex((x) => /영문|ENG|NAME/i.test(x) && !/한글|KOR/i.test(x));
+      iEn = e >= 0 ? e : -1;
+      if (k < 0) iKo = h.length - 1;
+    }
+    const en = LS.get("fb_kname_en", {});
+    let n = 0;
+    for (const r of R.slice(st)) {
+      const id = (r[iId] || "").trim(), ko = (r[iKo] || "").trim();
+      if (!/^\d{4,10}$/.test(id) || !ko) continue;
+      KNAME[id] = ko;
+      if (iEn >= 0 && (r[iEn] || "").trim()) en[id] = r[iEn].trim();
+      n++;
+    }
+    LS.set("fb_kname", KNAME);
+    LS.set("fb_kname_en", en);
+    return n;
   }, rosterPanel2 = function() {
     const f = ROS.cur;
     if (!f) return "";
     return '<details class="rosp" open><summary>' + esc(f.fl) + " " + esc(f.from) + "\u2192" + esc(f.to) + " \xB7 " + esc(f.std) + " LT \uCD9C\uBC1C \xB7 \uC2B9\uBB34\uC6D0 " + f.crew.length + '\uBA85 (\uD55C\uAE00 \uC774\uB984\uC744 \uB123\uC73C\uBA74 \uB2E4\uC74C\uBD80\uD130 \uC790\uB3D9\uC73C\uB85C \uD55C\uAE00\uB85C \uD45C\uC2DC)</summary><div class="scroll"><table><tr><th>\uC9C1\uCC45</th><th>\uADFC\uBB34</th><th>\uCF54\uB4DC</th><th>\uC0AC\uBC88</th><th>\uC774\uB984</th><th>\uD55C\uAE00 \uC774\uB984</th></tr>' + f.crew.map((c) => "<tr" + (c.duty !== "FLY" ? ' class="muted"' : "") + "><td>" + esc(c.rank) + "</td><td>" + esc(c.duty) + '</td><td class="mono">' + esc(c.code) + (CODE2ROLE[c.code] && c.duty === "FLY" ? " \u2192 " + CODE2ROLE[c.code] : "") + '</td><td class="mono">' + esc(c.id) + "</td><td>" + esc(c.name) + '</td><td><input type="text" data-kn="' + esc(c.id) + '" value="' + esc(KNAME[c.id] || "") + '" placeholder="\uD55C\uAE00 \uC774\uB984" style="width:120px;min-height:34px;padding:4px 8px"></td></tr>').join("") + "</table></div></details>";
   }, crewFromOfp2 = function() {
-    const o = S.ofp, bm = briefMin2();
-    CR.t0 = o.etdZ || "";
+    const o = S.ofp, bm = briefMin2(), at = LS.get(atdKey2(), "");
+    CR.t0 = /^\d{4}$/.test(at || "") ? at : o.etdZ || "";
     CR.dur = bm != null ? hmStr(bm) : o.tripMin != null ? hmStr(o.tripMin) : "";
     adj = [];
   }, crewPlan2 = function() {
@@ -1651,15 +1785,25 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     <div class="fmt">${Object.entries(FMT).map(([k, v]) => `<button data-fmt="${k}" class="${CR.fmt === k ? "on" : ""}">${v.t}</button>`).join("")}</div>
     ${f.mid ? `<div class="ctl">
       <label>\uAD50\uB300 \uD69F\uC218 (1\uC778\uB2F9 \uD734\uC2DD)<select id="crR"><option value="1"${CR.rounds === 1 ? " selected" : ""}>1\uD68C (\uBC18\uBC18)</option><option value="2"${CR.rounds === 2 ? " selected" : ""}>2\uD68C</option><option value="3"${CR.rounds === 3 ? " selected" : ""}>3\uD68C</option></select></label>
-      <label>\uC774\uB959 \uC2DC\uAC01 Z (ETD \uAE30\uC900)<input type="text" id="crT0" inputmode="numeric" value="${esc(CR.t0)}" placeholder="1940"></label>
+      <label>\uC774\uB959 \uC2DC\uAC01 Z (${S && /^\d{4}$/.test(LS.get(atdKey2(), "") || "") ? "ATD \uAE30\uC900" : "ETD \uAE30\uC900"})<input type="text" id="crT0" inputmode="numeric" value="${esc(CR.t0)}" placeholder="1940"></label>
       <label>\uBE44\uD589\uC2DC\uAC04 (${S && briefMin2() != null ? "BRIEFING" : "OFP TRIP"})<input type="text" id="crDur" inputmode="numeric" value="${esc(CR.dur)}" placeholder="11:34"></label>
       <label>\uAD50\uB300 \uC2DC\uAC01 \uD45C\uC2DC \uAE30\uC900<select id="crB">${bOpts.map(([k, t]) => `<option value="${k}"${CR.basis === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
       ${f.mid.length > 1 ? `<label style="flex-direction:row;align-items:center;gap:6px;min-height:40px"><input type="checkbox" id="crSw"${CR.swap ? " checked" : ""}>\uD734\uC2DD \uC21C\uC11C \uBC14\uAFB8\uAE30</label>` : ""}
       <button class="btn" id="crReset">\uC218\uB3D9 \uC870\uC815 \uCD08\uAE30\uD654</button><button class="btn" id="crCopy">\uAD50\uB300\uD45C \uBCF5\uC0AC (\uADF8\uB9BC+\uAE00\uC790)</button></div>` : ""}
-    <div class="rost"><label class="btn copy" for="rosFile">\u{1F465} \uC2B9\uBB34\uC6D0 \uBA85\uB2E8 PDF \uCD94\uAC00</label><input type="file" id="rosFile" accept="application/pdf,.pdf" hidden>${rosterMonths2()}<span class="muted" id="rosMsg">${esc(ROS.msg || "cwpCrewRosterReport PDF\uB97C \uB123\uC73C\uBA74 \uC774 \uBE44\uD589\uC758 \uC870\uC885\uC0AC\uAC00 \uC790\uB3D9\uC73C\uB85C \uB4E4\uC5B4\uAC11\uB2C8\uB2E4")}</span></div>
+    <div class="rost"><label class="btn copy" for="rosFile">\u{1F465} \uC2B9\uBB34\uC6D0 \uBA85\uB2E8 PDF \uCD94\uAC00</label><input type="file" id="rosFile" accept="application/pdf,.pdf" hidden>${rosterMonths2()}<button class="btn copy" id="knEx" title="\uC0AC\uBC88\xB7\uC601\uBB38\xB7\uD55C\uAE00 \uC774\uB984\uC744 CSV \uD30C\uC77C\uB85C \uC800\uC7A5 (iCloud Drive\uC5D0 \uC800\uC7A5\uD558\uBA74 \uB2E4\uB978 \uC544\uC774\uD328\uB4DC\xB7SKD \uC571\uC5D0\uC11C \uAC00\uC838\uC624\uAE30)">\u21EA \uD55C\uAE00 \uC774\uB984 \uB0B4\uBCF4\uB0B4\uAE30</button><label class="btn copy" for="knFile" title="CSV \uD30C\uC77C\uC5D0\uC11C \uD55C\uAE00 \uC774\uB984 \uAC00\uC838\uC624\uAE30">\u21E9 \uAC00\uC838\uC624\uAE30</label><input type="file" id="knFile" accept=".csv,text/csv,text/plain,text/comma-separated-values" hidden><span class="muted" id="rosMsg">${esc(ROS.msg || "cwpCrewRosterReport PDF\uB97C \uB123\uC73C\uBA74 \uC774 \uBE44\uD589\uC758 \uC870\uC885\uC0AC\uAC00 \uC790\uB3D9\uC73C\uB85C \uB4E4\uC5B4\uAC11\uB2C8\uB2E4")}</span></div>
     ${rosterPanel2()}
     <div class="names">${f.crew.map((k) => `<label>${ROLE[k][0]}<input type="text" data-nm="${k}" value="${esc(names[k] || "")}" placeholder="\uC774\uB984" autocomplete="off"></label>`).join("")}</div>
     <div id="crOut"></div>`;
+    $("#knEx").onclick = () => knExport();
+    $("#knFile").onchange = async (e) => {
+      const fl = e.target.files[0];
+      e.target.value = "";
+      if (fl) {
+        const n = knImport2(await fl.text());
+        toast2(n ? "\uD55C\uAE00 \uC774\uB984 " + n + "\uBA85\uC744 \uAC00\uC838\uC654\uC2B5\uB2C8\uB2E4" : "\uAC00\uC838\uC62C \uC774\uB984\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4", !n);
+        renderCrew2();
+      }
+    };
     $("#rosFile").onchange = async (e) => {
       const fl = e.target.files[0];
       e.target.value = "";
@@ -1887,10 +2031,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ov.classList.add("open");
     document.body.style.overflow = "hidden";
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v4.0";
+  const APP_VER = "v4.2";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -2704,6 +2848,47 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       ROS.msg = "\uBA85\uB2E8\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: " + e.message;
     }
     renderCrew2();
+  }
+  async function knExport() {
+    const rows = knRows2();
+    if (!rows.length) {
+      toast2("\uC800\uC7A5\uB41C \uD55C\uAE00 \uC774\uB984\uC774 \uC5C6\uC2B5\uB2C8\uB2E4", 1);
+      return;
+    }
+    const nm = "crew_korean_names.csv";
+    const txt = "\uFEFF" + [["\uC0AC\uBC88", "\uC601\uBB38 \uC774\uB984", "\uD55C\uAE00 \uC774\uB984"]].concat(rows).map((r) => r.map(csvCell2).join(",")).join("\r\n") + "\r\n";
+    const blob = new Blob([txt], { type: "text/csv;charset=utf-8" });
+    if (window.showSaveFilePicker && !(navigator.maxTouchPoints > 1)) {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: nm, types: [{ description: "CSV", accept: { "text/csv": [".csv"] } }] });
+        const w = await h.createWritable();
+        await w.write(blob);
+        await w.close();
+        toast2(rows.length + "\uBA85\uC744 " + h.name + "\uC5D0 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    try {
+      const f = new File([blob], nm, { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [f] }) && navigator.maxTouchPoints > 1) {
+        await navigator.share({ files: [f], title: nm });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nm;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(a.href);
+    }, 3e3);
+    toast2(rows.length + "\uBA85\uC744 " + nm + "\uB85C \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
   }
   const who = (k) => (names[k] || "").trim() || ROLE[k][1];
   async function copyCrew(btn) {
