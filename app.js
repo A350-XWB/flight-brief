@@ -183,7 +183,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>${enName(ic) ? '<div class="en">' + esc(enName(ic)) + "</div>" : ""}
       <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.atd ? (() => {
       const a2 = atdMs2();
-      return '<label class="atd" title="\uC2E4\uC81C \uCD9C\uBC1C \uC2DC\uAC01(UTC) \xB7 \uB123\uC73C\uBA74 \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uCD9C\uBC1C \uC2DC\uAC01\uC774 \uBC14\uB01D\uB2C8\uB2E4"><span>ATD</span><input type="text" id="atdIn" inputmode="numeric" maxlength="5" placeholder="HMM/HHMM" value="' + esc(LS.get(atdKey2(), "") || "") + '" autocomplete="off"><span class="muted">Z</span>' + (a2 != null ? '<em class="mono">' + ltFull(a2, offOf2(tz, a2)) + " LT \xB7 " + (a2 - S.ofp.etd.getTime() >= 0 ? "+" : "\u2212") + hmStr(Math.round(Math.abs(a2 - S.ofp.etd.getTime()) / 6e4)) + "</em>" : "") + "</label>";
+      return '<label class="atd" title="\uC2E4\uC81C \uCD9C\uBC1C \uC2DC\uAC01(UTC) \xB7 \uB123\uC73C\uBA74 \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uCD9C\uBC1C \uC2DC\uAC01\uC774 \uBC14\uB01D\uB2C8\uB2E4"><span>ATD</span><input type="text" id="atdIn" inputmode="numeric" maxlength="5" placeholder="HMM" value="' + esc(LS.get(atdKey2(), "") || "") + '" autocomplete="off"><span class="muted">Z</span>' + (a2 != null ? '<em class="mono">' + ltFull(a2, offOf2(tz, a2)) + " LT \xB7 " + (a2 - S.ofp.etd.getTime() >= 0 ? "+" : "\u2212") + hmStr(Math.round(Math.abs(a2 - S.ofp.etd.getTime()) / 6e4)) + "</em>" : "") + "</label>";
     })() : ""}${opt.note || ""}</div>${gate}</div>`;
   }, tafDate2 = function(dd, hh, mm, ref) {
     const r = new Date(ref);
@@ -1055,8 +1055,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       b.textContent = "\u2191 \uD575\uC2EC \uCCB4\uD06C\uB85C";
       document.body.appendChild(b);
       b.onclick = () => {
-        const k = $("#keylist");
-        if (k) k.scrollIntoView({ block: "start" });
+        const a = document.querySelector('.top nav a[href="#s3"]');
+        if (a) a.click();
         backBtn2(false);
       };
     }
@@ -2065,11 +2065,272 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("#helpF").src = "help.html?v=" + encodeURIComponent(APP_VER) + "#" + (hash || "toc");
     ov.classList.add("open");
     document.body.style.overflow = "hidden";
+  }, memoFk2 = function() {
+    return S ? S.fl + "_" + dmy(S.ofp.etd.getTime()) : null;
+  }, memoTk2 = function() {
+    return MEMO.scope === "fl" && memoFk2() ? "fb_memo_" + memoFk2() : "fb_memo_all";
+  }, memoIk2 = function() {
+    return MEMO.scope === "fl" && memoFk2() ? "ink_" + memoFk2() : "ink_all";
+  }, memoSync2 = function() {
+    if (!S && MEMO.scope === "fl") MEMO.scope = "all";
+    if (S) MEMO.scope = "fl";
+    memoDotUpd();
+    if ($("#memoOv") && $("#memoOv").classList.contains("open")) memoLoad();
+  }, memoBuild2 = function() {
+    let ov = $("#memoOv");
+    if (ov) return ov;
+    ov = document.createElement("div");
+    ov.id = "memoOv";
+    ov.innerHTML = `<div class="mmhead"><b>\u{1F4DD} \uBA54\uBAA8</b><div class="seg" id="mmScope"><button data-s="fl"></button><button data-s="all">\uACF5\uD1B5 \uBA54\uBAA8</button></div>
+   <div class="seg" id="mmMode"><button data-m="txt">\u270F\uFE0F \uAE00\uC790</button><button data-m="ink">\u{1F58A} \uC190\uAE00\uC528</button></div><button class="btn copy" id="mmX">\uB2EB\uAE30</button></div>
+   <div class="mmsub muted" id="mmSub"></div>
+   <div class="mmbody" id="mmTxtW"><textarea id="mmTxt" placeholder="\uC5EC\uAE30\uC5D0 \uC801\uC73C\uC138\uC694. \uD39C\uC2AC\uB85C \uC368\uB3C4 \uAE00\uC790\uB85C \uBC14\uB01D\uB2C8\uB2E4(\uC190\uAE00\uC528 \uC785\uB825). \uC4F0\uB294 \uB300\uB85C \uC774 \uAE30\uAE30\uC5D0 \uC790\uB3D9 \uC800\uC7A5\uB429\uB2C8\uB2E4." spellcheck="false"></textarea></div>
+   <div class="mmbody" id="mmInkW"><div class="inkbar">
+     <button data-c="auto" class="cdot" title="\uAE30\uBCF8\uC0C9"><i style="background:var(--ink)"></i></button><button data-c="#ff4d6d" class="cdot" title="\uBE68\uAC15"><i style="background:#ff4d6d"></i></button><button data-c="#2f9bff" class="cdot" title="\uD30C\uB791"><i style="background:#2f9bff"></i></button><button data-c="#ffb547" class="cdot" title="\uC8FC\uD669"><i style="background:#ffb547"></i></button>
+     <button data-t="erase" id="mmEr" title="\uC120 \uC9C0\uC6B0\uAC1C">\uC9C0\uC6B0\uAC1C</button><button id="mmUndo" title="\uB418\uB3CC\uB9AC\uAE30">\u21B6</button>
+     <span class="pg"><button id="mmPrev">\u25C0</button><span id="mmPg" class="mono"></span><button id="mmNext">\u25B6</button><button id="mmAdd" title="\uC0C8 \uD398\uC774\uC9C0">\uFF0B</button></span>
+     <button id="mmClr" class="danger">\uD398\uC774\uC9C0 \uC9C0\uC6B0\uAE30</button></div>
+     <div class="inkwrap" id="mmInkBox"><canvas id="mmCv"></canvas></div>
+     <div class="muted mmhint">\uD39C\uC2AC\uB85C \uC4F0\uBA74 \uC190\uBC14\uB2E5\xB7\uC190\uAC00\uB77D \uD130\uCE58\uB294 \uBB34\uC2DC\uD569\uB2C8\uB2E4. \uD39C\uC2AC\uC774 \uC5C6\uC73C\uBA74 \uC190\uAC00\uB77D\xB7\uB9C8\uC6B0\uC2A4\uB85C \uADF8\uB824\uC9D1\uB2C8\uB2E4.</div></div>`;
+    document.body.appendChild(ov);
+    $("#mmX").onclick = () => {
+      memoSaveTxt2();
+      ov.classList.remove("open");
+      memoDotUpd();
+    };
+    $("#mmScope").onclick = (e) => {
+      const b = e.target.closest("[data-s]");
+      if (!b || b.disabled) return;
+      memoSaveTxt2();
+      MEMO.scope = b.dataset.s;
+      memoLoad();
+    };
+    $("#mmMode").onclick = (e) => {
+      const b = e.target.closest("[data-m]");
+      if (!b) return;
+      memoSaveTxt2();
+      MEMO.mode = b.dataset.m;
+      LS.set("fb_memo_mode", MEMO.mode);
+      memoLoad();
+    };
+    const ta = $("#mmTxt");
+    ta.oninput = () => {
+      clearTimeout(MEMO.t);
+      MEMO.t = setTimeout(memoSaveTxt2, 400);
+    };
+    ta.onblur = memoSaveTxt2;
+    ov.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => {
+      MEMO.pen = b.dataset.c;
+      MEMO.tool = "pen";
+      inkBar2();
+    });
+    $("#mmEr").onclick = () => {
+      MEMO.tool = MEMO.tool === "erase" ? "pen" : "erase";
+      inkBar2();
+    };
+    $("#mmUndo").onclick = () => {
+      const u = MEMO.undo.pop();
+      if (!u) return;
+      const pg = MEMO.ink.pages[u.p];
+      if (u.add) pg.splice(pg.indexOf(u.add), 1);
+      else if (u.rm) u.rm.forEach((x) => pg.push(x));
+      else if (u.all) MEMO.ink.pages[u.p] = u.all;
+      MEMO.page = u.p;
+      inkSave2();
+      inkDraw2();
+    };
+    $("#mmPrev").onclick = () => {
+      if (MEMO.page > 0) {
+        MEMO.page--;
+        inkDraw2();
+      }
+    };
+    $("#mmNext").onclick = () => {
+      if (MEMO.page < MEMO.ink.pages.length - 1) {
+        MEMO.page++;
+        inkDraw2();
+      }
+    };
+    $("#mmAdd").onclick = () => {
+      MEMO.ink.pages.push([]);
+      MEMO.page = MEMO.ink.pages.length - 1;
+      inkSave2();
+      inkDraw2();
+    };
+    $("#mmClr").onclick = (e) => {
+      const b = e.currentTarget;
+      if (!b.classList.contains("arm")) {
+        b.classList.add("arm");
+        b.textContent = "\uD55C \uBC88 \uB354 \uB204\uB974\uBA74 \uC9C0\uC6C1\uB2C8\uB2E4";
+        setTimeout(() => {
+          b.classList.remove("arm");
+          b.textContent = "\uD398\uC774\uC9C0 \uC9C0\uC6B0\uAE30";
+        }, 2500);
+        return;
+      }
+      b.classList.remove("arm");
+      b.textContent = "\uD398\uC774\uC9C0 \uC9C0\uC6B0\uAE30";
+      const pg = MEMO.ink.pages[MEMO.page];
+      if (!pg.length) return;
+      MEMO.undo.push({ p: MEMO.page, all: pg.slice() });
+      MEMO.ink.pages[MEMO.page] = [];
+      inkSave2();
+      inkDraw2();
+    };
+    inkInit2();
+    window.addEventListener("resize", () => {
+      if (!ov.classList.contains("open")) return;
+      memoTop2();
+      if (MEMO.mode === "ink") inkDraw2();
+    });
+    return ov;
+  }, memoTop2 = function() {
+    const ov = $("#memoOv");
+    if (ov) ov.style.top = Math.ceil(($(".top") || {}).getBoundingClientRect ? $(".top").getBoundingClientRect().bottom : hdrH2()) + "px";
+  }, memoOpen2 = function() {
+    const ov = memoBuild2();
+    if (!S) MEMO.scope = "all";
+    memoTop2();
+    ov.classList.add("open");
+    memoLoad();
+  }, memoSaveTxt2 = function() {
+    const ta = $("#mmTxt");
+    if (!ta) return;
+    clearTimeout(MEMO.t);
+    const k = memoTk2(), v = ta.value;
+    if (v.trim()) LS.set(k, v);
+    else localStorage.removeItem(k);
+    memoDotUpd();
+  }, inkSave2 = function() {
+    const k = MEMO.ik;
+    if (!k) return;
+    if (MEMO.ink.pages.some((p) => p.length)) IDB.put(k, JSON.stringify(MEMO.ink));
+    else IDB.del(k);
+    memoDotUpd();
+  }, inkBar2 = function() {
+    const ov = $("#memoOv");
+    if (!ov) return;
+    ov.querySelectorAll("[data-c]").forEach((b) => b.classList.toggle("on", MEMO.tool === "pen" && b.dataset.c === MEMO.pen));
+    $("#mmEr").classList.toggle("on", MEMO.tool === "erase");
+    if (MEMO.ink) $("#mmPg").textContent = MEMO.page + 1 + " / " + MEMO.ink.pages.length;
+  }, inkCol2 = function(c) {
+    return c === "auto" ? getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#fff" : c;
+  }, inkDraw2 = function() {
+    const cv = $("#mmCv"), box = $("#mmInkBox");
+    if (!cv || !MEMO.ink) return;
+    const w = box.clientWidth, h = box.clientHeight, r = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) {
+      cv.width = Math.round(w * r);
+      cv.height = Math.round(h * r);
+      cv.style.width = w + "px";
+      cv.style.height = h + "px";
+    }
+    const g = cv.getContext("2d");
+    g.setTransform(r, 0, 0, r, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--line");
+    g.lineWidth = 1;
+    for (let y = 36; y < h; y += 36) {
+      g.beginPath();
+      g.moveTo(0, y + 0.5);
+      g.lineTo(w, y + 0.5);
+      g.stroke();
+    }
+    (MEMO.ink.pages[MEMO.page] || []).forEach((s) => inkStroke2(g, s, w));
+    inkBar2();
+  }, inkStroke2 = function(g, s, w) {
+    const P = s.p;
+    g.strokeStyle = inkCol2(s.c);
+    g.lineCap = g.lineJoin = "round";
+    if (P.length === 1) {
+      g.fillStyle = g.strokeStyle;
+      g.beginPath();
+      g.arc(P[0][0] * w, P[0][1] * w, s.w * (0.5 + P[0][2]) / 2, 0, 7);
+      g.fill();
+      return;
+    }
+    for (let i = 1; i < P.length; i++) {
+      g.lineWidth = s.w * (0.5 + (P[i][2] + P[i - 1][2]) / 2);
+      g.beginPath();
+      g.moveTo(P[i - 1][0] * w, P[i - 1][1] * w);
+      g.lineTo(P[i][0] * w, P[i][1] * w);
+      g.stroke();
+    }
+  }, inkInit2 = function() {
+    const cv = $("#mmCv");
+    let cur = null, rm = null;
+    const pt = (e) => {
+      const b = cv.getBoundingClientRect(), w = b.width;
+      const pr = e.pointerType === "pen" ? e.pressure || 0.5 : 0.5;
+      return [(e.clientX - b.left) / w, (e.clientY - b.top) / w, Math.max(0.1, Math.min(1, pr))];
+    };
+    const ok = (e) => {
+      if (e.pointerType === "pen") {
+        MEMO.penSeen = true;
+        return true;
+      }
+      return !(e.pointerType === "touch" && MEMO.penSeen);
+    };
+    const eraseAt = (e) => {
+      const b = cv.getBoundingClientRect(), w = b.width, x = e.clientX - b.left, y = e.clientY - b.top, pg = MEMO.ink.pages[MEMO.page];
+      for (let i = pg.length - 1; i >= 0; i--) if (pg[i].p.some((q) => Math.hypot(q[0] * w - x, q[1] * w - y) < 14)) rm.push(pg.splice(i, 1)[0]);
+    };
+    cv.addEventListener("pointerdown", (e) => {
+      if (!ok(e)) return;
+      e.preventDefault();
+      try {
+        cv.setPointerCapture(e.pointerId);
+      } catch (er) {
+      }
+      if (MEMO.tool === "erase") {
+        rm = [];
+        eraseAt(e);
+        inkDraw2();
+        return;
+      }
+      cur = { c: MEMO.pen, w: 2.6, p: [pt(e)] };
+      MEMO.ink.pages[MEMO.page].push(cur);
+      inkDraw2();
+    });
+    cv.addEventListener("pointermove", (e) => {
+      if (rm) {
+        eraseAt(e);
+        inkDraw2();
+        return;
+      }
+      if (!cur) return;
+      e.preventDefault();
+      const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      const g = cv.getContext("2d"), w = cv.getBoundingClientRect().width;
+      for (const x of ev.length ? ev : [e]) {
+        const q = pt(x), l = cur.p[cur.p.length - 1];
+        cur.p.push(q);
+        inkStroke2(g, { c: cur.c, w: cur.w, p: [l, q] }, w);
+      }
+    });
+    const end = () => {
+      if (cur) {
+        cur.p = cur.p.map((q) => [+q[0].toFixed(4), +q[1].toFixed(4), +q[2].toFixed(2)]);
+        MEMO.undo.push({ p: MEMO.page, add: cur });
+        cur = null;
+        inkSave2();
+      }
+      if (rm) {
+        if (rm.length) {
+          MEMO.undo.push({ p: MEMO.page, rm });
+          inkSave2();
+        }
+        rm = null;
+      }
+    };
+    cv.addEventListener("pointerup", end);
+    cv.addEventListener("pointercancel", end);
+    cv.addEventListener("lostpointercapture", end);
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2, memoFk = memoFk2, memoTk = memoTk2, memoIk = memoIk2, memoSync = memoSync2, memoBuild = memoBuild2, memoTop = memoTop2, memoOpen = memoOpen2, memoSaveTxt = memoSaveTxt2, inkSave = inkSave2, inkBar = inkBar2, inkCol = inkCol2, inkDraw = inkDraw2, inkStroke = inkStroke2, inkInit = inkInit2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v4.3";
+  const APP_VER = "v4.4";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -2092,6 +2353,25 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       try {
         const d = await this.open();
         d.transaction("kv", "readwrite").objectStore("kv").put(v, k);
+      } catch (e) {
+      }
+    },
+    async get(k) {
+      try {
+        const d = await this.open();
+        return await new Promise((res) => {
+          const r = d.transaction("kv").objectStore("kv").get(k);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(void 0);
+        });
+      } catch (e) {
+        return void 0;
+      }
+    },
+    async del(k) {
+      try {
+        const d = await this.open();
+        d.transaction("kv", "readwrite").objectStore("kv").delete(k);
       } catch (e) {
       }
     },
@@ -2303,6 +2583,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     const fl = (AIRLINE[ofp.flight.slice(0, 3)] || ofp.flight.slice(0, 3)) + ofp.flight.slice(3).replace(/^0+/, "");
     S.fl = fl;
+    setTimeout(() => {
+      try {
+        memoSync2();
+      } catch (e) {
+      }
+    }, 0);
     if (!fromCache) {
       const ok = LS.set("fb_last", { name, title: fl + " " + dmy(ofp.etd.getTime()), pages });
       names = { A: LS.get("fb_nameA", "") };
@@ -2955,13 +3241,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   };
   $("#helpNav").onclick = (e) => {
     e.preventDefault();
-    openHelp2("toc");
-  };
-  $("#newNav").onclick = (e) => {
-    e.preventDefault();
+    const fresh = LS.get("fb_seen_ver", "") !== APP_VER;
     LS.set("fb_seen_ver", APP_VER);
     $("#newDot").hidden = true;
-    openHelp2("new");
+    openHelp2(fresh ? "new" : "toc");
   };
   $("#newDot").hidden = LS.get("fb_seen_ver", "") === APP_VER;
   applyTheme2(LS.get("fb_theme", "night"));
@@ -3007,4 +3290,54 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     toast2("\uC800\uC7A5\uD574 \uB454 API \uD0A4\xB7\uC8FC\uC18C \uC124\uC815\uC744 \uBCF5\uAD6C\uD588\uC2B5\uB2C8\uB2E4");
   })();
+  const MEMO = { scope: "fl", mode: LS.get("fb_memo_mode", "txt"), ink: null, page: 0, pen: "auto", tool: "pen", penSeen: false, undo: [], t: 0 };
+  async function memoDotUpd() {
+    const d = $("#memoDot");
+    if (!d) return;
+    const fk = memoFk2();
+    if (!fk) {
+      d.hidden = true;
+      return;
+    }
+    const t = LS.get("fb_memo_" + fk, ""), ik = await IDB.get("ink_" + fk);
+    let has = !!(t && t.trim());
+    if (!has && ik) {
+      try {
+        has = JSON.parse(ik).pages.some((p) => p.length);
+      } catch (e) {
+      }
+    }
+    d.hidden = !has;
+  }
+  async function memoLoad() {
+    const fk = memoFk2(), sb = $('#mmScope [data-s="fl"]');
+    sb.textContent = fk ? "\uC774 \uD3B8 " + S.fl + " \xB7 " + dmy(S.ofp.etd.getTime()) : "\uC774 \uD3B8 \uBA54\uBAA8 (PDF \uC5F4\uBA74)";
+    sb.disabled = !fk;
+    if (!fk) MEMO.scope = "all";
+    $("#mmScope").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.s === MEMO.scope));
+    $("#mmMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === MEMO.mode));
+    $("#mmSub").textContent = MEMO.scope === "fl" ? "\uC774 \uD3B8\xB7\uB0A0\uC9DC\uC758 PDF\uB97C \uC5F4 \uB54C\uB9CC \uBCF4\uC774\uB294 \uBA54\uBAA8\uC785\uB2C8\uB2E4." : "\uC5B4\uB290 \uD3B8\uC744 \uC5F4\uC5B4\uB3C4 \uB298 \uBCF4\uC774\uB294 \uBA54\uBAA8\uC785\uB2C8\uB2E4.";
+    $("#mmTxtW").hidden = MEMO.mode !== "txt";
+    $("#mmInkW").hidden = MEMO.mode !== "ink";
+    $("#mmTxt").value = LS.get(memoTk2(), "") || "";
+    const raw = await IDB.get(memoIk2());
+    let ink = null;
+    try {
+      ink = raw ? JSON.parse(raw) : null;
+    } catch (e) {
+    }
+    MEMO.ink = ink && ink.pages && ink.pages.length ? ink : { pages: [[]] };
+    MEMO.ik = memoIk2();
+    MEMO.page = Math.min(MEMO.page, MEMO.ink.pages.length - 1);
+    MEMO.undo = [];
+    inkBar2();
+    if (MEMO.mode === "ink") requestAnimationFrame(inkDraw2);
+  }
+  $("#memoNav").onclick = (e) => {
+    e.preventDefault();
+    const ov = $("#memoOv");
+    if (ov && ov.classList.contains("open")) $("#mmX").click();
+    else memoOpen2();
+  };
+  memoDotUpd();
 }
