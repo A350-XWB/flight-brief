@@ -42,17 +42,11 @@ th{background:var(--card2)}
 <div class="top"><b>Flight Brief 사용설명서</b><a href="#new">✨ 새로운 기능</a><a href="#toc">목차</a><a href="#keys">API 키 받기</a><a href="#trouble">문제 해결</a><a href="#history">버전 기록</a></div>
 
 <div class="box new" id="new">
-<h2>✨ 새로운 기능 · v4.6</h2>
+<h2>✨ 새로운 기능 · v4.7</h2>
 <ol>
-<li><b>브리핑 체크 “이동 ›”</b> — 연료·중량, MEL/CDL, 기상, EDTO, FIR 항목을 누르면 그 부분의 제목이 머리글 바로 아래로 오도록 정확히 이동합니다.</li>
-<li><b>일출·일몰 위치 이동</b> — 운항 정보 첫 박스(출발·도착 시각) 바로 아래로 옮겼습니다. 야간 시간은 <b>일몰 30분 후 ~ 일출 30분 전</b> 기준으로 계산합니다.</li>
-<li><b>Cold Temp</b> — 회사 OM 4.4.2.2 보정표(Next colder 온도 · Next higher 높이)로 계산하고, Segment별(PT/IAF·FAF·DA/MDA·MA) 보정 고도와 고고도 보정, 적용·불필요 기준과 ROC를 근거로 보여 줍니다.</li>
-<li><b>Wind</b> — FCRM 1.17 기종별 측풍·배풍 한계를 이륙/착륙 · Braking Action에 맞춰 자동 적용하고, OM 4.5 규칙(계획 단계 Steady, EDTO 교체공항·비행 단계 Gust, Variable·VRB 가장 불리한 방향, 배풍 10kt 초과 기장 이착륙), Auto Land 한계를 판정합니다. 활주로와 바람 방향을 그림으로 보여 줍니다.</li>
-<li><b>Anti-Ice · Holdover Time</b> — FAA HOT Guidelines 2026-27의 Type I(Aluminum/Composite)·Type II·Type IV(제조사별 포함)와 Active Frost 표로 HOT를 계산합니다. METAR와 Table 57(시정→강설 강도)로 강수 형태를 자동 판단하고, Final Step 시작 시각을 넣으면 남은 시간을 보여 줍니다. <b>De/Anti-icing Code Report 기록</b>과 CSV 내보내기도 됩니다.</li>
-<li><b>PA</b> — 회사 PA 양식(WELCOME·도착 방송)과 같은 문안에 기장 이름·공항명·비행시간·날씨·기온(화씨 자동)·현지 시각이 자동으로 들어갑니다. 버튼 하나로 한국어+영어를 함께 복사합니다.</li>
-<li><b>공항 한글 이름</b> — 회사 Airport Name 목록(140곳)을 쓰고, 목록에 없는 공항도 같은 띄어쓰기 형식(예: “양양 국제공항”)으로 맞췄습니다.</li>
-<li><b>EDTO 약어</b> — CFR과 FOB 설명을 두 줄로 나눴습니다.</li>
-<li><b>NOTAM 핵심 체크 순서</b> — 중요도 대신 아래 NOTAM 목록과 같은 순서(출발 → 도착 → 교체 → 리파일 → FIR → EDTO → 기타)로 바꿨습니다.</li>
+<li><b>Cold Temp · 미국 공항</b> — FAA <b>Cold Temperature Airports</b>(Effective 04 SEP 2026, 206곳) 목록을 넣었습니다. 미국 공항이 목록에 있으면 기준 온도와 보정 구간(Initial·Intermediate·Final·Missed)을 보여 주고, 공항 OAT가 기준 이하일 때 <b>해당 구간만</b> 보정합니다. 목록에 없으면 “보정 필요 없음(IAP Note 없을 때)”으로 표시합니다. 전체 목록은 검색할 수 있습니다.</li>
+<li><b>위험물(DG)</b> — 회사 FOM 13.2를 기준으로 다시 정리했습니다: PIC 확인 6단계, Aircraft Emergency Response Drill 차트(1~12·글자), 비행 중 사고 시 조치, 격리표, 여객기 탑재 가능·NOTOC 미기재 위험물, 방사선·자성·리튬·극저온·Dry Ice(기종별 한계) 기준, Class·IMP 코드, 승객 휴대 위험물 요약. NOTOC 품명 칸에 IMP 코드(RFL, ROX, RBI…)를 적으면 <b>격리·이격 필요 여부를 자동으로 경고</b>합니다.</li>
+<li><b>공항 이름</b> — 회사 Airport Official Name(국제 145곳·국내 15곳)으로 바꿨습니다. 해외는 <b>도시명 + 공항명</b>(공항명에 도시명이 들어가면 공항명만) + 국제공항, 국내는 공식 명칭입니다. 예: 바르셀로나 엘프라트 국제공항, 시애틀 타코마 국제공항, 인천 국제공항.</li>
 </ol>
 <p class="muted">새 버전이 나오면 맨 위 <b>📖 사용설명서</b> 버튼에 빨간 점이 표시됩니다. 한 번 열어보면 점이 사라집니다. 지난 버전의 바뀐 점은 <a href="#history">버전 기록</a>에 있습니다.</p>
 </div>
@@ -293,6 +287,7 @@ th{background:var(--card2)}
 <h2 id="history">12. 버전 기록</h2>
 <table>
 <tr><th style="width:84px">버전</th><th>추가·변경 사항</th></tr>
+<tr><td class="ver">v4.7</td><td>Cold Temp 미국 CTA 2026 목록·구간별 보정 · 위험물(DG) FOM 13.2 기준 정리·격리 자동 경고 · 회사 Airport Official Name 적용</td></tr>
 <tr><td class="ver">v4.6</td><td>체크 이동 위치 정확히 · 일출·일몰을 첫 박스 아래로(야간 = 일몰 30분 후~일출 30분 전) · Cold Temp OM 표 · Wind 기종별 한계·OM 규칙·그림 · Anti-Ice HOT 계산·De/Anti-icing 기록 · PA 회사 양식 · 공항 한글 이름 · CFR/FOB 줄바꿈 · NOTAM 핵심 체크 순서</td></tr>
 <tr><td class="ver">v4.5</td><td>🧰 브리핑 도구(Joint Brief·PA·Anti-Ice·Cold Temp·Wind·위험물) · ✓ 브리핑 체크·요약 복사·비행 기록 CSV · 머리글 진행 상황(교대·스타링크 남은 시간) · 경로 일출·일몰·야간 시간</td></tr>
 <tr><td class="ver">v4.4</td><td>📝 메모장(이 편·공통, 글자·손글씨, 페이지·지우개·되돌리기) · 새 기능 안내를 사용설명서로 합침(빨간 점) · ATD 칸 HMM · ↑ 핵심 체크로 위치를 NOTAM 메뉴와 같게</td></tr>
