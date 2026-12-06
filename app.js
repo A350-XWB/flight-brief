@@ -183,7 +183,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     <div class="apinfo"><div class="kn">${esc(koName(ic))}</div><div class="codes mono">${a && a[3] ? esc(a[3]) + " \xB7 " : ""}${esc(ic)}</div>${enName(ic) ? '<div class="en">' + esc(enName(ic)) + "</div>" : ""}
       <div class="lt mono">${ltFull(ms, off)} <span class="muted">LT</span></div><div class="zt mono">${zFull(ms, off)}</div>${opt.atd ? (() => {
       const a2 = atdMs2();
-      return '<label class="atd" title="\uC2E4\uC81C \uCD9C\uBC1C \uC2DC\uAC01(UTC) \xB7 \uB123\uC73C\uBA74 \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uCD9C\uBC1C \uC2DC\uAC01\uC774 \uBC14\uB01D\uB2C8\uB2E4"><span>ATD</span><input type="text" id="atdIn" inputmode="numeric" maxlength="5" placeholder="HHMM" value="' + esc(LS.get(atdKey2(), "") || "") + '" autocomplete="off"><span class="muted">Z</span>' + (a2 != null ? '<em class="mono">' + ltFull(a2, offOf2(tz, a2)) + " LT \xB7 " + (a2 - S.ofp.etd.getTime() >= 0 ? "+" : "\u2212") + hmStr(Math.round(Math.abs(a2 - S.ofp.etd.getTime()) / 6e4)) + "</em>" : "") + "</label>";
+      return '<label class="atd" title="\uC2E4\uC81C \uCD9C\uBC1C \uC2DC\uAC01(UTC) \xB7 \uB123\uC73C\uBA74 \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uCD9C\uBC1C \uC2DC\uAC01\uC774 \uBC14\uB01D\uB2C8\uB2E4"><span>ATD</span><input type="text" id="atdIn" inputmode="numeric" maxlength="5" placeholder="HMM/HHMM" value="' + esc(LS.get(atdKey2(), "") || "") + '" autocomplete="off"><span class="muted">Z</span>' + (a2 != null ? '<em class="mono">' + ltFull(a2, offOf2(tz, a2)) + " LT \xB7 " + (a2 - S.ofp.etd.getTime() >= 0 ? "+" : "\u2212") + hmStr(Math.round(Math.abs(a2 - S.ofp.etd.getTime()) / 6e4)) + "</em>" : "") + "</label>";
     })() : ""}${opt.note || ""}</div>${gate}</div>`;
   }, tafDate2 = function(dd, hh, mm, ref) {
     const r = new Date(ref);
@@ -415,9 +415,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
           if (e.key === "Enter") ai.blur();
         };
         ai.onchange = () => {
-          const v = ai.value.replace(/[^0-9]/g, "");
+          let v = ai.value.replace(/[^0-9]/g, "");
+          if (/^\d{3}$/.test(v)) v = "0" + v;
           if (v && !(/^\d{4}$/.test(v) && +v.slice(0, 2) < 24 && +v.slice(2) < 60)) {
-            toast2("ATD\uB294 UTC 4\uC790\uB9AC\uB85C \uB123\uC5B4\uC8FC\uC138\uC694 (\uC608: 0712)", true);
+            toast2("ATD\uB294 UTC 3~4\uC790\uB9AC\uB85C \uB123\uC5B4\uC8FC\uC138\uC694 (\uC608: 712 \uB610\uB294 0712)", true);
             ai.value = LS.get(atdKey2(), "") || "";
             return;
           }
@@ -931,6 +932,33 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, stars2 = function() {
     if (!STARS) STARS = new Set(LS.get(starKey2(), []));
     return STARS;
+  }, chkKey2 = function() {
+    return "fb_kchk_" + S.fl + "_" + dmy(S.ofp.etd.getTime());
+  }, chks2 = function() {
+    return new Set(LS.get(chkKey2(), []));
+  }, setChk2 = function(k, on) {
+    const c = chks2();
+    on ? c.add(k) : c.delete(k);
+    LS.set(chkKey2(), [...c]);
+    return c;
+  }, keyChkPaint2 = function() {
+    const c = chks2(), L2 = [...document.querySelectorAll("#keylist .key")];
+    let n = 0;
+    L2.forEach((r) => {
+      const on = c.has(r.dataset.k);
+      if (on) n++;
+      r.classList.toggle("done", on);
+      const b = r.querySelector(".kchk");
+      if (b) {
+        b.textContent = on ? "\u2713 \uD655\uC778\uC644\uB8CC" : "\uD655\uC778";
+        b.setAttribute("aria-pressed", on);
+      }
+    });
+    const h = $("#keyN");
+    if (h) {
+      h.textContent = L2.length ? "\uD655\uC778 " + n + " / " + L2.length + (n === L2.length ? " \xB7 \uBAA8\uB450 \uD655\uC778" : "") : "";
+      h.classList.toggle("all", !!L2.length && n === L2.length);
+    }
   }, toggleStar2 = function(k) {
     const st = stars2();
     st.has(k) ? st.delete(k) : st.add(k);
@@ -945,8 +973,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     <div class="box"><span class="lbl">\uC911\uC694</span><b style="color:#ff7d8a">${cnt(3)}</b></div><div class="box"><span class="lbl">\uC8FC\uC758</span><b style="color:var(--amb)">${cnt(2)}</b></div>
     <div class="box"><span class="lbl">\uCC38\uACE0</span><b>${cnt(1)}</b></div><div class="box"><span class="lbl">\uBE44\uD589 \uC911 \uC720\uD6A8</span><b style="color:var(--grn)">${L2.filter((n) => n.status === "active").length}</b></div>
     <div class="box"><span class="lbl">D) \uC2DC\uAC04 \uD655\uC778</span><b>${L2.filter((n) => n.status === "check").length}</b></div></div>
-    <div class="lbl" style="margin-bottom:6px">\uD575\uC2EC \uCCB4\uD06C ${key.length}\uAC74 \u2014 \uB204\uB974\uBA74 \uD574\uB2F9 NOTAM\uC73C\uB85C \uC774\uB3D9</div>
-    <div class="keylist" id="keylist">${key.map((n) => `<div class="key" data-go="${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="mono" style="font-weight:700">${esc(SEC[n.sec] || n.sec)} ${esc(n.loc)}</span><span>${esc(n.sum)}${n.why.length ? ' <span class="why">' + esc(n.why.join(" \xB7 ")) + "</span>" : ""}</span><span class="w">${esc(n.id)}</span></div>`).join("") || '<div class="muted">\uC5C6\uC74C</div>'}</div>
+    <div class="lbl" style="margin-bottom:6px">\uD575\uC2EC \uCCB4\uD06C ${key.length}\uAC74 \u2014 \uB204\uB974\uBA74 \uD574\uB2F9 NOTAM\uC73C\uB85C \uC774\uB3D9 \xB7 \uC624\uB978\uCABD '\uD655\uC778'\uC744 \uB204\uB974\uBA74 \uD655\uC778\uC644\uB8CC \uD45C\uC2DC <span id="keyN" class="keyn"></span></div>
+    <div class="keylist" id="keylist">${key.map((n) => `<div class="key" data-k="${esc(n.key)}" data-go="${esc(n.key.replace(/[^A-Z0-9]/gi, ""))}"><span class="tag ${LVL[n.level][1]}">${LVL[n.level][0]}</span><span class="mono" style="font-weight:700">${esc(SEC[n.sec] || n.sec)} ${esc(n.loc)}</span><span>${esc(n.sum)}${n.why.length ? ' <span class="why">' + esc(n.why.join(" \xB7 ")) + "</span>" : ""}</span><span class="w">${esc(n.id)}<button type="button" class="kchk">\uD655\uC778</button></span></div>`).join("") || '<div class="muted">\uC5C6\uC74C</div>'}</div>
     <div class="filters"><button class="fchip starc${NF.star ? " on" : ""}" id="starF">\u2605 \uAD00\uC2EC \uB178\uD0D0 \uBAA8\uC544\uBCF4\uAE30 <b id="starN">${stars2().size}</b></button>${[3, 2, 1].map((l) => `<button class="fchip${NF.lv.includes(l) ? " on" : ""}" data-lv="${l}">${LVL[l][0]}</button>`).join("")}
       <button class="fchip${NF.hideOut ? " on" : ""}" data-out="1">\uC2DC\uAC04 \uC678 \uC228\uAE30\uAE30</button>
       <select id="nfSec" aria-label="\uAD6C\uBD84">${secs.map((s) => `<option value="${s}"${NF.sec === s ? " selected" : ""}>${s === "ALL" ? "\uC804\uCCB4 \uAD6C\uBD84" : SEC[s] || s}</option>`).join("")}</select>
@@ -979,6 +1007,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       NF.q = e.target.value;
       renderNList2();
     };
+    el.querySelectorAll("#keylist .kchk").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      const r = b.closest(".key"), k = r.dataset.k;
+      setChk2(k, !chks2().has(k));
+      keyChkPaint2();
+    });
+    keyChkPaint2();
     el.querySelectorAll("[data-go]").forEach((k) => k.onclick = () => {
       NF.lv = [3, 2, 1];
       NF.hideOut = false;
@@ -2031,10 +2066,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ov.classList.add("open");
     document.body.style.overflow = "hidden";
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v4.2";
+  const APP_VER = "v4.3";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
