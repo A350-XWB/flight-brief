@@ -42,13 +42,17 @@ th{background:var(--card2)}
 <div class="top"><b>Flight Brief 사용설명서</b><a href="#new">✨ 새로운 기능</a><a href="#toc">목차</a><a href="#keys">API 키 받기</a><a href="#trouble">문제 해결</a><a href="#history">버전 기록</a></div>
 
 <div class="box new" id="new">
-<h2>✨ 새로운 기능 · v3.9</h2>
+<h2>✨ 새로운 기능 · v4.0</h2>
 <ol>
-<li><b>운항 정보 정리</b> — 엔진·회사 경로 항목을 뺐습니다.</li>
-<li><b>CFP PLAN</b> — 번호를 크고 굵게 강조했습니다.</li>
-<li><b>거리 GND/AIR (NM)</b> — 단위를 제목으로 옮기고 숫자만 보여 줍니다.</li>
-<li><b>화물 (LBS/KG)</b> — LBS와 KG 숫자를 함께 보여 줍니다(1,000 단위 콤마).</li>
-<li><b>REFILE POINT · REFILE 공항</b> — 맨 아래로 옮기고 한 줄 전체 폭으로 길게 보여 줍니다.</li>
+<li><b>ROUTE MAP EDTO 원</b> — EDTO 비행이면 비행 운영 교범 5.13 거리표를 기준으로 원을 그립니다.
+<ul>
+<li>EEP 공항, EXP 공항: 기종별 <b>60분 Threshold</b> 거리(예: A350 422 NM) — 청록 점선</li>
+<li>ETP 공항(양쪽 공항 모두): 기종별 <b>인가 EDTO 시간</b> 거리(예: A350 180분 1,235 NM, 207분 1,419 NM) — 주황 점선</li>
+<li>원은 대권 거리로 계산해 고위도에서도 실제 거리와 맞습니다. 원 위쪽에 공항·시간·거리 라벨이 붙습니다.</li>
+<li>지도 위 <b>EDTO 원</b> 버튼으로 켜고 끕니다.</li>
+</ul></li>
+<li><b>기종 자동 인식</b> — OFP의 기종(A359 → A350 등)으로 거리표를 고르고, 운항 정보 EDTO 제목 옆에 “A350 · 60분 422 NM · 180분 1,235 NM”처럼 보여 줍니다. 다르면 옆 목록에서 기종을 바꿀 수 있습니다(등록번호별로 기억).</li>
+<li>교범의 2026-12-17부 변경 값(A321 397 NM, B777-200·A330 거리 등)은 그 날짜 이후 비행에 자동 적용됩니다.</li>
 </ol>
 <p class="muted">새 버전이 나오면 맨 위 <b>✨ 새로운 기능</b> 버튼에 점이 표시됩니다. 한 번 열어보면 점이 사라집니다. 지난 버전의 바뀐 점은 <a href="#history">버전 기록</a>에 있습니다.</p>
 </div>
@@ -167,6 +171,7 @@ th{background:var(--card2)}
 <li>경로, 웨이포인트, NOTAM 구역(종류별 색), FIR 경계, ERA 공항, 난기류 구간을 보여 줍니다. 위의 버튼으로 각 층을 켜고 끕니다.</li>
 <li>출발(초록, 위쪽)·도착(파랑, 아래쪽) 공항 이름표는 막대로 떨어뜨려 반투명으로 표시합니다.</li>
 <li><b>EDTO 지점</b>: EEP·EXP(청록), ETP(주황)와 관련 공항까지 점선.</li>
+<li><b>EDTO 원</b>: EEP·EXP 공항은 60분 Threshold 거리, ETP 공항은 인가 EDTO 시간 거리로 원을 그립니다(교범 5.13 기종별 거리표).</li>
 <li><b>스타링크 불가</b>: 해당 구간에 붉은 띠와 시간 라벨.</li>
 <li><b>📍 현재 위치</b>: 아이패드 위치를 파란 점(진행 방향 ▲)으로 표시하고, 가장 가까운 웨이포인트까지 거리를 보여 줍니다. GPS가 없는 Wi-Fi 모델은 비행 중 위치가 잡히지 않을 수 있습니다. 위치 권한은 <a href="#trouble">문제 해결</a> 참고.</li>
 <li>지도 아래 “지도에 표시되는 NOTAM” 목록에서 구역을 고를 수 있습니다.</li>
@@ -244,6 +249,7 @@ th{background:var(--card2)}
 <h2 id="history">12. 버전 기록</h2>
 <table>
 <tr><th style="width:84px">버전</th><th>추가·변경 사항</th></tr>
+<tr><td class="ver">v4.0</td><td>ROUTE MAP EDTO 원(EEP·EXP 공항 60분 Threshold, ETP 공항 인가 EDTO 거리, 교범 5.13 기준) · 기종 자동 인식과 수동 선택 · 2026-12-17부 변경 값 자동 적용</td></tr>
 <tr><td class="ver">v3.9</td><td>운항 정보: 엔진·회사 경로 삭제 · CFP PLAN 강조 · 거리 (NM) 제목 · 화물 (LBS/KG) · REFILE POINT/공항 전체 폭 표시</td></tr>
 <tr><td class="ver">v3.8</td><td>AMM 자동 다운로드(인터넷 연결 시, 안 받은 공항만, 끊기면 자주 재시도) · 다운로드 중/다운로드 버튼과 중지 · 전송·저장 용량 표시 · 업데이트해도 AMM 보관 · 받은 날짜와 다시 받기 기준(개월) · OFP 아래 AMM 버튼 삭제 · 추가 연료 원래 값 가시성 · APMS % 표시 · REFILE POINT RQRD/예상 연료 · REFILE 공항 두 줄 표시 · 명단 3개월 보관</td></tr>
 <tr><td class="ver">v3.7</td><td>APMS 표시 · RTOW 활주로별 여유와 조건 · 추가 연료 계산식 표시 · 중량 표 넓이 개선 · 항로 공항 TAF 제목 · OFP 첨부 아래 AMM 받기 버튼 · ROUTE MAP 출발·도착 이름표를 막대로 빼고 반투명 · 설명서 정리</td></tr>

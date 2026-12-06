@@ -383,6 +383,18 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       gateTags2();
     });
     {
+      const et = $("#edType");
+      if (et) et.onchange = () => {
+        const m = LS.get("fb_edto_type", {});
+        m[S.ofp.reg] = et.value;
+        LS.set("fb_edto_type", m);
+        const y = window.pageYOffset;
+        renderInfo2();
+        renderMap2();
+        window.scrollTo(0, y);
+      };
+    }
+    {
       const xi = $("#xfIn");
       if (xi) xi.onchange = () => {
         const v = Math.max(0, Math.round(+xi.value || 0));
@@ -466,6 +478,47 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       renderCrew2();
       toast2("Briefing " + hmStr(b) + " \uC801\uC6A9: \uB3C4\uCC29 \uC2DC\uAC01\uACFC CREW REST \uBE44\uD589\uC2DC\uAC04\uC774 \uBC14\uB00C\uC5C8\uC2B5\uB2C8\uB2E4");
     };
+  }, edtoType2 = function() {
+    const o = S.ofp, ov = LS.get("fb_edto_type", {})[o.reg];
+    if (ov && EDTO_TBL[ov]) return ov;
+    const t = String(o.acType || o.type || "").toUpperCase(), r = o.reg || "";
+    if (/A35|A359|A35K/.test(t)) return "A350";
+    if (/A33/.test(t)) return "A330";
+    if (/A32|A21N|A321/.test(t)) return "A321";
+    if (/BCS|A22/.test(t)) return "A220";
+    if (/B78X|787-10/.test(t)) return "B787-10";
+    if (/B789|B78|787/.test(t)) return "B787-9";
+    if (/B77W|777-300ER/.test(t)) return "B777-300ER";
+    if (/B77L|B77F|777F/.test(t)) return "B777F";
+    if (/B773|777-300/.test(t)) return "B777-300";
+    if (/B772|777-200|B77/.test(t)) return "B777-200";
+    if (/B38M|737-8/.test(t)) return r === "HL8566" ? "B737-8 (HL8566)" : "B737-8";
+    if (/B737|737-700/.test(t)) return "B737-700";
+    if (/B739/.test(t)) return "B737-800/900ER";
+    if (/B738|B73/.test(t)) return "B737-800/900ER";
+    return "";
+  }, edtoDist2 = function() {
+    const ty = edtoType2(), T = EDTO_TBL[ty];
+    if (!T) return { type: ty };
+    const o = S.ofp, at = o.etd ? o.etd.getTime() : Date.now(), nw = at >= EDTO_NEW, min = o.edto && o.edto.min;
+    const pick = (k) => nw && T.d2 && T.d2[k] != null ? T.d2[k] : T.d[k];
+    let mx = min ? pick(min) : null, used = min;
+    if (min && mx == null) {
+      const ks = Object.keys(T.d).map(Number).filter((k) => k >= min).sort((a, b) => a - b);
+      if (ks.length) {
+        used = ks[0];
+        mx = pick(used);
+      }
+    }
+    return { type: ty, th: nw && T.th2 ? T.th2 : T.th, min, used, max: mx, newer: nw };
+  }, geoCircle2 = function(lat, lonU, nm) {
+    const R = 3440.065, d = nm / R, la1 = lat * Math.PI / 180, lo1 = lonU * Math.PI / 180, pts = [];
+    for (let i = 0; i <= 180; i++) {
+      const b = i * 2 * Math.PI / 180, la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(b));
+      let lo2 = lo1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+      pts.push([la2 * 180 / Math.PI, lo2 * 180 / Math.PI]);
+    }
+    return pts;
   }, edtoRows2 = function() {
     const o = S.ofp, E = o.edto;
     if (!E) return null;
@@ -530,7 +583,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const elS = (m) => m == null ? "" : String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
     const utc = (m) => m == null || !o.etd ? "" : hhmm(o.etd.getTime() + m * 6e4) + "Z";
     const rows = edtoRows2();
-    const head = "<b>EDTO</b>" + (E.min ? ' <span class="mono">' + E.min + "\uBD84</span>" : "") + (E.suit.length ? '<span class="muted edsu">' + E.suit.map((x) => esc(x.ic) + " " + x.from + "\u2013" + x.to + "Z").join(" \xB7 ") + "</span>" : "");
+    const ED = edtoDist2();
+    const head = "<b>EDTO</b>" + (E.min ? ' <span class="mono">' + E.min + "\uBD84</span>" : "") + (ED.th ? '<span class="edrng">' + esc(ED.type) + " \xB7 60\uBD84 " + ED.th.toLocaleString("en-US") + " NM" + (ED.max ? " \xB7 " + ED.used + "\uBD84 " + ED.max.toLocaleString("en-US") + " NM" : ED.min ? " \xB7 " + ED.min + "\uBD84 \uAC70\uB9AC \uC5C6\uC74C" : "") + "</span>" : '<span class="edrng muted">\uAE30\uC885 \uAC70\uB9AC\uD45C \uC5C6\uC74C' + (ED.type ? " (" + esc(ED.type) + ")" : "") + "</span>") + '<select id="edType" title="\uAE30\uC885\uC774 \uB2E4\uB974\uBA74 \uBC14\uAFB8\uC138\uC694">' + Object.keys(EDTO_TBL).map((k) => "<option" + (k === ED.type ? " selected" : "") + ">" + esc(k) + "</option>").join("") + (ED.type ? "" : '<option selected value="">\uAE30\uC885 \uC120\uD0DD</option>') + "</select>" + (E.suit.length ? '<span class="muted edsu">' + E.suit.map((x) => esc(x.ic) + " " + x.from + "\u2013" + x.to + "Z").join(" \xB7 ") + "</span>" : "");
     const t0 = o.etd ? o.etd.getTime() : Date.now();
     const at = (hm4) => {
       const d = new Date(t0);
@@ -1180,7 +1234,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, renderMap2 = function() {
     ensureMap2();
     for (const k in LY) map.removeLayer(LY[k]);
-    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup(), edto: L.layerGroup(), sl: L.layerGroup() };
+    LY = { route: L.layerGroup(), wl: L.layerGroup(), fir: L.layerGroup(), area: L.layerGroup(), seg: L.layerGroup(), turb: L.layerGroup(), ap: L.layerGroup(), era: L.layerGroup(), edto: L.layerGroup(), edc: L.layerGroup(), sl: L.layerGroup() };
     const o = S.ofp, R = S.A.route, t0 = o.etd.getTime();
     refLon = R.pts.reduce((s, p) => s + p.lonU, 0) / R.pts.length;
     const ll = R.pts.map((p) => [p.lat, p.lonU]);
@@ -1235,6 +1289,25 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         L.marker(m, { icon: L.divIcon({ className: "sllbl", html: "<span>" + esc(txt) + "</span>", iconSize: null }) }).bindPopup("<b>" + txt + "</b><br>" + esc(r.firs.join(" \xB7 ")) + " FIR").addTo(LY.sl);
       }
       S.slRuns = runs.length;
+    }
+    if (o.edto) {
+      const ED = edtoDist2(), rws = edtoRows2() || [], done = /* @__PURE__ */ new Set();
+      const ring = (ic, nm, kind, tag) => {
+        const a = AP[ic];
+        if (!a || !nm || done.has(ic + nm)) return;
+        done.add(ic + nm);
+        const cU = U(a[1]), pts = geoCircle2(a[0], cU, nm), col = kind === "ETP" ? "#ffb547" : "#2ec4b6";
+        L.polygon(pts, { color: col, weight: 1.6, opacity: 0.85, dashArray: kind === "ETP" ? "10 6" : "4 6", fillColor: col, fillOpacity: kind === "ETP" ? 0.04 : 0.06, interactive: false }).addTo(LY.edc);
+        const top = pts[0];
+        L.marker(top, { icon: L.divIcon({ className: "edrlbl" + (kind === "ETP" ? " etp" : ""), html: "<span>" + esc(ic) + " \xB7 " + tag + " " + nm.toLocaleString("en-US") + " NM</span>", iconSize: null }) }).addTo(LY.edc);
+      };
+      if (ED.th) for (const r of rws) {
+        if (r.k === "EEP" && r.ap) ring(r.ap, ED.th, "EEP", "EEP 60\uBD84");
+        if (r.k === "EXP" && r.ap) ring(r.ap, ED.th, "EXP", "EXP 60\uBD84");
+      }
+      if (ED.max) {
+        for (const r of rws) if (r.k === "ETP" && r.ap) for (const ic of r.ap.split("/")) ring(ic, ED.max, "ETP", ED.used + "\uBD84");
+      }
     }
     const aps0 = /* @__PURE__ */ new Set([o.dep, o.dest, ...o.alts.map((a) => a.icao), ...MF.era ? S.N.places.filter((p) => p.sec === "ERA").map((p) => p.icao) : []]);
     const er = edtoRows2() || [];
@@ -1302,7 +1375,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
       if (lays.length) S.layers[n.key] = lays;
     }
-    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era) && (k !== "edto" || MF.edto) && (k !== "sl" || MF.sl)) LY[k].addTo(map);
+    for (const k in LY) if (k !== "wl" && (k !== "turb" || MF.turb) && (k !== "fir" || MF.fir) && (k !== "era" || MF.era) && (k !== "edto" || MF.edto) && (k !== "edc" || MF.edc) && (k !== "sl" || MF.sl)) LY[k].addTo(map);
     zoomLabels2();
     LY.route.bringToFront && LY.route.eachLayer((l) => l.bringToFront && l.bringToFront());
     const b = L.latLngBounds(ll);
@@ -1312,7 +1385,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       else MAPFIT = b;
     }
     setTimeout(() => map.invalidateSize(), 80);
-    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ...S.ofp.edto ? [["edto", "EDTO \uC9C0\uC810"]] : [], ...S.slRuns ? [["sl", "\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00"]] : [], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
+    const chips = [["lbl", "\uD3EC\uC778\uD2B8 \uC774\uB984 (\uD655\uB300 \uC2DC)"], ["fir", "FIR \uC9C4\uC785\uC810"], ["era", "ERA \uACF5\uD56D"], ...S.ofp.edto ? [["edto", "EDTO \uC9C0\uC810"], ["edc", "EDTO \uC6D0"]] : [], ...S.slRuns ? [["sl", "\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00"]] : [], ["turb", "\uB09C\uAE30\uB958 \uAD6C\uAC04"], ["near", "\uACBD\uB85C 150NM \uC774\uB0B4\uB9CC"], ["out", "\uC2DC\uAC04 \uC678 \uAD6C\uC5ED \uD3EC\uD568"], ["pts", "\uC88C\uD45C \uC810 \uD45C\uC2DC"]];
     $("#mapbar").innerHTML = chips.map(([k, t]) => `<button class="fchip${MF[k] ? " on" : ""}" data-mf="${k}">${t}</button>`).join("") + '<button class="btn copy" id="fitR">\uACBD\uB85C \uC804\uCCB4 \uBCF4\uAE30</button><button class="btn copy' + (GPS.watch != null ? " gpson" : "") + '" id="gpsB">\u{1F4CD} ' + (GPS.watch != null ? "\uD604\uC7AC \uC704\uCE58 \uB044\uAE30" : "\uD604\uC7AC \uC704\uCE58") + "</button>";
     $("#mapbar").querySelectorAll("[data-mf]").forEach((b2) => b2.onclick = () => {
       const k = b2.dataset.mf;
@@ -1814,10 +1887,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     ov.classList.add("open");
     document.body.style.overflow = "hidden";
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v3.9";
+  const APP_VER = "v4.0";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -2077,6 +2150,24 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   };
   const zFull = (ms, off) => hhmm(ms) + 'Z <span class="muted">(' + utcLbl(off) + ")</span>";
   const M2F = { 13100: 430, 12500: 411, 12200: 401, 11900: 391, 11600: 381, 11300: 371, 11e3: 361, 10700: 351, 10400: 341, 10100: 331, 9800: 321, 9500: 311, 9200: 301, 8900: 291, 8400: 276, 8100: 266, 7800: 256, 7500: 246, 7200: 236, 6900: 226, 6600: 217, 6300: 207, 6e3: 197, 5700: 187, 5400: 177, 5100: 167, 4800: 157, 4500: 148, 4200: 138, 3900: 128, 3600: 118, 3300: 108, 3e3: 98, 2700: 89, 2400: 79, 2100: 69, 1800: 59, 1500: 49, 1200: 39, 900: 30, 600: 20, 300: 10 };
+  const EDTO_TBL = {
+    "B777-200": { th: 422, d: { 120: 820, 180: 1206, 207: 1375 }, d2: { 120: 816, 180: 1201, 207: 1371 } },
+    "B777-300": { th: 422, d: { 120: 810, 180: 1193 } },
+    "B777-300ER": { th: 432, d: { 120: 857, 180: 1274, 207: 1460 } },
+    "B777F": { th: 432, d: { 120: 857, 180: 1274, 207: 1460 } },
+    "B787-9": { th: 451, d: { 120: 827, 180: 1227, 207: 1405 } },
+    "B787-10": { th: 453, d: { 120: 832, 180: 1234, 207: 1413 } },
+    "A220": { th: 396, d: { 120: 740 } },
+    "A330": { th: 420, d: { 120: 828, 180: 1235 }, d2: { 120: 825, 180: 1232 } },
+    "A350": { th: 422, d: { 120: 829, 180: 1235, 207: 1419 } },
+    "A321": { th: 414, th2: 397, d: { 120: 789 }, d2: { 120: 777 } },
+    "B737-800/900ER": { th: 408, d: { 120: 750 } },
+    "B737-8": { th: 408, d: { 120: 754, 180: 1119 } },
+    "B737-8 (HL8566)": { th: 418, d: { 120: 754, 180: 1119 } },
+    "B737-900": { th: 398, d: { 120: 750 } },
+    "B737-700": { th: 438, d: { 120: 767, 180: 1138 } }
+  };
+  const EDTO_NEW = Date.UTC(2026, 11, 17);
   const WXU = LS.get("fb_wxu", {});
   let WXKEY = LS.get("fb_wx_key", "");
   const tafNorm = (t) => t.replace(/\s+/g, " ").trim().replace(/\s+(BECMG|TEMPO|PROB\d{2}|FM\d{6})\b/g, "\n$1").replace(/(PROB\d{2})\nTEMPO/g, "$1 TEMPO");
@@ -2570,7 +2661,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   let MAPFIT = null, map = null, worldP = null, LY = {}, refLon = 0, WL = [];
   const day = () => document.documentElement.dataset.fb === "day";
   const MP = () => day() ? { land: "#f4f1e8", landLn: "#9fb3c8", bord: "#b3c2d3", grat: "#bfd2e4", case: "#ffffff", route: "#0b8aa0", wFill: "#ffffff", wLn: "#0b6070", ap: "#ffffff" } : { land: "#1c3050", landLn: "#3a5a84", bord: "#4a6a96", grat: "#1a2c45", case: "#0b1220", route: "#2fd0e6", wFill: "#0b1220", wLn: "#bfefff", ap: "#0b1220" };
-  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true), edto: LS.get("fb_mf_edto", true), sl: LS.get("fb_mf_sl", true) };
+  const MF = { lbl: LS.get("fb_mf_lbl", true), near: LS.get("fb_mf_near", true), out: LS.get("fb_mf_out", false), pts: false, turb: true, fir: true, era: LS.get("fb_mf_era", true), edto: LS.get("fb_mf_edto", true), edc: LS.get("fb_mf_edc", true), sl: LS.get("fb_mf_sl", true) };
   const U = (lon) => {
     while (lon - refLon > 180) lon -= 360;
     while (lon - refLon < -180) lon += 360;
