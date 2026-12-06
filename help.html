@@ -42,18 +42,20 @@ th{background:var(--card2)}
 <div class="top"><b>Flight Brief 사용설명서</b><a href="#new">✨ 새로운 기능</a><a href="#toc">목차</a><a href="#keys">API 키 받기</a><a href="#trouble">문제 해결</a><a href="#history">버전 기록</a></div>
 
 <div class="box new" id="new">
-<h2>✨ 새로운 기능 · v4.4</h2>
+<h2>✨ 새로운 기능 · v4.5</h2>
 <ol>
-<li><b>📝 메모장</b> — 맨 위 <span class="kbd">📝 메모</span>를 누르면 오른쪽에 메모 창이 열립니다. 메모 창을 연 채로 화면을 스크롤하며 볼 수 있습니다. 자세한 사용법은 <a href="#memo">메모장</a>에 있습니다.
+<li><b>🧰 브리핑 도구</b> — 맨 위 <span class="kbd">🧰 브리핑</span>을 누르면 6개 탭이 열립니다. 자세한 내용은 <a href="#tools">브리핑 도구</a>에 있습니다.
 <ul>
-<li><b>이 편 메모</b>: 이 편·날짜의 PDF를 열 때만 보입니다. <b>공통 메모</b>: 어느 편을 열어도 늘 보입니다.</li>
-<li><b>✏️ 글자</b>: 키보드나 펜슬로 씁니다. 펜슬로 쓰면 아이패드 손글씨 입력으로 글자로 바뀝니다.</li>
-<li><b>🖊 손글씨</b>: 펜슬로 쓴 그대로 저장합니다. 색 4가지, 지우개, 되돌리기, 여러 페이지를 쓸 수 있습니다.</li>
-<li>이 편에 메모가 있으면 <span class="kbd">📝 메모</span> 버튼에 청록색 점이 생깁니다.</li>
+<li><b>Joint Brief</b>: 객실 합동 브리핑 내용을 OFP에서 자동으로 채움 (구간·시각·승객·기상·흔들림·Wi-Fi 불가·교대). 특이사항을 적어 함께 복사.</li>
+<li><b>PA</b>: 환영·강하 전·난기류·지연 방송 문안 (한국어·영어), 도착 시각·기상·기온 자동 입력.</li>
+<li><b>Anti-Ice</b>: 출발·도착·교체 공항의 결빙 조건을 METAR·TAF로 추정해 표시.</li>
+<li><b>Cold Temp</b>: 저온 고도 보정값 표와 차트 고도 → 보정 고도 계산.</li>
+<li><b>Wind</b>: 활주로별 정풍·배풍·측풍(돌풍 포함), 기준 넘으면 빨간 줄.</li>
+<li><b>위험물(DG)</b>: 이 편 NOTOC 입력, Drill code 뜻 자동 표시, Class·IMP 코드 표.</li>
 </ul></li>
-<li><b>새 기능 안내를 설명서로 합침</b> — ✨ 새로운 기능 버튼을 없앴습니다. 새 버전이 나오면 <span class="kbd">📖 사용설명서</span> 버튼에 <b>빨간 점</b>이 생기고, 누르면 이 “새로운 기능” 부분부터 보입니다. 한 번 보면 점이 사라지고, 그다음부터는 목차부터 열립니다.</li>
-<li><b>ATD 칸</b> 안내 글자를 <b>HMM</b>으로 줄였습니다(3자리·4자리 모두 됩니다).</li>
-<li><b>↑ 핵심 체크로</b> 버튼을 누르면 맨 위 <span class="kbd">NOTAM</span> 메뉴를 누를 때와 같은 위치(03 NOTAM 제목이 머리글 바로 아래)로 돌아옵니다.</li>
+<li><b>✓ 브리핑 체크 · 기록</b> — OFP 아래에 새 칸이 생겼습니다. 14가지 브리핑 항목을 체크하며 진행 상황을 봅니다. <b>📋 브리핑 요약 복사</b>, <b>📒 비행 기록 저장·CSV 내보내기</b>도 여기 있습니다.</li>
+<li><b>진행 상황 표시</b> — 비행 중에는 머리글에 <b>남은 시간 · 다음 교대 · 스타링크 불가까지 남은 시간</b>이 나옵니다. 스타링크 불가 구간 안에 있으면 빨간색으로 <b>가능까지 남은 시간</b>이 나옵니다.</li>
+<li><b>일출·일몰</b> — 운항 정보의 FIR 통과 위에 경로상 일출·일몰 시각과 위치, 야간 비행 시간, 도착지 일출·일몰이 나옵니다.</li>
 </ol>
 <p class="muted">새 버전이 나오면 맨 위 <b>📖 사용설명서</b> 버튼에 빨간 점이 표시됩니다. 한 번 열어보면 점이 사라집니다. 지난 버전의 바뀐 점은 <a href="#history">버전 기록</a>에 있습니다.</p>
 </div>
@@ -70,6 +72,8 @@ th{background:var(--card2)}
 <li><a href="#s5">05 CREW REST</a></li>
 <li><a href="#mel">MEL / CDL</a></li>
 <li><a href="#memo">메모장</a></li>
+<li><a href="#tools">브리핑 도구</a></li>
+<li><a href="#bchk">브리핑 체크 · 기록</a></li>
 <li><a href="#keys">API 키·기상 서버 키 받기</a></li>
 <li><a href="#trouble">문제 해결</a></li>
 <li><a href="#history">버전 기록</a></li>
@@ -86,7 +90,7 @@ th{background:var(--card2)}
 
 <h2 id="screen">2. 화면 구성</h2>
 <ul>
-<li>맨 위 메뉴: <span class="kbd">🌙/☀</span> 주간·야간 전환, <span class="kbd">OFP</span> <span class="kbd">운항</span> <span class="kbd">NOTAM</span> <span class="kbd">ROUTE</span> <span class="kbd">CREW REST</span> 바로가기, <span class="kbd">MEL</span>, <span class="kbd">📝 메모</span>, <span class="kbd">📖 사용설명서</span>(빨간 점 = 새 기능 있음).</li>
+<li>맨 위 메뉴: <span class="kbd">🌙/☀</span> 주간·야간 전환, <span class="kbd">OFP</span> <span class="kbd">운항</span> <span class="kbd">NOTAM</span> <span class="kbd">ROUTE</span> <span class="kbd">CREW REST</span> 바로가기, <span class="kbd">MEL</span>, <span class="kbd">🧰 브리핑</span>, <span class="kbd">📝 메모</span>, <span class="kbd">📖 사용설명서</span>(빨간 점 = 새 기능 있음).</li>
 <li>메뉴를 누르면 그 섹션 제목(예: <code>04 ROUTE MAP 접기</code>)이 머리글 바로 아래에 오도록 이동합니다.</li>
 <li>각 섹션과 세부 항목은 <b>접기/펼치기</b> 상태가 저장됩니다. 주간·야간을 바꾸거나 앱을 다시 열어도 그대로입니다.</li>
 <li>야간 화면이 기본입니다.</li>
@@ -213,6 +217,28 @@ th{background:var(--card2)}
 <li>메모는 <b>이 기기 안에만</b> 저장되고 어디로도 보내지 않습니다. Safari와 홈 화면 앱은 저장 공간이 따로라서 메모도 따로 보입니다.</li>
 </ul>
 
+<h2 id="tools">9-2. 🧰 브리핑 도구</h2>
+<p>맨 위 <span class="kbd">🧰 브리핑</span>을 누르면 전체 화면으로 열립니다. 위의 <span class="kbd">↻ 최신 기상</span>을 누르면 출발·도착·교체 공항의 최신 METAR·TAF를 받아 모든 탭에 반영합니다(인터넷 필요). 받지 않으면 OFP 안의 TAF를 씁니다. 출발 공항은 ETD(또는 ATD), 도착·교체 공항은 ETA 시각의 기상으로 계산합니다.</p>
+<ul>
+<li><b>Joint Brief</b>: 편명·기종, 구간, 출발·도착 시각(UTC·현지·KST), 비행시간·순항 고도·시차, 승객 수, 출발·도착 기상, 흔들림 예상(OFP 난기류 예보와 SR 4 이상 구간), 기내 Wi-Fi(스타링크) 불가 시간, EDTO, 일출·일몰, 운항승무원 교대표가 자동으로 들어갑니다. 아래 <b>특이사항</b> 칸에 적은 내용은 이 편에 저장되고 맨 아래에 붙습니다. <span class="kbd">📋 복사</span>로 카톡 등에 붙여 넣으세요.</li>
+<li><b>PA</b>: ① 환영·비행 안내 ② 강하 전 안내 ③ 난기류 ④ 출발 지연 문안을 한국어·영어로 만듭니다. 기장 이름을 한 번 넣으면 기억합니다. 지연은 사유와 시간을 고르면 문안이 바뀝니다. 회사 PA 지침에 맞게 고쳐 쓰세요.</li>
+<li><b>Anti-Ice</b>: 공항별 기온·기상(TEMPO 포함)으로 결빙 조건(OAT 10°C 이하 + 가시 수분), 구름층 통과 시 결빙 가능성, 어는 강수·눈(제빙·방빙 가능성)을 색으로 표시합니다. 순항 평균 기온도 함께 봅니다. 참고용 추정이며 회사 FCOM·제빙 매뉴얼이 우선입니다.</li>
+<li><b>Cold Temp</b>: 도착·교체 공항의 표고와 기온으로 공항 위 높이별 보정값(ICAO PANS-OPS 식, 10ft 올림)을 보여 줍니다. 아래 칸에 차트 고도(FAF, DA/MDA, MA, MSA 등)를 넣으면 보정 고도가 나옵니다. 기온·표고는 고쳐 넣을 수 있고 공항을 추가할 수 있습니다.</li>
+<li><b>Wind</b>: 활주로마다 정풍(+)/배풍(−), 측풍(L/R), 돌풍 시 값을 보여 줍니다. 정풍이 가장 센 쪽에 ★. 측풍·배풍 기준을 넣어 두면 넘는 활주로가 빨갛게 됩니다. METAR·TAF 바람은 <b>진북</b>, ATIS·관제 바람은 <b>자북</b>을 고르세요. 바람 칸에 직접 넣어도 됩니다(예: 31015G25).</li>
+<li><b>위험물(DG)</b>: NOTOC 내용(UN 번호, 품명, 수량, 위치, Drill code)을 편마다 적어 둡니다. Drill code를 넣으면 뜻이 바로 나옵니다(예: 9FZ). 확인 체크 5가지, Drill code·Class·IMP 코드 표가 있습니다.</li>
+<li>활주로 방위·길이와 공항 표고는 공개 자료(OurAirports)를 앱에 넣어 둔 것이라 차트와 다를 수 있습니다.</li>
+</ul>
+
+<h2 id="bchk">9-3. ✓ 브리핑 체크 · 기록</h2>
+<ul>
+<li>OFP 칸 아래에 있습니다. 항목 왼쪽 네모를 누르면 체크되고 위에 <b>3 / 14</b>처럼 진행 상황이 나옵니다. <span class="kbd">이동 ›</span>은 해당 화면이나 브리핑 도구 탭으로 갑니다.</li>
+<li>항목 옆에 MEL 개수, NOTAM 확인 개수, TOW 여유, 교대 방식 같은 요약이 보입니다. NOTAM 핵심 체크를 모두 확인완료하면 NOTAM 항목도 자동으로 체크됩니다. 체크는 편·날짜마다 따로 저장됩니다.</li>
+<li><b>📋 브리핑 요약 복사</b>: 시각, 순항 고도, 교체, 연료, 중량, MEL/CDL, 공항 기상, 중요 NOTAM, 스타링크 불가, 일출·일몰, 교대표를 한 번에 복사합니다.</li>
+<li><b>📒 비행 기록 저장</b>: 날짜, 편명, 구간, 기종, 등록부호, 출발·도착 시각, 비행시간, 야간 시간, 운항승무원을 기록합니다. <b>⇪ 내보내기</b>로 <code>flight_log.csv</code>를 만들어 구글 시트 로그북에 붙일 수 있습니다.</li>
+<li><b>진행 상황</b>(머리글): 출발 전 24시간 안에는 “출발까지”, 비행 중에는 남은 시간·도착 시각·다음 교대 시각, 스타링크 불가까지 남은 시간(불가 구간 안이면 빨간색으로 가능까지 남은 시간)이 30초마다 바뀝니다. ATD를 넣으면 ATD 기준입니다.</li>
+<li><b>일출·일몰</b>(운항 정보): 경로를 따라 해가 뜨고 지는 시각과 위치, 야간(시민박명 기준) 비행 시간, 도착지 일출·일몰을 보여 줍니다. 지상 기준 계산이라 높은 고도에서는 몇 분 일찍 밝아 보일 수 있습니다.</li>
+</ul>
+
 <h2 id="keys">10. API 키·기상 서버 키 받기</h2>
 <p>키는 모두 <b>선택 사항</b>입니다. 없어도 PDF 분석·지도·CREW REST는 그대로 됩니다. 키는 이 기기 안에만 저장되고, 두 군데(기본 저장소와 별도 저장소)에 저장되어 업데이트해도 사라지지 않도록 되어 있습니다. 키는 다른 사람에게 보여 주지 마세요.</p>
 
@@ -270,6 +296,7 @@ th{background:var(--card2)}
 <h2 id="history">12. 버전 기록</h2>
 <table>
 <tr><th style="width:84px">버전</th><th>추가·변경 사항</th></tr>
+<tr><td class="ver">v4.5</td><td>🧰 브리핑 도구(Joint Brief·PA·Anti-Ice·Cold Temp·Wind·위험물) · ✓ 브리핑 체크·요약 복사·비행 기록 CSV · 머리글 진행 상황(교대·스타링크 남은 시간) · 경로 일출·일몰·야간 시간</td></tr>
 <tr><td class="ver">v4.4</td><td>📝 메모장(이 편·공통, 글자·손글씨, 페이지·지우개·되돌리기) · 새 기능 안내를 사용설명서로 합침(빨간 점) · ATD 칸 HMM · ↑ 핵심 체크로 위치를 NOTAM 메뉴와 같게</td></tr>
 <tr><td class="ver">v4.3</td><td>ATD 3자리 입력(725 → 0725) · NOTAM 핵심 체크 확인완료 표시(초록 테두리·✓, 확인 개수)</td></tr>
 <tr><td class="ver">v4.2</td><td>ATD 입력(도착 시각·CREW REST 이륙 시각 반영) · 한글 이름 CSV 내보내기/가져오기(iCloud Drive, PC 저장 위치 선택, SKD 앱과 공유)</td></tr>
