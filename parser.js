@@ -73,6 +73,23 @@
       const r = new RegExp("\\b" + k + "\\s+(\\d{5})").exec(T);
       if (r) o.wt[k] = +r[1] * (o.unitMul || 1);
     }
+    m = /APMS\/\s*([PM])\s*(\d+(?:\.\d+)?)\s*PCNT/.exec(T);
+    if (m) o.apms = { s: m[1], v: parseFloat(m[2]) };
+    {
+      const li = lines.findIndex((l) => /RTOW BASED ON/.test(l));
+      if (li >= 0) {
+        const cond = [lines[li].replace(/.*RTOW BASED ON\s*/, "").trim()], rw = [];
+        for (let k = li + 1; k < Math.min(lines.length, li + 12); k++) {
+          const l = lines[k].trim(), r = /^RWY\s+(\d{2}[LRC]?)\s+(\d+(?:\.\d+)?)\s*(KLBS|KKGS?|KGS?|LBS|T)\b(.*)$/.exec(l);
+          if (r) {
+            const mul = /^K[LK]/.test(r[3]) || r[3] === "T" ? 1e3 : 1;
+            rw.push({ rwy: r[1], w: Math.round(parseFloat(r[2]) * mul), applied: /APPLIED/.test(r[4]), note: r[4].replace(/[<>]/g, "").trim() });
+          } else if (rw.length) break;
+          else if (l && !/^Page\b/.test(l) && cond.length < 3) cond.push(l);
+        }
+        if (rw.length) o.rtow = { cond: cond.join(" / ").replace(/\s+/g, " "), rwys: rw };
+      }
+    }
     m = /TRIP FUEL INCREASE FOR\s*(\d+)\s*(?:LBS|KGS?)\s*ADDITIONAL TAKE ?OFF WEIGHT\s*:\s*(\d+)/.exec(all);
     if (m) o.burnPer = { w: +m[1], f: +m[2] };
     m = /ETD\s+([A-Z]{4})\s+(\d{4})Z\s+ETA\s+([A-Z]{4})\s+(\d{4})Z/.exec(T);
