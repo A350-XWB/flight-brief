@@ -381,7 +381,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     </div>
     <div class="rcol"><div class="live" id="live"></div><div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : /^REFILE/.test(k) ? ' class="wfull"' : "") + "><span>" + k + "</span><b>" + (v && v.h ? v.h : esc(v)) + "</b></div>").join("")}</div></div>
   </div>
-  <div class="grid2">
+  ${sunLine2()}
+  <div class="grid2" id="i_fw">
     <div class="sub"><h3>\uC5F0\uB8CC (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uC5F0\uB8CC</th><th class="n">\uC2DC\uAC04</th></tr>${fuel}</table></div>
     <div class="sub"><h3>\uC911\uB7C9 (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uACC4\uD68D</th><th class="n">\uD55C\uACC4</th><th class="n">\uC5EC\uC720</th></tr>${wt}</table>
       <h3 style="margin-top:14px">\uC21C\uD56D \uACE0\uB3C4 <span class="lvsum mono">${esc(lvSummary2(o.levels || []))}</span></h3><div class="lv">${(o.levels || []).map((l) => "<span>" + metricFt2(l) + "</span>").join("") || "\u2013"}</div></div>
@@ -390,8 +391,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       ${o.release ? '<details style="margin-top:10px"><summary>\uB514\uC2A4\uD328\uCE58 \uB9B4\uB9AC\uC988 \uC804\uBB38</summary><pre>' + esc(o.release) + "</pre></details>" : ""}</div>
   </div>
   <div class="sub melpart" id="melPart" style="margin-top:14px"><h3>MEL / CDL</h3><div class="muted">\uBD88\uB7EC\uC624\uB294 \uC911\u2026</div></div>
-  ${sunLine2()}<details class="sub" style="margin-top:14px"><summary style="font-size:13px;font-weight:600">FIR \uD1B5\uACFC \xB7 ${fe.length}\uAC1C${slMin ? ' \xB7 <span class="slsum">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 ' + hm2(slMin) + "</span>" : ""}</summary>${firSum ? '<div class="firsum"><b>\uACBD\uC720 \uC9C0\uC5ED</b> ' + esc(firSum) + "</div>" : ""}${slTxt ? '<div class="firsum slline">' + esc(slTxt) + "</div>" : '<div class="firsum muted">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 \uAD6C\uAC04 \uC5C6\uC74C</div>'}<div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th>\uC9C0\uC5ED(\uD55C\uAE00)</th><th>\uC9C4\uC785\uC9C0\uC810</th><th class="n">Flight time</th><th class="n">UTC</th><th class="n">KST</th><th class="n">FPL EET</th></tr>${firs}</table></div></details>
-  <div class="grid2">
+  <details class="sub" id="i_fir" style="margin-top:14px"><summary style="font-size:13px;font-weight:600">FIR \uD1B5\uACFC \xB7 ${fe.length}\uAC1C${slMin ? ' \xB7 <span class="slsum">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 ' + hm2(slMin) + "</span>" : ""}</summary>${firSum ? '<div class="firsum"><b>\uACBD\uC720 \uC9C0\uC5ED</b> ' + esc(firSum) + "</div>" : ""}${slTxt ? '<div class="firsum slline">' + esc(slTxt) + "</div>" : '<div class="firsum muted">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00 \uAD6C\uAC04 \uC5C6\uC74C</div>'}<div class="scroll"><table><tr><th>FIR</th><th>\uC774\uB984</th><th>\uC9C0\uC5ED(\uD55C\uAE00)</th><th>\uC9C4\uC785\uC9C0\uC810</th><th class="n">Flight time</th><th class="n">UTC</th><th class="n">KST</th><th class="n">FPL EET</th></tr>${firs}</table></div></details>
+  <div class="grid2" id="i_wx">
     <div class="sub">${wxBlk("\uCD9C\uBC1C \uAE30\uC0C1", ["DEPARTURE"], t0, "\uC608\uC815 \uCD9C\uBC1C")}${wxBlk("\uB3C4\uCC29 \uAE30\uC0C1", ["ARRIVAL", "DESTINATION"], t1, "\uC608\uC815 \uB3C4\uCC29")}</div>
     <div class="sub">${wxBlk("\uAD50\uCCB4\uACF5\uD56D \uAE30\uC0C1", ["ALTERNATE"], altT, "\uAD50\uCCB4 \uB3C4\uCC29")}<details style="margin-top:8px"><summary>\uD56D\uB85C \uACF5\uD56D \uAE30\uC0C1 (${o.wx.filter((w) => w.grp === "ENROUTE").length})</summary>${o.wx.filter((w) => w.grp === "ENROUTE").map((w) => '<div class="wx">' + wxHead2(w) + wxHi2(w.text) + "</div>").join("")}</details>
       <div class="muted" style="font-size:12px;margin-top:6px">\uC8FC\uD669 \uD45C\uC2DC = \uC608\uC815 \uC2DC\uAC01 \uC774\uC804\uC5D0 \uBC14\uB00C\uAE30 \uC2DC\uC791\uD55C \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 BECMG \xB7 \uADF8 \uC2DC\uAC01\uC5D0 \uAC78\uB9AC\uB294 TEMPO/PROB \xB7 \uD574\uB2F9 \uC5C6\uC73C\uBA74 \uCCAB \uC904 TAF \xB7 \u21BB = \uC778\uD130\uB137\uC73C\uB85C \uCD5C\uC2E0 TAF\xB7METAR \uBC1B\uAE30</div></div>
@@ -399,7 +400,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   <div class="sub atis" id="atis" style="margin-top:14px"></div>
   <div class="sub" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">\uACBD\uB85C</h3><button class="btn copy" data-copy="route">\uBCF5\uC0AC</button></div><pre style="margin-top:6px">${esc(o.routeStr || "")}</pre>
   ${eraListHtml2()}
-  ${edtoHtml2()}
+  <div id="i_edto">${edtoHtml2()}</div>
   ${o.fpl ? "<details><summary>ATS FPL</summary><pre>" + esc(o.fpl) + "</pre></details>" : ""}</div>`;
     $("#info").querySelector("[data-copy=route]").onclick = (e) => copyText2(o.routeStr || "", e.target);
     $("#info").querySelectorAll("[data-gate]").forEach((i) => i.oninput = () => {
@@ -685,7 +686,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       return '<div class="edwx"><div class="edwh"><b class="mono">' + esc(ic) + "</b>" + ((AP[ic] || [])[3] ? ' <span class="mono wxiata">' + esc(AP[ic][3]) + "</span>" : "") + ' <span class="muted">' + esc(koName(ic) || "") + '</span><span class="tag">' + lbl + "</span></div>" + (w ? wxEntry2(w, a, b, true) : '<div class="muted">OFP\uC5D0 \uAE30\uC0C1 \uC790\uB8CC \uC5C6\uC74C</div>') + "</div>";
     }).join("");
     const body = rows.map((r) => '<div class="edr ed-' + r.k + (r.k === "ETP" && E.crit === r.n ? " crit" : "") + '"><span class="mono edk">' + esc(r.id) + '</span><span class="mono edc">' + r.c + '</span><span class="mono eda">' + esc(r.ap || "\u2014") + '</span><span class="mono edt">' + (r.el != null ? "<span>" + elS(r.el) + '</span><span class="edar">\u279D</span><span>' + utc(r.el) + "</span>" : "") + "</span>" + (r.extra ? '<span class="muted ede">' + esc(r.extra) + "</span>" : "") + (r.note ? '<span class="ede edn' + (r.note[0] === "\u26A0" ? " warn" : "") + '">' + esc(r.note) + "</span>" : "") + "</div>").join("");
-    const cfrNote = rows.some((r) => r.k === "ETP" && /CFR/.test(r.extra || "")) ? '<div class="edfn muted">CFR = Critical Fuel Required (EDTO \uC784\uACC4 \uC5F0\uB8CC: Critical Point\uC5D0\uC11C ERA\uAE4C\uC9C0 \uD68C\uD56D\uC5D0 \uD544\uC694\uD55C \uC5F0\uB8CC) \xB7 FOB = Fuel On Board (\uADF8 \uC9C0\uC810 \uC608\uC0C1 \uD0D1\uC7AC \uC5F0\uB8CC)</div>' : "";
+    const cfrNote = rows.some((r) => r.k === "ETP" && /CFR/.test(r.extra || "")) ? '<div class="edfn muted">CFR = Critical Fuel Required (EDTO \uC784\uACC4 \uC5F0\uB8CC: Critical Point\uC5D0\uC11C ERA\uAE4C\uC9C0 \uD68C\uD56D\uC5D0 \uD544\uC694\uD55C \uC5F0\uB8CC)<br>FOB = Fuel On Board (\uADF8 \uC9C0\uC810 \uC608\uC0C1 \uD0D1\uC7AC \uC5F0\uB8CC)</div>' : "";
     const thead = body ? '<div class="edr edhd"><span></span><span></span><span></span><span class="edt"><span>Flight time</span><span></span><span>UTC</span></span></div>' : "";
     return '<div class="edtowrap"><div class="edtolist"><div class="edh">' + head + "</div>" + thead + (body || '<div class="muted">EDTO \uC9C0\uC810 \uC815\uBCF4\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4</div>') + cfrNote + "</div>" + (wxh ? '<div class="edtowx"><div class="edh"><b>EDTO \uACF5\uD56D \uAE30\uC0C1</b><span class="muted edsu">\uC8FC\uD669 = EDTO \uC81C\uBAA9 \uC606 \uACF5\uD56D\uBCC4 \uC2DC\uAC04\uB300\uC5D0 \uD574\uB2F9\uD558\uB294 TAF \uC904</span></div>' + wxh + "</div>" : "") + "</div>";
   }, eraListHtml2 = function() {
@@ -968,7 +969,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   }, renderNotam2 = function() {
     const L2 = S.N.list.filter((n) => !n.dup);
     const cnt = (l) => L2.filter((n) => n.level === l).length;
-    const key = L2.filter((n) => n.level === 3 || n.level === 2 && n.status !== "outside" && n.sec !== "ERA" && n.sec !== "REFILE" && (n.sec !== "FIR" || n.shapes.length || n.segs.length)).sort((a, b) => b.level - a.level || order2(a) - order2(b));
+    const key = L2.filter((n) => n.level === 3 || n.level === 2 && n.status !== "outside" && n.sec !== "ERA" && n.sec !== "REFILE" && (n.sec !== "FIR" || n.shapes.length || n.segs.length)).sort((a, b) => order2(a) - order2(b) || b.level - a.level);
     const secs = ["ALL", ...new Set(L2.map((n) => n.sec))];
     const el = $("#notam");
     el.innerHTML = `<div class="nwrap"><div class="nleft"><div class="sumrow">
@@ -1071,13 +1072,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const th = ($(".top") || {}).offsetHeight || 52, f = $("#notam .filters");
     document.documentElement.style.setProperty("--toph", th + "px");
     document.documentElement.style.setProperty("--stk", th + (f ? f.offsetHeight : 0) + "px");
+  }, placeIdx2 = function(n) {
+    const i = S.N.places.findIndex((p) => p.sec === n.sec && p.icao === n.place);
+    return i < 0 ? 999 : i;
   }, order2 = function(n) {
-    return ["DEP", "DEST", "ALTN", "REFILE", "ERA", "FIR"].indexOf(n.sec) * 1e3 + (n.sec === "FIR" && S.ofp.eet ? S.ofp.eet.findIndex((e) => e.fir === n.place) + 1 || 99 : 0);
+    return secRank(n.sec) * 1e4 + (n.sec === "FIR" && S.ofp.eet ? (S.ofp.eet.findIndex((e) => e.fir === n.place) + 1 || 99) * 10 : placeIdx2(n));
   }, renderNList2 = function() {
     const q = NF.q.trim().toUpperCase();
     const L2 = S.N.list.filter((n) => !n.dup && (NF.star ? isStar(n) : NF.lv.includes(n.level)) && !(NF.hideOut && n.status === "outside") && (NF.sec === "ALL" || n.sec === NF.sec) && (!q || (n.body + " " + n.key + " " + n.cat).toUpperCase().includes(q)));
     const groups = [];
-    for (const p of S.N.places) {
+    const PL = S.N.places.map((p, i) => ({ p, i })).sort((a, b) => secRank(a.p.sec) - secRank(b.p.sec) || (a.p.sec === "FIR" && S.ofp.eet ? (S.ofp.eet.findIndex((e) => e.fir === a.p.icao) + 1 || 99) - (S.ofp.eet.findIndex((e) => e.fir === b.p.icao) + 1 || 99) : 0) || a.i - b.i).map((x) => x.p);
+    for (const p of PL) {
       const items = L2.filter((n) => n.sec === p.sec && n.place === p.icao).sort((a, b) => b.level - a.level);
       if (!items.length && (q || NF.star || NF.sec !== "ALL" || p.seeRef)) continue;
       groups.push({ p, items });
@@ -2344,7 +2349,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (m = /^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)$/.exec(w)) {
         const k = m[4] === "MPS" ? 1.944 : 1;
         r.wind = { d: m[1] === "VRB" ? null : +m[1], s: Math.round(+m[2] * k), g: m[3] ? Math.round(+m[3] * k) : null };
-      } else if (w === "CAVOK") {
+      } else if (/^\d{3}V\d{3}$/.test(w)) r.vv = w;
+      else if (w === "CAVOK") {
         r.cavok = true;
         r.vis = 9999;
       } else if (/^\d{4}$/.test(w) && r.vis == null) r.vis = +w;
@@ -2477,16 +2483,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     let night = 0, prev = null;
     for (let i = 0; i < T.length; i++) {
       const p = T[i], e = sunEl2(p.t, p.lat, p.lon);
+      const nt = isNight(p.t, p.lat, p.lon);
       if (i) {
         const dt = (p.t - T[i - 1].t) / 6e4;
-        if (e < -6 && prev.e < -6) night += dt;
-        else if (e < -6 !== prev.e < -6) night += dt / 2;
+        if (nt && prev.n) night += dt;
+        else if (nt !== prev.n) night += dt / 2;
         if (prev.e < H !== e < H) {
           const f = (H - prev.e) / (e - prev.e);
           ev.push({ k: e > prev.e ? "rise" : "set", t: prev.t + (p.t - prev.t) * f, lat: prev.lat + (p.lat - prev.lat) * f, lon: prev.lon + (p.lon - prev.lon) * f });
         }
       }
-      prev = { e, t: p.t, lat: p.lat, lon: p.lon };
+      prev = { e, n: nt, t: p.t, lat: p.lat, lon: p.lon };
     }
     const startDay = sunEl2(T[0].t, T[0].lat, T[0].lon) >= H, endDay = prev.e >= H;
     return { ev, night: Math.round(night), startDay, endDay };
@@ -2511,7 +2518,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (!s) return "";
     const o = S.ofp, offD = offOf2(tzOf2(o.dep), depMs2()), ev = s.ev.map((e) => (e.k === "rise" ? "\u{1F305} \uC77C\uCD9C " : "\u{1F307} \uC77C\uBAB0 ") + '<b class="mono">' + hhmm(e.t) + 'Z</b> <span class="muted">(' + hhmm(e.t, 540) + " KST \xB7 " + llTxt2(e.lat, e.lon) + " \uBD80\uADFC)</span>").join(" \xB7 ");
     const ds = apSun2(o.dest, etaEff2()), offA = ds ? ds.off : 0;
-    return '<div class="firsum sunline">' + (ev || (s.startDay ? "\u2600 \uBE44\uD589 \uB0B4\uB0B4 \uB0AE" : "\u{1F319} \uBE44\uD589 \uB0B4\uB0B4 \uBC24")) + ' \xB7 <span>\uC57C\uAC04(\uC2DC\uBBFC\uBC15\uBA85 \uAE30\uC900) <b class="mono">' + hmStr(s.night) + "</b></span>" + (ds && ds.rise ? '<br><span class="muted">' + esc(o.dest) + " \uD604\uC9C0 \uC77C\uCD9C " + hhmm(ds.rise, offA) + " \xB7 \uC77C\uBAB0 " + (ds.set ? hhmm(ds.set, offA) : "\u2014") + " (\uB3C4\uCC29\uC77C \uAE30\uC900)</span>" : "") + "</div>";
+    return '<div class="firsum sunline">' + (ev || (s.startDay ? "\u2600 \uBE44\uD589 \uB0B4\uB0B4 \uB0AE" : "\u{1F319} \uBE44\uD589 \uB0B4\uB0B4 \uBC24")) + ' \xB7 <span>\uC57C\uAC04(\uC77C\uBAB0 30\uBD84 \uD6C4~\uC77C\uCD9C 30\uBD84 \uC804) <b class="mono">' + hmStr(s.night) + "</b></span>" + (ds && ds.rise ? '<br><span class="muted">' + esc(o.dest) + " \uD604\uC9C0 \uC77C\uCD9C " + hhmm(ds.rise, offA) + " \xB7 \uC77C\uBAB0 " + (ds.set ? hhmm(ds.set, offA) : "\u2014") + " (\uB3C4\uCC29\uC77C \uAE30\uC900)</span>" : "") + "</div>";
   }, progUpd2 = function() {
     const el = $("#prog");
     if (!el) return;
@@ -2633,77 +2640,6 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       LS.set("fb_jb_" + fk2(), t.value);
       B.querySelector("#jbOut").textContent = jbText2();
     };
-  }, paVals2 = function() {
-    const o = S.ofp, d = depMs2(), a = etaEff2(), oA = offOf2(tzOf2(o.dest), a), oD = offOf2(tzOf2(o.dep), d), ad = new Date(a + oA * 6e4);
-    const [alK, alE] = AIRL[S.fl.slice(0, 2)] || ["", ""], num = S.fl.replace(/^\D+/, ""), w = apWx2(o.dest, a);
-    const fl = +((/F?(\d{3})/.exec((o.levels || [])[0] || "") || [])[1] || +o.crz * 10) * 100;
-    const city = (AP[o.dest] || [])[4] || o.dest, cap = LS.get("fb_pa_cap", "") || names && names.A || "";
-    const fo = LS.get("fb_pa_fo", "");
-    const tod = o.tod != null ? d + o.tod * 6e4 : a - 30 * 6e4;
-    return { o, d, a, oA, oD, ad, alK, alE, num, w, fl, city, cap, fo, tod, fm: Math.round(fl * 0.3048 / 100) * 100, flt: hmStr((a - d) / 6e4), diff: (oA - oD) / 60 };
-  }, paTexts2 = function() {
-    const v = paVals2(), o = v.o, tC = v.w && v.w.temp != null ? v.w.temp : null, tF = tC != null ? Math.round(tC * 9 / 5 + 32) : null;
-    const [h, m] = v.flt.split(":").map(Number), durK = h + "\uC2DC\uAC04" + (m ? " " + m + "\uBD84" : ""), durE = h + " hour" + (h === 1 ? "" : "s") + (m ? " and " + m + " minute" + (m === 1 ? "" : "s") : "");
-    const dK = v.ad.getUTCMonth() + 1 + "\uC6D4 " + v.ad.getUTCDate() + "\uC77C " + KDAY[v.ad.getUTCDay()] + "\uC694\uC77C", dE = EDAY[v.ad.getUTCDay()] + ", " + EMON[v.ad.getUTCMonth()] + " " + v.ad.getUTCDate();
-    const destK = (() => {
-      const w = koName(o.dest).replace(/\s*(국제)?공항$/, "").trim().split(/\s+/);
-      return (/^RK/.test(o.dest) ? w[w.length - 1] : w[0]) || v.city;
-    })(), wK = v.w ? wxKo2(v.w) : "", wE = v.w ? wxEn2(v.w) : "";
-    const capK = v.cap ? "\uAE30\uC7A5 " + v.cap : "\uAE30\uC7A5 \u25CB\u25CB\u25CB", capE = LS.get("fb_pa_capE", "") || "Captain \u25CB\u25CB\u25CB";
-    const T = {};
-    T.welcome = [
-      "\uC190\uB2D8 \uC5EC\uB7EC\uBD84, \uC548\uB155\uD558\uC2ED\uB2C8\uAE4C. \uC800\uB294 \uC624\uB298 \uC5EC\uB7EC\uBD84\uC744 \uBAA8\uC2DC\uACE0 " + destK + "\uAE4C\uC9C0 \uBE44\uD589\uD560 " + capK + "\uC785\uB2C8\uB2E4.",
-      (v.alK ? v.alK + " " : "") + v.num + "\uD3B8\uC744 \uC774\uC6A9\uD574 \uC8FC\uC154\uC11C \uC9C4\uC2EC\uC73C\uB85C \uAC10\uC0AC\uB4DC\uB9BD\uB2C8\uB2E4.",
-      destK + "\uAE4C\uC9C0 \uBE44\uD589\uC2DC\uAC04\uC740 \uC774\uB959 \uD6C4 \uC57D " + durK + "\uC774 \uC608\uC0C1\uB418\uBA70, \uC21C\uD56D \uACE0\uB3C4\uB294 \uC57D " + v.fl.toLocaleString("en-US") + "\uD53C\uD2B8, " + v.fm.toLocaleString("en-US") + "\uBBF8\uD130\uC785\uB2C8\uB2E4.",
-      destK + "\uC5D0\uB294 \uD604\uC9C0 \uC2DC\uAC01\uC73C\uB85C " + dK + " " + koAmPm(v.a, v.oA) + "\uC5D0 \uB3C4\uCC29\uD560 \uC608\uC815\uC785\uB2C8\uB2E4.",
-      wK ? destK + "\uC758 \uB0A0\uC528\uB294 " + wK + (tC != null ? ", \uAE30\uC628\uC740 \uC12D\uC528 " + tC + "\uB3C4" : "") + "\uB85C \uC608\uBCF4\uB418\uC5B4 \uC788\uC2B5\uB2C8\uB2E4." : "",
-      "\uBE44\uD589 \uC911 \uC608\uACE0 \uC5C6\uC774 \uAE30\uB958\uAC00 \uBD88\uC548\uC815\uD560 \uC218 \uC788\uC73C\uB2C8, \uC88C\uC11D\uC5D0 \uC549\uC544 \uACC4\uC2E4 \uB54C\uB294 \uD56D\uC0C1 \uC88C\uC11D\uBCA8\uD2B8\uB97C \uB9E4 \uC8FC\uC2DC\uAE30 \uBC14\uB78D\uB2C8\uB2E4.",
-      "\uC624\uB298\uB3C4 \uD3B8\uC548\uD558\uACE0 \uC990\uAC70\uC6B4 \uC5EC\uD589 \uB418\uC2DC\uAE30 \uBC14\uB78D\uB2C8\uB2E4. \uAC10\uC0AC\uD569\uB2C8\uB2E4."
-    ].filter(Boolean).join(" ");
-    T.welcomeE = [
-      "Good " + (new Date(v.d + v.oD * 6e4).getUTCHours() < 12 ? "morning" : new Date(v.d + v.oD * 6e4).getUTCHours() < 18 ? "afternoon" : "evening") + ", ladies and gentlemen. This is " + capE + " speaking.",
-      "On behalf of " + (v.alE || "our airline") + ", welcome aboard flight " + v.num + " to " + v.city + ".",
-      "Our flight time after takeoff will be about " + durE + ", and we will be cruising at about " + v.fl.toLocaleString("en-US") + " feet.",
-      "We expect to arrive in " + v.city + " at " + enAmPm(v.a, v.oA) + " local time on " + dE + ".",
-      wE ? "The weather in " + v.city + " is expected to be " + wE + (tC != null ? ", with a temperature of " + tC + " degrees Celsius, " + tF + " degrees Fahrenheit" : "") + "." : "",
-      "While you are seated, please keep your seatbelt fastened at all times.",
-      "Sit back, relax, and enjoy the flight. Thank you."
-    ].filter(Boolean).join(" ");
-    const left = Math.max(10, Math.round((v.a - v.tod) / 6e4 / 5) * 5);
-    T.desc = "\uC190\uB2D8 \uC5EC\uB7EC\uBD84, \uAE30\uC7A5\uC785\uB2C8\uB2E4. \uC800\uD76C \uBE44\uD589\uAE30\uB294 \uC7A0\uC2DC \uD6C4 \uAC15\uD558\uB97C \uC2DC\uC791\uD558\uC5EC \uC57D " + left + "\uBD84 \uD6C4 " + destK + "\uC5D0 \uCC29\uB959\uD560 \uC608\uC815\uC785\uB2C8\uB2E4. " + destK + "\uC758 \uD604\uC9C0 \uC2DC\uAC01\uC740 " + koAmPm(v.a - left * 6e4, v.oA) + "\uC774\uBA70, " + (wK ? "\uB0A0\uC528\uB294 " + wK + (tC != null ? ", \uAE30\uC628\uC740 \uC12D\uC528 " + tC + "\uB3C4" : "") + "\uC785\uB2C8\uB2E4. " : "") + "\uCC29\uB959 \uC900\uBE44\uB97C \uC704\uD574 \uAC1D\uC2E4 \uC2B9\uBB34\uC6D0\uC758 \uC548\uB0B4\uC5D0 \uD611\uC870\uD574 \uC8FC\uC2DC\uAE30 \uBC14\uB78D\uB2C8\uB2E4. \uAC10\uC0AC\uD569\uB2C8\uB2E4.";
-    T.descE = "Ladies and gentlemen, this is your captain. We will shortly begin our descent and expect to land in " + v.city + " in about " + left + " minutes. The local time in " + v.city + " is " + enAmPm(v.a - left * 6e4, v.oA) + (wE ? ", and the weather is " + wE + (tC != null ? " with a temperature of " + tC + " degrees Celsius" : "") : "") + ". Please follow the instructions of our cabin crew as we prepare for landing. Thank you.";
-    T.turb = "\uC190\uB2D8 \uC5EC\uB7EC\uBD84, \uAE30\uC7A5\uC785\uB2C8\uB2E4. \uC800\uD76C \uBE44\uD589\uAE30\uB294 \uC7A0\uC2DC \uD6C4 \uAE30\uB958\uAC00 \uBD88\uC548\uC815\uD55C \uC9C0\uC5ED\uC744 \uD1B5\uACFC\uD560 \uC608\uC815\uC785\uB2C8\uB2E4. \uC88C\uC11D\uC73C\uB85C \uB3CC\uC544\uAC00 \uC88C\uC11D\uBCA8\uD2B8\uB97C \uB2E8\uB2E8\uD788 \uB9E4 \uC8FC\uC2DC\uACE0, \uD654\uC7A5\uC2E4 \uC774\uC6A9\uC740 \uC7A0\uC2DC \uC0BC\uAC00 \uC8FC\uC2DC\uAE30 \uBC14\uB78D\uB2C8\uB2E4. \uAC10\uC0AC\uD569\uB2C8\uB2E4.";
-    T.turbE = "Ladies and gentlemen, this is your captain. We are expecting some turbulence shortly. Please return to your seats and fasten your seatbelts securely. Please refrain from using the lavatories for the time being. Thank you.";
-    const dm = LS.get("fb_pa_dmin", 20), dr = LS.get("fb_pa_drs", "0"), R = [["\uD56D\uACF5\uAE30 \uC815\uBE44 \uC810\uAC80", "an aircraft maintenance check"], ["\uACF5\uD56D \uD63C\uC7A1\uACFC \uD56D\uACF5 \uAD50\uD1B5 \uAD00\uC81C", "air traffic control and airport congestion"], ["\uAE30\uC0C1 \uC0C1\uD669", "weather conditions"], ["\uC218\uD558\uBB3C \uD0D1\uC7AC", "baggage loading"], ["\uC5F0\uACB0 \uC2B9\uAC1D \uD0D1\uC2B9", "connecting passengers boarding"], ["\uC81C\uBE59 \uC791\uC5C5", "de-icing"]][+dr] || ["", ""];
-    T.delay = "\uC190\uB2D8 \uC5EC\uB7EC\uBD84, \uAE30\uC7A5\uC785\uB2C8\uB2E4. " + R[0] + "(\uC73C)\uB85C \uC778\uD574 \uCD9C\uBC1C\uC774 \uC57D " + dm + "\uBD84 \uC815\uB3C4 \uB2A6\uC5B4\uC9C8 \uC608\uC815\uC785\uB2C8\uB2E4. \uBC14\uC058\uC2E0 \uC77C\uC815\uC5D0 \uBD88\uD3B8\uC744 \uB4DC\uB824 \uB300\uB2E8\uD788 \uC8C4\uC1A1\uD569\uB2C8\uB2E4. \uC900\uBE44\uAC00 \uB05D\uB098\uB294 \uB300\uB85C \uB2E4\uC2DC \uC548\uB0B4\uD574 \uB4DC\uB9AC\uACA0\uC2B5\uB2C8\uB2E4. \uAC10\uC0AC\uD569\uB2C8\uB2E4.";
-    T.delayE = "Ladies and gentlemen, this is your captain. Due to " + R[1] + ", our departure will be delayed by about " + dm + " minutes. We sincerely apologize for the inconvenience and will update you as soon as possible. Thank you for your patience.";
-    return { T, v };
-  }, tPA2 = function() {
-    if (!S) return needS();
-    const { T, v } = paTexts2(), dr = LS.get("fb_pa_drs", "0");
-    const card = (id, ttl) => '<div class="pacard"><div class="pah"><b>' + ttl + '</b><button class="btn copy" data-cp="' + id + '">\u{1F4CB} \uD55C\uAD6D\uC5B4</button><button class="btn copy" data-cp="' + id + 'E">\u{1F4CB} English</button></div><div class="patx" id="' + id + '">' + esc(T[id]) + '</div><div class="patx en" id="' + id + 'E">' + esc(T[id + "E"]) + "</div></div>";
-    return '<h3>\uAE30\uB0B4 \uBC29\uC1A1(PA) \uBB38\uC548 <small class="muted">OFP\xB7\uAE30\uC0C1\uC73C\uB85C \uC790\uB3D9 \uCC44\uC6C0 \xB7 \uB9D0\uD22C\uC640 \uB0B4\uC6A9\uC740 \uD68C\uC0AC PA \uC9C0\uCE68\uC5D0 \uB9DE\uAC8C \uACE0\uCCD0 \uC4F0\uC138\uC694</small></h3><div class="row tin"><label>\uAE30\uC7A5 \uC774\uB984(\uD55C\uAE00) <input type="text" id="paCap" value="' + esc(v.cap) + '" placeholder="\uC608: \uC774\u25CB\u25CB" style="width:120px"></label><label>Captain (\uC601\uBB38) <input type="text" id="paCapE" value="' + esc(LS.get("fb_pa_capE", "")) + '" placeholder="Captain Lee" style="width:150px"></label></div><div class="muted small">\uB3C4\uCC29 ' + esc(v.city) + " " + dmy(v.a + v.oA * 6e4) + " " + hhmm(v.a, v.oA) + " (" + tzTxt(v.oA) + ") \xB7 \uAE30\uC0C1 " + esc(v.w ? v.w.src + " \xB7 " + wxSum2(v.w) : "\uC5C6\uC74C") + (v.w && v.w.tempSrc ? " \xB7 \uAE30\uC628 \uADFC\uAC70: " + esc(v.w.tempSrc) : "") + "</div>" + card("welcome", "\u2460 \uD658\uC601 \xB7 \uBE44\uD589 \uC548\uB0B4 (\uC774\uB959 \uD6C4)") + card("desc", "\u2461 \uAC15\uD558 \uC804 \uC548\uB0B4 (TOD " + hhmm(v.tod) + "Z \uBD80\uADFC)") + card("turb", "\u2462 \uB09C\uAE30\uB958") + '<div class="row tin" style="margin-top:12px"><label>\uC9C0\uC5F0 \uC0AC\uC720 <select id="paDr">' + ["\uD56D\uACF5\uAE30 \uC815\uBE44 \uC810\uAC80", "\uD56D\uACF5 \uAD50\uD1B5 \uAD00\uC81C\xB7\uACF5\uD56D \uD63C\uC7A1", "\uAE30\uC0C1 \uC0C1\uD669", "\uC218\uD558\uBB3C \uD0D1\uC7AC", "\uC5F0\uACB0 \uC2B9\uAC1D \uD0D1\uC2B9", "\uC81C\uBE59 \uC791\uC5C5"].map((t, i) => '<option value="' + i + '"' + (String(i) === String(dr) ? " selected" : "") + ">" + t + "</option>").join("") + '</select></label><label>\uC9C0\uC5F0 \uC2DC\uAC04 <input type="text" inputmode="numeric" id="paDm" value="' + LS.get("fb_pa_dmin", 20) + '" style="width:70px"> \uBD84</label></div>' + card("delay", "\u2463 \uCD9C\uBC1C \uC9C0\uC5F0");
-  }, bPA2 = function(B) {
-    const re = () => {
-      const y = $("#toolB").scrollTop;
-      toolRender().then(() => $("#toolB").scrollTop = y);
-    };
-    B.querySelector("#paCap").onchange = (e) => {
-      LS.set("fb_pa_cap", e.target.value.trim());
-      re();
-    };
-    B.querySelector("#paCapE").onchange = (e) => {
-      LS.set("fb_pa_capE", e.target.value.trim());
-      re();
-    };
-    B.querySelector("#paDr").onchange = (e) => {
-      LS.set("fb_pa_drs", e.target.value);
-      re();
-    };
-    B.querySelector("#paDm").onchange = (e) => {
-      LS.set("fb_pa_dmin", +e.target.value.replace(/\D/g, "") || 0);
-      re();
-    };
   }, icing2 = function(x) {
     if (!x) return { v: "\uC815\uBCF4 \uC5C6\uC74C", c: "" };
     const all = [x, ...x.tempo || []], s = all.map((y) => y.wx.join(" ")).join(" ");
@@ -2732,38 +2668,331 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       lv = 3;
     }
     return { v: r.join(" \xB7 "), c: ["", "ai1", "ai2", "ai3"][lv] };
-  }, tAI2 = function() {
+  }, wComp2 = function(rh, w, s) {
+    const a = (w - rh) * Math.PI / 180;
+    return { h: Math.round(s * Math.cos(a)), x: Math.round(s * Math.sin(a)) };
+  }, rwyVar2 = function(R) {
+    const v = R.map((r) => {
+      const n = +(r[0].match(/\d+/) || [0])[0] * 10;
+      let d = (r[1] - n + 540) % 360 - 180;
+      return d;
+    });
+    if (!v.length) return 0;
+    return Math.round(v.reduce((s, x) => s + x, 0) / v.length);
+  }, paWxAuto2 = function(x) {
+    if (!x) return 0;
+    const s = x.wx.join(" ");
+    if (/SN|SG|PL/.test(s)) return 7;
+    if (/SH/.test(s)) return 6;
+    if (/RA/.test(s)) return 5;
+    if (/DZ/.test(s)) return 4;
+    if (/FG|BR/.test(s)) return 8;
+    if (/DU|SA|HZ|FU/.test(s)) return 9;
+    if (x.wind && (x.wind.s >= 20 || (x.wind.g || 0) >= 30)) return 10;
+    const c = x.cld.map((c2) => c2.c);
+    return c.includes("OVC") || c.includes("BKN") ? 3 : c.includes("SCT") ? 2 : c.includes("FEW") ? 1 : 0;
+  }, paState2 = function() {
+    const o = S.ofp, d = depMs2(), a = etaEff2(), [alK0, alE0] = AIRL[S.fl.slice(0, 2)] || ["", ""], k = "fb_pa2_" + fk2(), st = LS.get(k, {}), w = apWx2(o.dest, a);
+    const tod = o.tod != null ? d + o.tod * 6e4 : a - 30 * 6e4;
+    return {
+      k,
+      st,
+      o,
+      d,
+      a,
+      w,
+      cap: LS.get("fb_pa_cap", "") || "",
+      capE: LS.get("fb_pa_capE", "") || "",
+      alK: LS.get("fb_pa_al_" + S.fl.slice(0, 2), "") || alK0,
+      alE: LS.get("fb_pa_alE_" + S.fl.slice(0, 2), "") || alE0,
+      apK: st.apK != null ? st.apK : koName(o.dest),
+      apE: st.apE != null ? st.apE : enAp(o.dest),
+      city: st.city != null ? st.city : (AP[o.dest] || [])[4] || o.dest,
+      min: st.min != null ? +st.min : Math.min(40, Math.max(10, Math.round((a - tod) / 6e4 / 5) * 5 - 5)),
+      wxi: st.wxi != null ? +st.wxi : paWxAuto2(w),
+      temp: st.t != null && st.t !== "" ? +st.t : w && w.temp != null ? w.temp : null,
+      fm: (a - d) / 6e4
+    };
+  }, paBuild2 = function(P) {
+    const h = Math.floor(P.fm / 60), m = Math.round(P.fm % 60), oD = offOf2(tzOf2(P.o.dep), P.d), oA = offOf2(tzOf2(P.o.dest), P.a), hr = new Date(P.d + oD * 6e4).getUTCHours();
+    const lt = P.a - P.min * 6e4, ld = new Date(lt + oA * 6e4), H = ld.getUTCHours(), M = ld.getUTCMinutes();
+    const tK = P.temp == null ? "__" : P.temp < 0 ? "\uC601\uD558 " + Math.abs(P.temp) : P.temp, tE = P.temp == null ? "__" : P.temp < 0 ? "minus " + Math.abs(P.temp) : P.temp, tF = P.temp == null ? "__" : Math.round(P.temp * 9 / 5 + 32);
+    const W = PAWX[P.wxi] || PAWX[0];
+    const welK = [
+      "\uC190\uB2D8 \uC5EC\uB7EC\uBD84, \uC548\uB155\uD558\uC2ED\uB2C8\uAE4C? \uC800\uB294 \uC5EC\uB7EC\uBD84\uC744 \uBAA8\uC2DC\uACE0 \uAC00\uB294 \uAE30\uC7A5 " + (P.cap || "______") + " \uC785\uB2C8\uB2E4.",
+      "\uC800\uD76C " + josa(P.alK || "______", "\uC744", "\uB97C") + " \uC774\uC6A9\uD574 \uC8FC\uC154\uC11C \uB300\uB2E8\uD788 \uACE0\uB9D9\uC2B5\uB2C8\uB2E4.",
+      P.apK + "\uAE4C\uC9C0 \uBE44\uD589\uC2DC\uAC04\uC740 " + h + " \uC2DC\uAC04 " + (m ? m + " \uBD84 " : "") + "\uC73C\uB85C \uC608\uC0C1\uB429\uB2C8\uB2E4.",
+      "\uBE44\uD589 \uC911\uC5D0\uB294 \uD56D\uACF5\uAE30\uAC00 \uAC11\uC790\uAE30 \uD754\uB4E4\uB9B4 \uC218\uB3C4 \uC788\uC73C\uB2C8,",
+      "\uC790\uB9AC\uC5D0 \uC549\uC544 \uACC4\uC2E4 \uB54C\uC5D0\uB294 \uD56D\uC0C1 \uC88C\uC11D\uBCA8\uD2B8\uB97C \uB9E4\uC8FC\uC2DC\uAE30 \uBC14\uB78D\uB2C8\uB2E4.",
+      "\uC800\uB294 \uC5EC\uB7EC\uBD84\uC744 \uC548\uC804\uD558\uAC8C \uBAA8\uC2DC\uAE30 \uC704\uD574 \uCD5C\uC120\uC744 \uB2E4\uD558\uACA0\uC2B5\uB2C8\uB2E4.",
+      "\uACE0\uB9D9\uC2B5\uB2C8\uB2E4."
+    ].join("\n");
+    const welE = [
+      "Good " + (hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening") + ", ladies and gentlemen.",
+      "This is captain " + (P.capE || "______") + " speaking.",
+      "Welcome aboard " + (P.alE || "______") + ".",
+      "This flight is bound for " + P.apE,
+      "and our flight time is",
+      h + " hour" + (h === 1 ? "" : "s") + (m ? " and " + m + " minute" + (m === 1 ? "" : "s") : "") + ".",
+      "For your safety,",
+      "keep your seatbelts fastened while you are seated.",
+      "Thank you for choosing " + (P.alE || "______") + ".",
+      "Please enjoy your flight."
+    ].join("\n");
+    const arrK = [
+      "\uC190\uB2D8 \uC5EC\uB7EC\uBD84, \uC800\uB294 \uAE30\uC7A5\uC785\uB2C8\uB2E4.",
+      "\uC6B0\uB9AC \uBE44\uD589\uAE30\uB294 \uC55E\uC73C\uB85C \uC57D " + P.min + "\uBD84 \uD6C4\uC5D0 \uBAA9\uC801\uC9C0 " + josa(P.apK, "\uC5D0", "\uC5D0") + " \uCC29\uB959 \uC608\uC815\uC785\uB2C8\uB2E4.",
+      "\uD604\uC7AC \uACF5\uD56D\uC758 \uB0A0\uC528\uB294 " + W[0] + ", \uAE30\uC628\uC740 \uC12D\uC528 " + tK + " \uB3C4 \uC785\uB2C8\uB2E4.",
+      "\uC9C0\uAE08 \uC774\uACF3\uC758 \uC2DC\uAC01\uC740 " + (ld.getUTCMonth() + 1) + " \uC6D4 " + ld.getUTCDate() + " \uC77C " + KDAY[ld.getUTCDay()] + " \uC694\uC77C, " + (H < 12 ? "\uC624\uC804 " : "\uC624\uD6C4 ") + (H % 12 || 12) + " \uC2DC " + M + " \uBD84 \uC785\uB2C8\uB2E4.",
+      "\uACE0\uB9D9\uC2B5\uB2C8\uB2E4."
+    ].join("\n");
+    const arrE = [
+      "Ladies and gentlemen,",
+      "this is the captain speaking.",
+      "We expect to land at " + P.apE,
+      "in about " + P.min + " minutes.",
+      "The current temperature at " + P.city + " is " + tE + " degrees Celsius,",
+      "or " + tF + " degrees Fahrenheit",
+      "and it is " + W[1] + ".",
+      "The current local time is " + (H % 12 || 12) + ":" + p2(M) + (H < 12 ? " a.m.," : " p.m.,"),
+      "on " + EDAY[ld.getUTCDay()] + ", " + EMON[ld.getUTCMonth()] + " " + ld.getUTCDate() + ".",
+      "Thank you for flying with us today."
+    ].join("\n");
+    return { welK, welE, arrK, arrE, lt, oA };
+  }, tPA2 = function() {
     if (!S) return needS();
-    const o = S.ofp, rows = legs2().map((l) => {
+    const P = paState2(), T = paBuild2(P), inp = (id, v, ph, w) => '<input type="text" id="' + id + '" value="' + esc(v == null ? "" : v) + '" placeholder="' + esc(ph || "") + '" style="width:' + (w || 140) + 'px">';
+    return '<h3>\uAE30\uB0B4 \uBC29\uC1A1(PA) <small class="muted">\uD68C\uC0AC PA \uC591\uC2DD(1.2 WELCOME \xB7 1.3 \uB3C4\uCC29 \uBC29\uC1A1) \xB7 \uCE78\uC744 \uACE0\uCE58\uBA74 \uBB38\uC548\uC774 \uBC14\uB85C \uBC14\uB01D\uB2C8\uB2E4</small></h3><div class="row tin"><label>\uAE30\uC7A5 \uC774\uB984 ' + inp("paCap", P.cap, "\uC608: \uC774\u25CB\u25CB", 110) + "</label><label>Captain (last name) " + inp("paCapE", P.capE, "Lee", 110) + "</label><label>\uD56D\uACF5\uC0AC " + inp("paAl", P.alK, "\uB300\uD55C\uD56D\uACF5", 110) + "</label><label>Airline " + inp("paAlE", P.alE, "Korean Air", 130) + '</label></div><div class="pacard"><div class="pah"><b>\u2460 WELCOME \uBC29\uC1A1</b><button class="btn pri" data-cp2="wel">\u{1F4CB} \uD658\uC601 \uBC29\uC1A1 \uBCF5\uC0AC (\uD55C\uAD6D\uC5B4+\uC601\uC5B4)</button></div><div class="row tin"><label>\uACF5\uD56D\uBA85 ' + inp("paApK", P.apK, "", 220) + "</label><label>Airport " + inp("paApE", P.apE, "", 280) + '</label><span class="muted small">\uBE44\uD589\uC2DC\uAC04 ' + hmStr(P.fm) + " (OFP" + (LS.get(atdKey2(), "") ? "\xB7ATD" : "") + ')</span></div><textarea class="tarea patxa" id="welK" rows="7">' + esc(T.welK) + '</textarea><textarea class="tarea patxa en" id="welE" rows="10">' + esc(T.welE) + '</textarea></div><div class="pacard"><div class="pah"><b>\u2461 \uB3C4\uCC29 \uBC29\uC1A1</b><button class="btn pri" data-cp2="arr">\u{1F4CB} \uB3C4\uCC29 \uBC29\uC1A1 \uBCF5\uC0AC (\uD55C\uAD6D\uC5B4+\uC601\uC5B4)</button></div><div class="row tin"><label>\uCC29\uB959\uAE4C\uC9C0 ' + inp("paMin", P.min, "", 56) + ' \uBD84</label><label>\uB0A0\uC528 <select id="paWx">' + PAWX.map((w, i) => '<option value="' + i + '"' + (i === P.wxi ? " selected" : "") + ">" + w[0] + " / " + w[1] + "</option>").join("") + "</select></label><label>\uAE30\uC628 " + inp("paT", P.temp, "\xB0C", 56) + " \xB0C = " + (P.temp == null ? "\u2014" : Math.round(P.temp * 9 / 5 + 32)) + " \xB0F</label><label>City " + inp("paCity", P.city, "", 120) + '</label></div><div class="muted small">\uAE30\uC0C1 \uADFC\uAC70: ' + esc(P.w ? P.w.src + " \xB7 " + wxSum2(P.w) + (P.w.tempSrc ? " \xB7 \uAE30\uC628 " + P.w.tempSrc : "") : "\uC5C6\uC74C \u2014 \uC704 \u21BB \uCD5C\uC2E0 \uAE30\uC0C1\uC73C\uB85C \uBC1B\uAC70\uB098 \uC9C1\uC811 \uACE0\uB974\uC138\uC694") + " \xB7 \uBC29\uC1A1 \uC2DC\uAC01 " + hhmm(T.lt, T.oA) + " LT (ETA \u2212 " + P.min + '\uBD84)</div><textarea class="tarea patxa" id="arrK" rows="5">' + esc(T.arrK) + '</textarea><textarea class="tarea patxa en" id="arrE" rows="10">' + esc(T.arrE) + '</textarea></div><p class="muted small">\uC774\uB984\xB7\uB0A0\uC528\xB7\uAE30\uC628 \uB4F1\uC744 \uACE0\uCE58\uBA74 \uC774 \uD3B8\uC5D0 \uC800\uC7A5\uB418\uACE0, \uC544\uB798 \uAE00\uC744 \uC9C1\uC811 \uACE0\uCE5C \uB0B4\uC6A9\uC740 \uBCF5\uC0AC\uD560 \uB54C\uB9CC \uC4F0\uC785\uB2C8\uB2E4(\uB2E4\uC2DC \uADF8\uB9AC\uBA74 \uC6D0\uB798\uB300\uB85C).</p>';
+  }, bPA2 = function(B) {
+    const re = () => {
+      const y = $("#toolB").scrollTop;
+      toolRender().then(() => $("#toolB").scrollTop = y);
+    };
+    const pfx = S.fl.slice(0, 2), sv = (f) => {
+      const k = "fb_pa2_" + fk2(), o = LS.get(k, {});
+      f(o);
+      LS.set(k, o);
+      re();
+    };
+    B.querySelector("#paCap").onchange = (e) => {
+      LS.set("fb_pa_cap", e.target.value.trim());
+      re();
+    };
+    B.querySelector("#paCapE").onchange = (e) => {
+      LS.set("fb_pa_capE", e.target.value.trim());
+      re();
+    };
+    B.querySelector("#paAl").onchange = (e) => {
+      LS.set("fb_pa_al_" + pfx, e.target.value.trim());
+      re();
+    };
+    B.querySelector("#paAlE").onchange = (e) => {
+      LS.set("fb_pa_alE_" + pfx, e.target.value.trim());
+      re();
+    };
+    B.querySelector("#paApK").onchange = (e) => sv((o) => o.apK = e.target.value.trim());
+    B.querySelector("#paApE").onchange = (e) => sv((o) => o.apE = e.target.value.trim());
+    B.querySelector("#paCity").onchange = (e) => sv((o) => o.city = e.target.value.trim());
+    B.querySelector("#paMin").onchange = (e) => sv((o) => o.min = +e.target.value.replace(/\D/g, "") || 20);
+    B.querySelector("#paWx").onchange = (e) => sv((o) => o.wxi = +e.target.value);
+    B.querySelector("#paT").onchange = (e) => sv((o) => o.t = e.target.value.replace(/[^\d-]/g, ""));
+    B.querySelectorAll("[data-cp2]").forEach((b) => b.onclick = () => {
+      const k = b.dataset.cp2;
+      copyText2(B.querySelector("#" + k + "K").value + "\n\n" + B.querySelector("#" + k + "E").value, b);
+    });
+  }, snowInt2 = function(vis, t, day2) {
+    if (vis == null) return null;
+    const cold = t != null && t <= -1;
+    const R = [[600, "H", "H", "H", "H"], [1e3, "M", "H", "H", "H"], [1400, "M", "M", "M", "H"], [2600, "L", "L", "M", "M"], [3e3, "VL", "L", "L", "L"], [4400, "VL", "VL", "L", "L"], [5200, "VL", "VL", "VL", "L"], [1e9, "VL", "VL", "VL", "VL"]];
+    return R.find((x) => vis <= x[0])[day2 ? cold ? 1 : 2 : cold ? 3 : 4];
+  }, pcpAuto2 = function(x, ic, t) {
+    if (!x) return { c: "NONE", why: "\uAE30\uC0C1 \uC790\uB8CC \uC5C6\uC74C" };
+    const s = x.wx.join(" "), T = x.temp, a = AP[ic], day2 = a ? sunEl2(t, a[0], a[1]) > -0.833 : true;
+    if (/FZRA/.test(s.replace(/-FZRA/g, ""))) return { c: "OTHER", why: "Moderate/Heavy FZRA" };
+    if (/PL|GR/.test(s)) return { c: "OTHER", why: "Ice Pellets / Hail" };
+    if (/\+SN/.test(s)) return { c: "OTHER", why: "Heavy Snow" };
+    if (/FZDZ/.test(s)) return { c: "FZDZ", why: "FZDZ" };
+    if (/-FZRA/.test(s)) return { c: "LFZRA", why: "-FZRA" };
+    if (/SN|SG|GS/.test(s)) {
+      const I = snowInt2(x.vis, T, day2), why = "\uC2DC\uC815 " + (x.vis != null ? x.vis + "m" : "?") + " \xB7 " + (day2 ? "\uB0AE" : "\uBC24") + " \xB7 " + (T != null ? T + "\xB0C" : "") + " \u2192 Table 57 " + ({ H: "Heavy", M: "Moderate", L: "Light", VL: "Very Light" }[I] || "?");
+      if (I === "H") return { c: "OTHER", why: why + " (Heavy)" };
+      if (/RA|DZ/.test(s)) return I === "M" ? { c: "SNRA", why: why + " \xB7 \uBE44 \uC11E\uC784" } : { c: "LFZRA", why: why + " \xB7 \uC57D\uD55C \uB208+\uBE44 \u2192 Light FZRA HOT \uC801\uC6A9" };
+      if (/FZFG/.test(s)) return { c: "SN_FZFG", why: why + " \xB7 FZFG" };
+      return { c: { M: "MSN", L: "LSN", VL: "VLSN" }[I] || "LSN", why };
+    }
+    if (/FZFG/.test(s) || /BR|FG/.test(s) && T != null && T <= 0) return { c: "FZFG", why: /FZFG/.test(s) ? "FZFG" : "0\xB0C \uC774\uD558 BR/FG \u2192 Freezing Mist" };
+    if (/RA|DZ/.test(s) && T != null && T > 0) return { c: "NONE", why: "\uBE44 (\uB0A0\uAC1C\uAC00 \uCC28\uAC11\uAC8C \uC2DD\uC5B4 \uC788\uC73C\uBA74 Rain on Cold Soaked Wing \uC120\uD0DD)" };
+    return { c: "NONE", why: "\uAC15\uC218 \uC5C6\uC74C (\uC11C\uB9AC \uC0DD\uAE30\uB294 \uC911\uC774\uBA74 Active Frost \uC120\uD0DD)" };
+  }, hotCalc2 = function(fl, conc, pc, t) {
+    if (t == null || isNaN(t)) return { err: "\uC678\uAE30\uC628\uB3C4(OAT)\uB97C \uB123\uC5B4 \uC8FC\uC138\uC694" };
+    if (pc === "NONE") return { err: "\uAC15\uC218 \uD615\uD0DC\uB97C \uACE0\uB974\uC138\uC694" };
+    if (pc === "OTHER") return { err: "Heavy Snow, Ice Pellets, Moderate/Heavy Freezing Rain, Hail(Small Hail \uC81C\uC678)\uC740 Holdover Time\uC774 \uC5C6\uC2B5\uB2C8\uB2E4 \u2014 \uD68C\uC0AC \uADDC\uC815\uC0C1 \uACF5\uD56D\uC5D0 \uB0B4\uB9AC\uBA74 \uC774\uB959 \uAE08\uC9C0 (Ice Pellets\xB7Small Hail\uC740 FAA Allowance Time \uD45C \uCC38\uACE0)", bad: 1 };
+    const T = HOT.find((x) => x.no === +fl);
+    if (!T) return { err: "\uC561\uCCB4 \uD45C\uB97C \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4" };
+    if (pc === "FROST") {
+      if (T.type === "I") return { r: [T.no === 3 ? 35 : 45, T.no === 3 ? 35 : 45], src: "Table 1 Active Frost \xB7 Type I " + (T.no === 3 ? "Composite" : "Aluminum") };
+      const b = FROST.find((f) => t >= f[0] && t < f[1] || f[1] === 99 && t >= f[0]);
+      if (!b) return { err: "\u221225\xB0C \uBBF8\uB9CC: Frost Holdover Time \uC5C6\uC74C", bad: 1 };
+      const v2 = b[2][T.type] && b[2][T.type][conc];
+      if (v2 == null) return { err: "\uC774 \uC628\uB3C4\uC5D0\uC11C " + conc + " \uB18D\uB3C4\uC758 Frost HOT \uC5C6\uC74C", bad: 1 };
+      return { r: [v2, v2], src: "Table 1 Active Frost \xB7 Type " + T.type + " " + conc };
+    }
+    const band = T.bands.find((b) => b.hi === 99 ? t >= b.lo : t < b.hi && (b.lo === -99 || t >= b.lo));
+    if (!band) return { err: "\uC774 \uC628\uB3C4(" + t + "\xB0C)\uB294 \uD45C\uC758 \uBC94\uC704 \uBC16\uC785\uB2C8\uB2E4 (LOUT \uD655\uC778)", bad: 1 };
+    const row = band.rows[T.type === "I" ? "100/0" : conc];
+    if (!row) return { err: band.label + "\uC5D0\uC11C " + conc + " \uB18D\uB3C4\uC758 HOT \uC5C6\uC74C", bad: 1 };
+    let col = pc;
+    if (T.cols.indexOf(col) < 0 && /SN$/.test(pc)) col = "SN";
+    let v = row[T.cols.indexOf(col)];
+    if ((pc === "FZDZ" || pc === "LFZRA") && t < -10 && T.type !== "I") v = null;
+    if ((pc === "SNRA" || pc === "ROCSW") && t <= 0) v = null;
+    if (!v) return { err: band.label + " \xB7 " + PCPK[pc] + ": Holdover Time Guidelines \uC5C6\uC74C", bad: 1 };
+    return { r: v, src: "Table " + T.no + " \xB7 " + T.name + " \xB7 " + band.label + (T.type === "I" ? "" : " \xB7 " + conc) };
+  }, hotAfter2 = function(type, pc) {
+    if (/FROST|FZFG|SN/.test(pc) && pc !== "SNRA") return type === "I" ? "Cabin Check \xB7 External Check \xB7 Secondary De/Anti-Icing \uC911 \uD558\uB098" : "Cabin Check \xB7 External Check \xB7 Secondary De/Anti-Icing \uC911 \uD558\uB098";
+    if (type === "I") return pc === "FZDZ" ? "Secondary De/Anti-Icing \uD558\uB7EC \uBCF5\uADC0 (Cabin\xB7External Check \uBD88\uC778\uC815)" : "Takeoff Not Authorized (\uC774\uB959 \uBD88\uAC00)";
+    return "External Check \uB610\uB294 Secondary De/Anti-Icing (Cabin Check \uBD88\uC778\uC815 \u2014 Clear Ice \uC2DD\uBCC4 \uBD88\uAC00)";
+  }, aiRows2 = function() {
+    return legs2().map((l) => {
       const x = apWx2(l.ic, l.t), r = icing2(x);
       return '<tr class="' + r.c + '"><td>' + l.r + '</td><td class="mono"><b>' + esc(l.ic) + '</b> <span class="muted">' + esc(koName(l.ic)) + '</span></td><td class="mono">' + hhmm(l.t) + 'Z</td><td class="mono">' + (x && x.temp != null ? x.temp + "\xB0C" : "\u2014") + '<div class="muted small">' + esc(x ? x.tempSrc || "" : "") + '</div></td><td class="mono small">' + esc(x ? [windTxt(x.wind), x.vis != null ? x.vis >= 9999 ? "9999" : x.vis : "", ...x.wx, ...x.cld.map((c) => c.c + p3(c.h / 100))].filter(Boolean).join(" ") : "\u2014") + (x && x.tempo && x.tempo.length ? '<div class="muted">TEMPO ' + esc(x.tempo.map((t) => t.raw).join(" / ")) + "</div>" : "") + '<div class="muted">' + esc(x ? x.src : "") + "</div></td><td>" + esc(r.v) + "</td></tr>";
     }).join("");
-    const sat = o.avgTemp ? +o.avgTemp.replace("M", "-").replace("P", "") : null;
-    return '<h3>Anti-Ice \xB7 \uACB0\uBE59 \uC870\uAC74 \uD655\uC778 <small class="muted">\uCD9C\uBC1C\uC740 ETD, \uB3C4\uCC29\xB7\uAD50\uCCB4\uB294 ETA \uC2DC\uAC01 \uAE30\uC900</small></h3><div class="scroll"><table class="ttab"><tr><th>\uAD6C\uBD84</th><th>\uACF5\uD56D</th><th>\uC2DC\uAC01</th><th>\uAE30\uC628</th><th>\uAE30\uC0C1</th><th>\uD310\uB2E8</th></tr>' + rows + "</table></div>" + (sat != null ? '<p>\uC21C\uD56D \uD3C9\uADE0 \uAE30\uC628(OFP AVG TEMP) <b class="mono">' + sat + "\xB0C</b> \u2014 " + (sat <= -40 ? "SAT \u221240\xB0C \uC774\uD558: \uC21C\uD56D \uC911\uC5D0\uB294 \uC77C\uBC18\uC801\uC73C\uB85C \uACB0\uBE59 \uC870\uAC74\uC73C\uB85C \uBCF4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4(\uC0C1\uC2B9\xB7\uAC15\uD558 \uC911 \uAD6C\uB984 \uD1B5\uACFC\uB294 \uBCC4\uB3C4 \uD655\uC778)." : "SAT \u221240\xB0C\uBCF4\uB2E4 \uB192\uC74C: \uAD6C\uB984 \uC18D \uC21C\uD56D \uC2DC \uACB0\uBE59 \uAC00\uB2A5\uC131\uC744 \uD655\uC778\uD558\uC138\uC694.") + "</p>" : "") + '<div class="tipbox"><b>\uACB0\uBE59 \uC870\uAC74(\uC77C\uBC18 \uAE30\uC900 \uC694\uC57D)</b><ul><li>OAT(\uC9C0\uC0C1\xB7\uC774\uB959) \uB610\uB294 TAT(\uBE44\uD589 \uC911)\uAC00 <b>10\xB0C \uC774\uD558</b>\uC774\uACE0 <b>\uAC00\uC2DC \uC218\uBD84</b>\uC774 \uC788\uC744 \uB54C: \uAD6C\uB984, \uC2DC\uC815 1,600m(1SM) \uC774\uD558\uC758 \uC548\uAC1C, \uBE44\xB7\uB208\xB7\uC9C4\uB208\uAE68\uBE44\xB7\uBE59\uC815.</li><li>\uC9C0\uC0C1\uC5D0\uC11C OAT 10\xB0C \uC774\uD558\uC774\uACE0, \uB7A8\uD504\xB7\uC720\uB3C4\uB85C\xB7\uD65C\uC8FC\uB85C\uC5D0 \uB208, \uACE0\uC778 \uBB3C, \uC2AC\uB7EC\uC2DC\uAC00 \uC788\uC5B4 \uC5D4\uC9C4\xB7\uBC14\uD034\xB7\uD50C\uB7A9\uC5D0 \uD288 \uC218 \uC788\uC744 \uB54C.</li><li>SAT \u221240\xB0C \uC774\uD558\uC5D0\uC11C\uB294 \uC77C\uBC18\uC801\uC73C\uB85C \uACB0\uBE59 \uC870\uAC74\uC73C\uB85C \uBCF4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.</li><li>\uD45C\uC758 \uD310\uB2E8\uC740 METAR\xB7TAF \uAE00\uC790\uB9CC\uC73C\uB85C \uD55C <b>\uCC38\uACE0\uC6A9 \uCD94\uC815</b>\uC785\uB2C8\uB2E4(\uAD6C\uB984\uCE35 \uAE30\uC628\uC740 \uC9C0\uC0C1 \uAE30\uC628\uC5D0\uC11C 1,000ft\uB2F9 2\xB0C\uC529 \uB0AE\uCDB0 \uACC4\uC0B0). ENG\xB7WING ANTI ICE \uC0AC\uC6A9 \uAE30\uC900\uACFC \uC81C\uBE59\xB7\uBC29\uBE59, HOT(Holdover Time)\uC740 <b>\uD68C\uC0AC FCOM\xB7\uC81C\uBE59 \uB9E4\uB274\uC5BC</b>\uC744 \uB530\uB974\uC138\uC694.</li></ul></div>';
-  }, ctCorr2 = function(H, t, elev) {
-    if (H <= 0) return 0;
-    const L0 = 198e-5, t0 = t + L0 * elev;
-    const c = H * (15 - t0) / (273 + t0 - 0.5 * L0 * (H + elev));
-    return c > 0 ? Math.ceil(c / 10) * 10 : 0;
+  }, hotForm2 = function() {
+    return LS.get("fb_hot_" + fk2(), {});
+  }, tAI2 = function() {
+    if (!S) return needS();
+    const o = S.ofp, H = hotForm2(), dep = o.dep, d = depMs2(), tw = Math.abs(Date.now() - d) < 6 * 36e5 ? Date.now() : d, x = apWx2(dep, tw), au = pcpAuto2(x, dep, tw);
+    const ty = H.ty || "IV", list = HOT.filter((t) => t.type === ty), fl = H.fl && list.some((t) => t.no === +H.fl) ? +H.fl : ty === "I" ? composite() ? 3 : 2 : list[0] && list[0].no;
+    const T = HOT.find((t) => t.no === fl), concs = T ? [...new Set(T.bands.flatMap((b) => Object.keys(b.rows)))] : ["100/0"], conc = ty === "I" ? "100/0" : concs.includes(H.conc) ? H.conc : "100/0";
+    const oat = H.t != null && H.t !== "" ? +H.t : x && x.temp != null ? x.temp : null, pc = H.pc || au.c;
+    const R = T ? hotCalc2(fl, conc, pc, oat) : { err: "\uD45C \uC5C6\uC74C" }, oD = offOf2(tzOf2(dep), Date.now());
+    const st = H.st || "", sm = /^(\d{1,2}):?(\d{2})$/.exec(st);
+    let res = "";
+    if (R.err) res = '<div class="hotres ' + (R.bad ? "bad" : "") + '">' + esc(R.err) + "</div>";
+    else {
+      let tl = "";
+      if (sm) {
+        const base = new Date(Date.now() + oD * 6e4);
+        let t0 = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), +sm[1], +sm[2]) - oD * 6e4;
+        if (t0 - Date.now() > 6 * 36e5) t0 -= 864e5;
+        const a = t0 + R.r[0] * 6e4, b = t0 + R.r[1] * 6e4, now = Date.now();
+        const cls = now < a ? "ok" : now < b ? "mid" : "bad", left = now < a ? "\uC9E7\uC740 \uC2DC\uAC04\uAE4C\uC9C0 " + hmm(Math.round((a - now) / 6e4)) + " \uB0A8\uC74C" : now < b ? "\uC9E7\uC740 \uC2DC\uAC04 \uC9C0\uB0A8 \xB7 \uAE34 \uC2DC\uAC04\uAE4C\uC9C0 " + hmm(Math.round((b - now) / 6e4)) + " \uB0A8\uC74C" : "Holdover Time \uCD08\uACFC";
+        tl = '<div class="hotline"><span>\uC2DC\uC791(Final Step) <b class="mono">' + hhmm(t0, oD) + " LT</b> (" + hhmm(t0) + 'Z)</span><span>\uC9E7\uC740 \uC2DC\uAC04 <b class="mono">' + hhmm(a, oD) + " LT</b> (" + hhmm(a) + 'Z)</span><span>\uAE34 \uC2DC\uAC04 <b class="mono">' + hhmm(b, oD) + " LT</b> (" + hhmm(b) + 'Z)</span></div><div class="hotleft ' + cls + '" id="hotLeft" data-a="' + a + '" data-b="' + b + '">' + left + "</div>";
+        MEMO.hotRes = { t0, a, b, oD };
+      } else MEMO.hotRes = null;
+      res = '<div class="hotres"><div class="hotbig mono">' + hmm(R.r[0]) + (R.r[1] !== R.r[0] ? " \u2013 " + hmm(R.r[1]) : "") + '</div><div class="muted small">' + esc(R.src) + "</div>" + tl + '<div class="small" style="margin-top:6px"><b>\uCD08\uACFC \uC2DC \uC870\uCE58</b>: ' + esc(hotAfter2(T.type, pc)) + "</div>" + (R.r[0] !== R.r[1] ? '<div class="muted small">\uC2DC\uAC04 \uBC94\uC704: \uC9E7\uC740 \uC2DC\uAC04 = \uAC15\uC218\uAC00 \uB354 \uC13C \uC870\uAC74, \uAE34 \uC2DC\uAC04 = \uC57D\uD55C \uC870\uAC74. \uC9E7\uC740 \uC2DC\uAC04\uC744 \uB118\uC9C0 \uC54A\uC558\uACE0 Jet blast \uB4F1 \uB2E4\uB978 \uC694\uC778\uC774 \uC5C6\uC73C\uBA74 Cockpit \uC678 \uC810\uAC80 \uC0DD\uB7B5 \uAC00\uB2A5 (OM 4.2.3.4)</div>' : "") + "</div>";
+    }
+    const lg = LS.get("fb_hotlog", []);
+    return '<h3>Holdover Time \uACC4\uC0B0 <small class="muted">FAA HOT Guidelines Winter 2026-2027 \xB7 ' + esc(dep) + " " + esc(koName(dep)) + '</small></h3><div class="hotgrid"><div class="apcard"><div class="row tin"><label>\uC678\uAE30\uC628\uB3C4 OAT <input type="text" inputmode="numeric" id="hT" value="' + (oat != null ? oat : "") + '" style="width:64px"> \xB0C</label><span class="muted small">' + esc(H.t != null && H.t !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? x.src + (x.tempSrc ? " \xB7 " + x.tempSrc : "") : "\uAE30\uC0C1 \uC5C6\uC74C") + '</span></div><div class="row tin"><label>\uAC15\uC218 \uD615\uD0DC <select id="hP">' + PCP.map((p) => '<option value="' + p[0] + '"' + (p[0] === pc ? " selected" : "") + ">" + p[1] + "</option>").join("") + '</select></label></div><div class="muted small">\uC790\uB3D9 \uD310\uB2E8: ' + esc(PCPK[au.c]) + " \u2014 " + esc(au.why) + (x && x.raw ? '<br><span class="mono">' + esc(x.raw) + "</span>" : "") + '</div><div class="row tin"><div class="seg2">' + ["I", "II", "IV"].map((t) => '<button data-hty="' + t + '" class="' + (t === ty ? "on" : "") + '">Type ' + t + "</button>").join("") + "</div>" + (ty === "I" ? '<span class="muted small">' + (fl === 3 ? "Composite \uD45C\uBA74 (Table 3)" : "Aluminum \uD45C\uBA74 (Table 2)") + " \xB7 " + esc(o.acType || "") + "</span>" : '<label>\uB18D\uB3C4 <select id="hC">' + concs.map((c) => "<option" + (c === conc ? " selected" : "") + ">" + c + "</option>").join("") + "</select></label>") + '</div><div class="row tin"><label>\uC561\uCCB4 \uBE0C\uB79C\uB4DC <select id="hF" style="max-width:340px">' + list.map((t) => '<option value="' + t.no + '"' + (t.no === fl ? " selected" : "") + ">" + esc(t.name) + " (Table " + t.no + ")</option>").join("") + '</select></label></div><div class="row tin"><label>Final Step \uC2DC\uC791 <input type="text" inputmode="numeric" id="hS" value="' + esc(st) + '" placeholder="HH:MM" style="width:80px"> \uD604\uC9C0</label><button class="btn copy" id="hNow">\uC9C0\uAE08</button></div>' + res + '</div><div class="apcard"><b>De/Anti-icing Code Report \uAE30\uB85D</b><div class="muted small">\uC9C0\uC0C1\uC694\uC6D0\uC774 \uC778\uD130\uD3F0\uC73C\uB85C \uBD88\uB7EC \uC900 \uB0B4\uC6A9\uC744 \uC801\uACE0 Read back \uD558\uC138\uC694 (OM 4.2.3.3 d)</div><div class="row tin"><label>A/C No <input type="text" id="lgReg" value="' + esc(H.reg || o.reg || "") + '" style="width:90px"></label><div class="seg2"><button data-lgm="One" class="' + ((H.m || "One") === "One" ? "on" : "") + '">One Step</button><button data-lgm="Two" class="' + (H.m === "Two" ? "on" : "") + '">Two Step</button></div></div><div class="row tin"><label>Station <input type="text" id="lgSt" value="' + esc(H.stn || (AP[dep] || [])[3] || dep) + '" style="width:70px"></label><label>Signature(\uC9C0\uC0C1\uC694\uC6D0) <input type="text" id="lgSg" value="' + esc(H.sg || "") + '" style="width:120px"></label></div><button class="btn pri" id="lgSave">\u{1F4D2} \uAE30\uB85D \uC800\uC7A5</button></div></div><details class="sub" open><summary><b>De/Anti-icing \uAE30\uB85D ' + lg.length + '\uAC74</b></summary><div class="scroll"><table class="ttab"><tr><th>No</th><th>Date</th><th>Station</th><th>A/C</th><th>Method</th><th>Fluid Type & Brand</th><th>%</th><th>Final Step</th><th>OAT\xB7\uAC15\uC218</th><th>HOT</th><th>Sign</th><th></th></tr>' + lg.slice().reverse().map((r, i) => "<tr><td>" + (lg.length - i) + '</td><td class="mono">' + esc(r.date) + "</td><td>" + esc(r.stn) + '</td><td class="mono">' + esc(r.reg) + "</td><td>" + esc(r.m) + " Step</td><td>" + esc(r.fluid) + "</td><td>" + esc(r.pct) + '</td><td class="mono">' + esc(r.st) + "</td><td>" + esc(r.wx) + '</td><td class="mono">' + esc(r.hot) + "</td><td>" + esc(r.sg) + '</td><td><button class="btn copy" data-lgdel="' + esc(r.id) + '">\xD7</button></td></tr>').join("") + '</table></div><button class="btn copy" id="lgX">\u21EA CSV \uB0B4\uBCF4\uB0B4\uAE30</button></details><h3>\uACB0\uBE59 \uC870\uAC74 \uD655\uC778 <small class="muted">\uCD9C\uBC1C\uC740 ETD, \uB3C4\uCC29\xB7\uAD50\uCCB4\uB294 ETA \uC2DC\uAC01 \uAE30\uC900</small></h3><div class="scroll"><table class="ttab"><tr><th>\uAD6C\uBD84</th><th>\uACF5\uD56D</th><th>\uC2DC\uAC01</th><th>\uAE30\uC628</th><th>\uAE30\uC0C1</th><th>\uD310\uB2E8</th></tr>' + aiRows2() + '</table></div><div class="tipbox"><b>\uADFC\uAC70 (OM 4.2.3 \xB7 4.2.4, FAA HOT Guidelines 2026-27)</b><ul><li>HOT \uC124\uC815 3\uB2E8\uACC4: \u2460 \uC9C0\uC0C1\uC694\uC6D0\uC758 Post De/Anti-icing Report \uD655\uC778 (Fluid \uC885\uB958, \uD76C\uC11D\uBE44 \u2014 Type II\xB7IV\uB9CC \uD574\uB2F9, <b>\uB9C8\uC9C0\uB9C9 Fluid\uB97C \uBFCC\uB9AC\uAE30 \uC2DC\uC791\uD55C \uC2DC\uAC01 = HOT \uC2DC\uC791</b>) \u2461 \uD604\uC7AC \uAE30\uC0C1 \uACB0\uC815 (\uCD5C\uADFC METAR\xB7ATIS\uC758 \uC678\uAE30\uC628\uB3C4\xB7\uAC15\uC218 \uC885\uB958, \uAC15\uC124 \uAC15\uB3C4\uB294 <b>Table 57 \uC2DC\uC815 \uAE30\uC900</b>) \u2462 \uD45C\uC5D0\uC11C \uC2DC\uAC04 \uC0B0\uCD9C.</li><li><b>Heavy Ice Pellets, Heavy Snow, Hail(Small Hail \uC81C\uC678), Moderate\xB7Heavy Freezing Rain</b>\uC774 \uACF5\uD56D\uC5D0 \uB0B4\uB9AC\uBA74 <b>\uC774\uB959 \uAE08\uC9C0</b>.</li><li>Holdover Time\uC740 \uB300\uB7B5\uC801\uC778 \uC2DC\uAC04\uC774\uBA70 Cockpit Check(Pre-takeoff Check)\uC640 \uD568\uAED8 \uC368\uC57C \uD569\uB2C8\uB2E4. \uAE30\uC628 \uD558\uAC15, \uAC15\uC218 \uAC15\uB3C4 \uC99D\uAC00, Jet blast, \uBC14\uB78C \uC99D\uAC00\uB294 HOT\uC744 \uC904\uC785\uB2C8\uB2E4.</li><li>Cabin Check\xB7External Check\uB294 <b>\uC774\uB959 5\uBD84 \uC774\uB0B4</b>. Type I\uC73C\uB85C FZDZ \uC911 HOT \uCD08\uACFC \uC2DC Cabin\xB7External Check \uBD88\uC778\uC815 \u2192 Secondary De/Anti-icing.</li><li>Type I \uD63C\uD569\uC561\uC740 \uC5B4\uB294\uC810\uC774 OAT\uBCF4\uB2E4 10\xB0C \uC774\uC0C1 \uB0AE\uC544\uC57C \uD558\uACE0, \uBAA8\uB4E0 Fluid\uB294 LOUT\uB97C \uC9C0\uCF1C\uC57C \uD569\uB2C8\uB2E4. A350\xB7B787\uC740 Composite \uD45C\uBA74 Type I \uD45C(Table 3)\uB97C \uC501\uB2C8\uB2E4.</li><li>FZDZ\xB7Light FZRA\uB294 \u221210\xB0C \uBBF8\uB9CC(Type II\xB7IV), Snow mixed with Rain\xB7Rain on Cold Soaked Wing\uC740 0\xB0C \uC774\uD558\uC5D0\uC11C HOT \uC5C6\uC74C. Type III\xB7Allowance Time\xB7DSHOT\uC740 \uC774 \uACC4\uC0B0\uC5D0 \uB123\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4.</li><li>\uC774 \uACC4\uC0B0\uC740 \uCC38\uACE0\uC6A9\uC785\uB2C8\uB2E4. \uD68C\uC0AC \uADDC\uC815\uACFC FAA HOT \uC6D0\uBB38\uC744 \uC6B0\uC120\uD558\uC138\uC694.</li></ul></div><div class="tipbox"><b>\uACB0\uBE59 \uC870\uAC74(\uC77C\uBC18 \uAE30\uC900 \uC694\uC57D)</b><ul><li>OAT(\uC9C0\uC0C1\xB7\uC774\uB959) \uB610\uB294 TAT(\uBE44\uD589 \uC911) <b>10\xB0C \uC774\uD558</b> + <b>\uAC00\uC2DC \uC218\uBD84</b>(\uAD6C\uB984, \uC2DC\uC815 1,600m \uC774\uD558 \uC548\uAC1C, \uBE44\xB7\uB208\xB7\uC9C4\uB208\uAE68\uBE44\xB7\uBE59\uC815), \uB610\uB294 \uC9C0\uC0C1\uC5D0\uC11C \uB208\xB7\uACE0\uC778 \uBB3C\xB7\uC2AC\uB7EC\uC2DC\uAC00 \uC788\uC744 \uB54C. SAT \u221240\xB0C \uC774\uD558\uC5D0\uC11C\uB294 \uC77C\uBC18\uC801\uC73C\uB85C \uACB0\uBE59 \uC870\uAC74 \uC544\uB2D8. ENG\xB7WING ANTI ICE \uC0AC\uC6A9 \uAE30\uC900\uC740 FCOM\uC744 \uB530\uB974\uC138\uC694.</li></ul></div>';
+  }, bAI2 = function(B) {
+    const re = () => {
+      const y = $("#toolB").scrollTop;
+      toolRender().then(() => $("#toolB").scrollTop = y);
+    };
+    const sv = (f) => {
+      const k = "fb_hot_" + fk2(), o = LS.get(k, {});
+      f(o);
+      LS.set(k, o);
+      re();
+    };
+    B.querySelector("#hT").onchange = (e) => sv((o) => o.t = e.target.value.replace(/[^\d.-]/g, ""));
+    B.querySelector("#hP").onchange = (e) => sv((o) => o.pc = e.target.value);
+    B.querySelectorAll("[data-hty]").forEach((b) => b.onclick = () => sv((o) => {
+      o.ty = b.dataset.hty;
+      o.fl = "";
+    }));
+    const hc = B.querySelector("#hC");
+    if (hc) hc.onchange = (e) => sv((o) => o.conc = e.target.value);
+    B.querySelector("#hF").onchange = (e) => sv((o) => o.fl = e.target.value);
+    B.querySelector("#hS").onchange = (e) => sv((o) => {
+      const v = e.target.value.replace(/\D/g, "");
+      o.st = v.length >= 3 ? v.slice(0, -2).padStart(2, "0") + ":" + v.slice(-2) : "";
+    });
+    B.querySelector("#hNow").onclick = () => sv((o) => {
+      o.st = hhmm(Date.now(), offOf2(tzOf2(S.ofp.dep), Date.now()));
+    });
+    B.querySelector("#lgReg").onchange = (e) => {
+      const k = "fb_hot_" + fk2(), o = LS.get(k, {});
+      o.reg = e.target.value.trim();
+      LS.set(k, o);
+    };
+    B.querySelector("#lgSt").onchange = (e) => {
+      const k = "fb_hot_" + fk2(), o = LS.get(k, {});
+      o.stn = e.target.value.trim();
+      LS.set(k, o);
+    };
+    B.querySelector("#lgSg").onchange = (e) => {
+      const k = "fb_hot_" + fk2(), o = LS.get(k, {});
+      o.sg = e.target.value.trim();
+      LS.set(k, o);
+    };
+    B.querySelectorAll("[data-lgm]").forEach((b) => b.onclick = () => sv((o) => o.m = b.dataset.lgm));
+    B.querySelector("#lgSave").onclick = () => {
+      const H = hotForm2(), ty = H.ty || "IV", fl = B.querySelector("#hF").value, T = HOT.find((t) => t.no === +fl), conc = ty === "I" ? "" : (B.querySelector("#hC") || {}).value || "100/0";
+      const pc = B.querySelector("#hP").value, oat = B.querySelector("#hT").value, R = T ? hotCalc2(+fl, conc || "100/0", pc, oat === "" ? null : +oat) : {};
+      const rs = MEMO.hotRes, oD = rs ? rs.oD : offOf2(tzOf2(S.ofp.dep), Date.now()), d0 = new Date((rs ? rs.t0 : Date.now()) + oD * 6e4);
+      const r = {
+        id: Date.now().toString(36),
+        date: p2(d0.getUTCDate()) + " " + EMON[d0.getUTCMonth()].slice(0, 3).toUpperCase() + " " + d0.getUTCFullYear(),
+        stn: B.querySelector("#lgSt").value.trim(),
+        reg: B.querySelector("#lgReg").value.trim(),
+        m: H.m || "One",
+        fluid: "Type " + ty + " / " + (T ? T.name : ""),
+        pct: ty === "I" ? "" : conc.split("/")[0] + "%",
+        st: rs ? hhmm(rs.t0, oD) + " LT (" + hhmm(rs.t0) + "Z)" : H.st || "",
+        wx: (oat !== "" ? oat + "\xB0C " : "") + (PCPK[pc] || pc),
+        hot: R.r ? hmm(R.r[0]) + (R.r[1] !== R.r[0] ? "\u2013" + hmm(R.r[1]) : "") : R.err || "",
+        sg: B.querySelector("#lgSg").value.trim(),
+        fl: S.fl
+      };
+      const L2 = LS.get("fb_hotlog", []);
+      L2.push(r);
+      LS.set("fb_hotlog", L2);
+      toast2("De/Anti-icing \uAE30\uB85D\uC744 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
+      re();
+    };
+    B.querySelectorAll("[data-lgdel]").forEach((b) => b.onclick = () => {
+      LS.set("fb_hotlog", LS.get("fb_hotlog", []).filter((r) => r.id !== b.dataset.lgdel));
+      re();
+    });
+    B.querySelector("#lgX").onclick = () => {
+      const L2 = LS.get("fb_hotlog", []);
+      if (!L2.length) {
+        toast2("\uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4", 1);
+        return;
+      }
+      saveCsvFile("deicing_log.csv", [["No", "Date", "Station", "A/C No", "Flight", "Method", "Fluid Type & Brand", "% of Fluid", "Beginning Time of Final Step", "OAT\xB7Precip", "HOT", "Signature"]].concat(L2.map((r, i) => [i + 1, r.date, r.stn, r.reg, r.fl, r.m + " Step", r.fluid, r.pct, r.st, r.wx, r.hot, r.sg])), L2.length + "\uAC74\uC744 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
+    };
+  }, ctTab2 = function(h, row) {
+    if (h <= 0) return 0;
+    const V = CTT[row];
+    if (h <= 1e3) return V[CTH.findIndex((x) => x >= h)];
+    const base = [5e3, 4e3, 3e3, 2e3, 1500, 1e3].find((x) => x <= h), rem = h - base;
+    return V[CTH.indexOf(base)] + (rem > 0 ? ctTab2(rem, row) : 0);
   }, tCT2 = function() {
-    const A = S ? legs2().filter((l) => l.r !== "\uCD9C\uBC1C") : [], ex = LS.get("fb_ct_x", []);
+    const A = S ? legs2() : [], ex = LS.get("fb_ct_x", []), SEG = ["Procedure Turn / IAF", "FAF", "MDA or DA(DH)", "Missed Approach Alt", "\uAE30\uD0C0 1", "\uAE30\uD0C0 2"];
     const cards = [...A, ...ex.filter((ic) => !A.some((l) => l.ic === ic)).map((ic) => ({ r: "\uCD94\uAC00", ic, t: S ? etaEff2() : Date.now() }))].map((l) => {
       const R = RWY[l.ic] || [], sv = LS.get("fb_ct_" + l.ic, {}), x = apWx2(l.ic, l.t);
       const elev = sv.e != null && sv.e !== "" ? +sv.e : R[0], tt = sv.t != null && sv.t !== "" ? +sv.t : x && x.temp != null ? x.temp : null;
-      const alts = sv.a || ["", "", "", ""];
+      const alts = sv.a || [], row = tt != null ? ctRow(tt) : null;
       let body = "";
       if (elev == null || tt == null) body = '<div class="muted">\uACF5\uD56D \uD45C\uACE0\uC640 \uAE30\uC628\uC744 \uB123\uC73C\uBA74 \uACC4\uC0B0\uD569\uB2C8\uB2E4.</div>';
+      else if (row == null) body = '<div class="muted">\uACF5\uD56D OAT ' + tt + "\xB0C \u2014 0\xB0C\uBCF4\uB2E4 \uB192\uC544 \uACE0\uB3C4 \uBCF4\uC815 \uD544\uC694 \uC5C6\uC74C (OM 4.4.2.2 d). \uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 \uB354 \uB192\uC740 \uACE0\uB3C4\uB97C \uC694\uAD6C\uD558\uC138\uC694.</div>";
+      else if (row === "X") body = '<div class="ctneed">\u221250\xB0C\uBCF4\uB2E4 \uB0AE\uC544 OM \uD45C \uBC94\uC704 \uBC16\uC785\uB2C8\uB2E4.</div>';
       else {
-        const isa = Math.round(tt - (15 - 198e-5 * elev)), need = tt <= 0;
-        const Hs = [200, 500, 1e3, 1500, 2e3, 3e3, 4e3, 5e3];
-        body = '<div class="' + (need ? "ctneed" : "muted") + '">' + (need ? "\u26A0 \uAE30\uC628 0\xB0C \uC774\uD558 \u2014 \uC800\uC628 \uBCF4\uC815 \uB300\uC0C1 (\uD68C\uC0AC \uAE30\uC900 \uC628\uB3C4 \uD655\uC778)" : "\uAE30\uC628 0\xB0C \uCD08\uACFC \u2014 \uBCF4\uD1B5\uC740 \uBCF4\uC815\uD558\uC9C0 \uC54A\uC74C (\uD68C\uC0AC \uAE30\uC900 \uD655\uC778)") + " \xB7 ISA " + (isa >= 0 ? "+" : "") + isa + '\xB0C</div><div class="scroll"><table class="ttab ct"><tr><th>\uACF5\uD56D \uC704 \uB192\uC774</th>' + Hs.map((h) => '<th class="n">' + h.toLocaleString("en-US") + "</th>").join("") + "</tr><tr><td>\uBCF4\uC815\uAC12(ft)</td>" + Hs.map((h) => '<td class="n"><b>+' + ctCorr2(h, tt, elev) + "</b></td>").join("") + '</tr></table></div><div class="row tin"><span class="muted small">\uCC28\uD2B8 \uACE0\uB3C4(MSL) \uC785\uB825 \u2192 \uBCF4\uC815 \uACE0\uB3C4</span>' + alts.map((v, i) => {
-          const h = +v - elev, c = v !== "" && h > 0 ? ctCorr2(h, tt, elev) : null;
-          return '<label class="ctalt"><input type="text" inputmode="numeric" data-cta="' + esc(l.ic) + '" data-i="' + i + '" value="' + esc(v) + '" placeholder="' + ["FAF", "DA/MDA", "MA", "MSA"][i] + '" style="width:84px">' + (c != null ? ' \u2192 <b class="mono">' + (Math.ceil((+v + c) / 10) * 10).toLocaleString("en-US") + '</b> <small class="muted">(+' + c + ")</small>" : "") + "</label>";
-        }).join("") + "</div>";
+        body = '<div class="ctneed">\u26A0 \uACF5\uD56D OAT ' + tt + "\xB0C \u2192 \uD45C\uC758 <b>" + row + '\xB0C \uC904</b> \uC801\uC6A9 (Next Colder Temperature) \xB7 \uBCF4\uC815 \uD544\uC694</div><div class="scroll"><table class="ttab ct"><tr><th>Segment</th><th class="n">Charted Alt</th><th class="n">Height Above Altimeter Source</th><th class="n">Correction</th><th class="n">Corrected Indicated Alt</th></tr>' + SEG.map((nm, i) => {
+          const v = alts[i] || "", h = v !== "" ? +v - elev : null, c = h != null && h > 0 ? ctTab2(h, row) : null;
+          return "<tr><td>" + nm + '</td><td class="n"><input type="text" inputmode="numeric" data-cta="' + esc(l.ic) + '" data-i="' + i + '" value="' + esc(v) + '" style="width:80px;text-align:right"></td><td class="n">' + (h != null ? h.toLocaleString("en-US") : "") + '</td><td class="n">' + (c != null ? "<b>+" + c + "</b>" : "") + '</td><td class="n"><b class="mono">' + (c != null ? (+v + c).toLocaleString("en-US") : "") + "</b></td></tr>";
+        }).join("") + "</table></div>";
       }
-      return '<div class="apcard"><div class="aph"><span class="tag">' + l.r + '</span> <b class="mono">' + esc(l.ic) + '</b> <span class="muted">' + esc(koName(l.ic)) + "</span>" + (l.r === "\uCD94\uAC00" ? ' <button class="btn copy" data-ctdel="' + esc(l.ic) + '">\uBE7C\uAE30</button>' : "") + '</div><div class="row tin"><label>\uD45C\uACE0 <input type="text" inputmode="numeric" data-cte="' + esc(l.ic) + '" value="' + (elev != null ? elev : "") + '" style="width:80px"> ft</label><label>\uAE30\uC628 <input type="text" inputmode="numeric" data-ctt="' + esc(l.ic) + '" value="' + (tt != null ? tt : "") + '" style="width:64px"> \xB0C</label><span class="muted small">' + esc(sv.t != null && sv.t !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? (x.tempSrc || "") + " \xB7 " + hhmm(l.t) + "Z" : "\uAE30\uC0C1 \uC5C6\uC74C") + "</span></div>" + body + "</div>";
+      return '<div class="apcard"><div class="aph"><span class="tag">' + l.r + '</span> <b class="mono">' + esc(l.ic) + '</b> <span class="muted">' + esc(koName(l.ic)) + "</span>" + (l.r === "\uCD94\uAC00" ? ' <button class="btn copy" data-ctdel="' + esc(l.ic) + '">\uBE7C\uAE30</button>' : "") + (/^[KP]/.test(l.ic) ? ' <span class="tag l2">\uBBF8\uAD6D \uACF5\uD56D: IAP Note \uD655\uC778 (f)</span>' : "") + '</div><div class="row tin"><label>\uD45C\uACE0 <input type="text" inputmode="numeric" data-cte="' + esc(l.ic) + '" value="' + (elev != null ? elev : "") + '" style="width:80px"> ft</label><label>\uACF5\uD56D OAT <input type="text" inputmode="numeric" data-ctt="' + esc(l.ic) + '" value="' + (tt != null ? tt : "") + '" style="width:64px"> \xB0C</label><span class="muted small">' + esc(sv.t != null && sv.t !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? (x.tempSrc || "") + " \xB7 " + hhmm(l.t) + "Z" : "\uAE30\uC0C1 \uC5C6\uC74C") + "</span></div>" + body + "</div>";
     }).join("");
-    return '<h3>Cold Temp \xB7 \uC800\uC628 \uACE0\uB3C4 \uBCF4\uC815 <small class="muted">\uB3C4\uCC29\xB7\uAD50\uCCB4 \uACF5\uD56D (ETA \uAE30\uC900 \uAE30\uC628)</small></h3>' + (cards || '<div class="muted">PDF\uB97C \uC5F4\uAC70\uB098 \uC544\uB798\uC5D0 \uACF5\uD56D\uC744 \uCD94\uAC00\uD558\uC138\uC694.</div>') + '<div class="row tin"><input type="text" id="ctAdd" maxlength="4" placeholder="ICAO" autocapitalize="characters" style="width:90px"><button class="btn copy" id="ctAddB">\uACF5\uD56D \uCD94\uAC00</button></div><div class="tipbox"><b>\uACC4\uC0B0 \uBC29\uBC95</b><ul><li>ICAO PANS-OPS(Doc 8168)\uC758 \uC2DD: \uBCF4\uC815 = H \xD7 (15 \u2212 t\u2080) \xF7 (273 + t\u2080 \u2212 0.5 \xD7 L\u2080 \xD7 (H + \uACF5\uD56D \uD45C\uACE0)), t\u2080 = \uACF5\uD56D \uAE30\uC628 + L\u2080 \xD7 \uD45C\uACE0, L\u2080 = 0.00198\xB0C/ft. \uACB0\uACFC\uB294 10ft \uB2E8\uC704\uB85C \uC62C\uB9BC.</li><li>H\uB294 <b>\uACE0\uB3C4\uACC4 \uC218\uC815\uCE58 \uAE30\uC900\uC810(\uBCF4\uD1B5 \uACF5\uD56D) \uC704 \uB192\uC774</b>\uC785\uB2C8\uB2E4. \uCC28\uD2B8 \uACE0\uB3C4\uB97C \uB123\uC73C\uBA74 \uADF8 \uACE0\uB3C4\uC5D0\uC11C \uD45C\uACE0\uB97C \uBE80 \uB192\uC774\uB85C \uACC4\uC0B0\uD574 \uB354\uD569\uB2C8\uB2E4.</li><li>\uD45C\uACE0\uB294 \uACF5\uAC1C \uACF5\uD56D \uC790\uB8CC(OurAirports)\uB97C \uB123\uC5B4 \uB450\uC5C8\uC73C\uB2C8 \uCC28\uD2B8 \uAC12\uACFC \uB2E4\uB974\uBA74 \uACE0\uCCD0 \uC4F0\uC138\uC694. \uAE30\uC628\uC740 METAR(\uBC1B\uC740 \uACBD\uC6B0) \uB610\uB294 TAF TX/TN\uC5D0\uC11C ETA \uC2DC\uAC01\uC73C\uB85C \uCD94\uC815\uD55C \uAC12\uC785\uB2C8\uB2E4.</li><li>\uBCF4\uC815 \uC801\uC6A9 \uAE30\uC900 \uC628\uB3C4, \uBCF4\uC815\uD560 \uAD6C\uAC04(IAF\xB7FAF\xB7MA \uB4F1), ATC \uD1B5\uBCF4 \uBC29\uBC95\uC740 <b>\uD68C\uC0AC \uC808\uCC28\uC640 \uD574\uB2F9 \uAD6D\uAC00 AIP</b>\uB97C \uB530\uB974\uC138\uC694.</li></ul></div>';
+    const hi = LS.get("fb_ct_hi", { fl: "", d: "" }), hf = +hi.fl, hd = +hi.d;
+    const hiRes = hf && hd < 0 ? (() => {
+      const alt = hf * 100, c = alt * 4 * -hd / 1e3, n = Math.ceil((alt + c) / 1e3) * 10;
+      return "\u2192 \uC9C4\uACE0\uB3C4 \uBCF4\uC815 \uC57D +" + Math.round(c).toLocaleString("en-US") + "ft \xB7 <b>\uCD5C\uC800 FL" + n + "</b>";
+    })() : "";
+    return '<h3>Cold Temp \xB7 \uC800\uC628 \uACE0\uB3C4 \uBCF4\uC815 <small class="muted">OM 4.4.2 \uAE30\uC555\uACE0\uB3C4\uACC4 \uBCF4\uC815 \xB7 4.4.2.2 Cold Temperature Corrections</small></h3>' + (cards || '<div class="muted">PDF\uB97C \uC5F4\uAC70\uB098 \uC544\uB798\uC5D0 \uACF5\uD56D\uC744 \uCD94\uAC00\uD558\uC138\uC694.</div>') + '<div class="row tin"><input type="text" id="ctAdd" maxlength="4" placeholder="ICAO" autocapitalize="characters" style="width:90px"><button class="btn copy" id="ctAddB">\uACF5\uD56D \uCD94\uAC00</button></div><details class="sub"><summary><b>OM \uBCF4\uC815\uD45C (feet)</b> \u2014 Values to be added to minimum promulgated heights/altitudes</summary><div class="scroll"><table class="ttab ct"><tr><th>Airport Temp</th>' + CTH.map((h) => '<th class="n">' + h.toLocaleString("en-US") + "</th>").join("") + "</tr>" + Object.keys(CTT).sort((a, b) => b - a).map((k) => "<tr><td>" + k + "\xB0C</td>" + CTT[k].map((v) => '<td class="n">' + v + "</td>").join("") + "</tr>").join("") + '</table></div><div class="muted small">Height above the elevation of the altimeter setting reference. \uBCF4\uC815\uAC12\uC740 10ft \uB2E8\uC704\uB85C \uC62C\uB9BC. \uAC00\uC7A5 \uAC00\uAE4C\uC6B4 \uBCF4\uACE0 \uC9C0\uC810(\uBCF4\uD1B5 \uACF5\uD56D)\uC758 \uAE30\uC628\uC744 \uC501\uB2C8\uB2E4.</div></details><div class="apcard"><b>\uACE0\uACE0\uB3C4 \uC628\uB3C4\uBCF4\uC815 (OM 4.4.2.2 h)</b><div class="row tin"><label>MEA\xB7\uCD5C\uC800\uACE0\uB3C4 FL <input type="text" inputmode="numeric" id="hiFl" value="' + esc(hi.fl) + '" placeholder="200" style="width:70px"></label><label>ISA \uD3B8\uCC28 <input type="text" inputmode="numeric" id="hiD" value="' + esc(hi.d) + '" placeholder="-30" style="width:70px"> \xB0C</label><span>' + hiRes + '</span></div><div class="muted small">\uACE0\uB3C4\uACC4 \uC624\uCC28 4ft / 1,000ft / \xB0C(ISA \uC774\uD558)\uB85C \uADFC\uC0AC \uACC4\uC0B0 \u2014 \uC608: FL200 \xB7 ISA\u221230\xB0C \u2192 FL230. \uC815\uD655\uD55C \uAC12\uC740 OM\uC758 High Altitude \uADF8\uB798\uD504\uB97C \uD655\uC778\uD558\uC138\uC694.</div></div><div class="tipbox"><b>\uADFC\uAC70 (OM 4.4.2.2)</b><ul><li><b>"WHEN IT IS COLD, LOOK OUT BELOW"</b> \u2014 \uD639\uD55C \uC2DC \uACE0\uB3C4\uACC4 \uC624\uCC28 \uBCF4\uC815\uC740 \uC6B4\uD56D\uC2B9\uBB34\uC6D0 \uCC45\uC784. \uACE0\uB3C4\uACC4 \uC624\uCC28: altimeter setting source \uD45C\uACE0 \uC704 1,000ft\uB2F9, ISA\uBCF4\uB2E4 1\xB0C \uB0AE\uC744 \uB54C\uB9C8\uB2E4 <b>4ft</b>.</li><li>Approach \uC2DC <b>IAF\uBD80\uD130 Missed Approach \uACE0\uB3C4\uAE4C\uC9C0</b> \uBAA8\uB4E0 \uACE0\uB3C4\uB97C \uBCF4\uC815. \uBCF4\uC815\uD55C \uACE0\uB3C4\uB97C \uC720\uC9C0\uD558\uAE30 \uC804\uC5D0 <b>ATC \uC778\uAC00</b> \uD544\uC694 (Profile View\uC758 Minimum \uACE0\uB3C4 \uBCF4\uC815\uC740 \uC778\uAC00 \uBD88\uD544\uC694).</li><li>Chart\uC5D0 <b>"Mandatory"</b>\uB85C \uBA85\uC2DC\uB41C \uACE0\uB3C4\uC640 <b>Missed Approach Altitude</b>\uB294 ATC \uC0AC\uC804 \uC778\uAC00 \uC5C6\uC774 \uBCF4\uC815\uD558\uC9C0 \uC54A\uC74C. Transition Alt/Level \uBBF8\uB9CC QNH \uACE0\uB3C4\uC5D0\uB9CC \uC801\uC6A9.</li><li>\uBCF4\uC815 \uBD88\uD544\uC694: SID Restriction \uACE0\uB3C4, ATC Radar Vector, ATC \uC9C0\uC2DC\uACE0\uB3C4 \uC720\uC9C0, \uACF5\uD56D OAT\uAC00 0\xB0C\uBCF4\uB2E4 \uB192\uAC70\uB098 Approach\uC758 Minimum Published Temperature \uC774\uC0C1\uC77C \uB54C (\uC7A5\uC560\uBB3C \uD68C\uD53C\uAC00 \uC758\uC2EC\uB418\uBA74 \uB354 \uB192\uC740 \uACE0\uB3C4 \uC694\uAD6C).</li><li>IAP\uC5D0 \uC628\uB3C4 \uC81C\uD55C\uCE58(\uC608: Baro-VNAV not authorized below \u221220\xB0C)\uAC00 \uC788\uACE0 OAT\uAC00 \uADF8\uBCF4\uB2E4 \uB192\uC73C\uBA74 VNAV \uC811\uADFC \uC2DC DA\xB7MDA \uC678 \uACE0\uB3C4\uB294 \uBCF4\uC815 \uBD88\uD544\uC694. \uC81C\uD55C\uCE58\uBCF4\uB2E4 \uB0AE\uC73C\uBA74 DA\uB97C \uC4F0\uB294 VNAV \uC808\uCC28 \uC0AC\uC6A9 \uBD88\uAC00 (LNAV MDA\uAE4C\uC9C0\uB9CC \uAC00\uB2A5).</li><li>\uBBF8\uAD6D: "Cold Temperature Altitude Correction Required at or below \u221225\xB0C" Note\uAC00 \uC788\uC73C\uBA74 \uADF8 \uC628\uB3C4 \uC774\uD558\uC5D0\uC11C \uBCF4\uC815. \uD2B9\uBCC4\uD55C Note\uAC00 \uC5C6\uC73C\uBA74 \uBCF4\uC815 \uBD88\uD544\uC694.</li><li><b>\uACC4\uC0B0\uBC95</b>: Published Minimum Altitude \u2212 \uACF5\uD56D \uD45C\uACE0 = Height Above Altimeter Source \u2192 \uD45C\uC5D0\uC11C <b>\uB2E4\uC74C \uB354 \uB0AE\uC740 \uC628\uB3C4</b> \uC904\uACFC <b>\uB2E4\uC74C \uB354 \uB192\uC740 \uB192\uC774</b> \uCE78\uC758 \uAC12. 1,000ft\uB97C \uB118\uB294 \uB192\uC774\uB294 OM \uC608\uC2DC\uCC98\uB7FC \uD070 \uCE78 \uAC12 + \uB098\uBA38\uC9C0 \uB192\uC774 \uAC12\uC744 \uB354\uD568 (\uC608: 1,643ft\xB7\u221218\xB0C \u2192 1,500\uCE78 210 + 200\uCE78 30 = 240).</li><li>Required Obstacle Clearance: PT\xB7Arc\xB7Initial 1,000ft \xB7 Intermediate 500ft \xB7 FAF~MAP 250ft \xB7 Circling A/B/C 500ft, D 600ft.</li></ul></div>';
   }, bCT2 = function(B) {
     const re = () => {
       const y = $("#toolB").scrollTop;
@@ -2778,7 +3007,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     B.querySelectorAll("[data-cte]").forEach((i) => i.onchange = () => sv(i.dataset.cte, (o) => o.e = i.value.replace(/[^\d-]/g, "")));
     B.querySelectorAll("[data-ctt]").forEach((i) => i.onchange = () => sv(i.dataset.ctt, (o) => o.t = i.value.replace(/[^\d-]/g, "")));
     B.querySelectorAll("[data-cta]").forEach((i) => i.onchange = () => sv(i.dataset.cta, (o) => {
-      o.a = o.a || ["", "", "", ""];
+      o.a = o.a || [];
       o.a[+i.dataset.i] = i.value.replace(/\D/g, "");
     }));
     B.querySelectorAll("[data-ctdel]").forEach((b) => b.onclick = () => {
@@ -2795,49 +3024,124 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     B.querySelector("#ctAdd").onkeydown = (e) => {
       if (e.key === "Enter") add();
     };
-  }, wComp2 = function(rh, w, s) {
-    const a = (w - rh) * Math.PI / 180;
-    return { h: Math.round(s * Math.cos(a)), x: Math.round(s * Math.sin(a)) };
-  }, rwyVar2 = function(R) {
-    const v = R.map((r) => {
-      const n = +(r[0].match(/\d+/) || [0])[0] * 10;
-      let d = (r[1] - n + 540) % 360 - 180;
-      return d;
+    B.querySelector("#hiFl").onchange = B.querySelector("#hiD").onchange = () => {
+      LS.set("fb_ct_hi", { fl: B.querySelector("#hiFl").value.replace(/\D/g, ""), d: B.querySelector("#hiD").value.replace(/[^\d-]/g, "") });
+      re();
+    };
+  }, acFam2 = function() {
+    const t = (S && (S.ofp.acType || S.ofp.type) || "").toUpperCase();
+    const fam = /A35/.test(t) ? "A350" : /A38/.test(t) ? "A380" : /A33/.test(t) ? "A330" : /A32|A21/.test(t) ? "A321" : /BCS|A22/.test(t) ? "A220" : /B74/.test(t) ? "B747" : /B77/.test(t) ? "B777" : /B78/.test(t) ? "B787" : /B73|B3[89]M/.test(t) ? "B737" : "A350";
+    const al = /B748/.test(t) ? "B747-8" : /B74/.test(t) ? "B747-400" : /B77W/.test(t) ? "B777-300ER" : /B773/.test(t) ? "B777-300" : /B77F|B77L/.test(t) ? "B777F" : /B772/.test(t) ? "B777-200" : /B788/.test(t) ? "B787-8" : /B78/.test(t) ? "B787" : /B38M/.test(t) ? "B737-8" : /B739/.test(t) ? "B737-900ER" : /B73/.test(t) ? "B737-700/800" : fam;
+    const ov = LS.get("fb_wfam", "");
+    return { fam: ov || fam, al: ov ? AUTOL[ov] ? ov : ov === fam ? al : null : al, t };
+  }, windLegs2 = function() {
+    const L2 = legs2().map((l) => Object.assign({}, l, { ph: l.r === "\uCD9C\uBC1C" ? "TO" : "LD" }));
+    const E = S && S.ofp.edto;
+    if (E && E.suit) {
+      const b = new Date(depMs2());
+      E.suit.forEach((s) => {
+        if (L2.some((l) => l.ic === s.ic)) {
+          L2.find((l) => l.ic === s.ic).edto = true;
+          return;
+        }
+        let t = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate(), +s.from.slice(0, 2), +s.from.slice(2));
+        if (t < depMs2() - 36e5) t += 864e5;
+        L2.push({ r: "EDTO", ic: s.ic, t, ph: "LD", edto: true });
+      });
+    }
+    return L2;
+  }, windEval2 = function(e, W, useG) {
+    const sp = useG && W.g ? Math.max(W.s, W.g) : W.s;
+    if (W.vrb) {
+      if (sp < 4) return { h: 0, x: 0, sp, note: "VRB 4kt \uBBF8\uB9CC \u2014 \uC131\uBD84 \uACC4\uC0B0 \uC81C\uC678" };
+      return { h: -sp, x: sp, sp, note: "VRB \u2014 \uAC00\uC7A5 \uBD88\uB9AC\uD55C \uBC29\uD5A5 \uC801\uC6A9" };
+    }
+    let dirs = [W.d];
+    if (W.v) {
+      const [a, b] = W.v;
+      dirs = [];
+      for (let k = 0; k <= (b - a + 360) % 360; k += 2) dirs.push((a + k) % 360);
+      dirs.push(W.d);
+    }
+    let h = 99, x = 0, xs = 0;
+    dirs.forEach((d) => {
+      const c = wComp2(e.h, d, sp);
+      if (c.h < h) h = c.h;
+      if (Math.abs(c.x) > x) {
+        x = Math.abs(c.x);
+        xs = c.x;
+      }
     });
-    if (!v.length) return 0;
-    return Math.round(v.reduce((s, x) => s + x, 0) / v.length);
+    return { h, x, xs, sp, note: W.v ? "\uBCC0\uB3D9 " + p3(W.v[0]) + "V" + p3(W.v[1]) + " \uC911 \uAC00\uC7A5 \uBD88\uB9AC\uD55C \uBC29\uD5A5" : "" };
+  }, windSvg2 = function(R, W, mag, vr, best) {
+    const S0 = 220, c = S0 / 2, rad = (d) => (d - 90) * Math.PI / 180, P = (d, r) => [c + r * Math.cos(rad(d)), c + r * Math.sin(rad(d))];
+    let g = '<svg viewBox="0 0 ' + S0 + " " + S0 + '" class="wsvg" role="img" aria-label="\uD65C\uC8FC\uB85C\uC640 \uBC14\uB78C \uBC29\uD5A5">';
+    g += '<circle cx="' + c + '" cy="' + c + '" r="98" class="wc"/>';
+    for (let d = 0; d < 360; d += 30) {
+      const [x1, y1] = P(d, 92), [x2, y2] = P(d, 98);
+      g += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="wt"/>';
+    }
+    const [nx, ny] = P(0, 84);
+    g += '<text x="' + nx + '" y="' + (ny + 4) + '" class="wn">N</text>';
+    const groups = {};
+    R.forEach((r) => {
+      const k = Math.round(r[1] / 10);
+      (groups[k] = groups[k] || []).push(r);
+    });
+    Object.values(groups).forEach((G) => G.forEach((r, i) => {
+      const off = (i - (G.length - 1) / 2) * 16, h = r[1], pr = (h + 90) * Math.PI / 180, ox = off * Math.cos(rad(h + 90)), oy = off * Math.sin(rad(h + 90));
+      const [ax, ay] = P(h + 180, 62), [bx, by] = P(h, 62), on = best && (best === r[0] || best === r[2]);
+      g += '<line x1="' + (ax + ox) + '" y1="' + (ay + oy) + '" x2="' + (bx + ox) + '" y2="' + (by + oy) + '" class="wr' + (on ? " on" : "") + '"/>';
+      const [lx, ly] = P(h + 180, 76), [hx, hy] = P(h, 76);
+      g += '<text x="' + (lx + ox) + '" y="' + (ly + oy + 3) + '" class="wl">' + esc(r[0]) + '</text><text x="' + (hx + ox) + '" y="' + (hy + oy + 3) + '" class="wl">' + esc(r[2]) + "</text>";
+    }));
+    if (W && !W.vrb && W.d != null) {
+      const d = W.d, [sx, sy] = P(d, 104), [tx, ty] = P(d, 30), a1 = P(d - 8, 42), a2 = P(d + 8, 42);
+      if (W.v) {
+        const [a, b] = W.v, [p1x, p1y] = P(a, 98), [p2x, p2y] = P(b, 98);
+        g += '<path d="M' + c + " " + c + " L" + p1x + " " + p1y + " A98 98 0 " + ((b - a + 360) % 360 > 180 ? 1 : 0) + " 1 " + p2x + " " + p2y + ' Z" class="wv"/>';
+      }
+      g += '<line x1="' + sx + '" y1="' + sy + '" x2="' + tx + '" y2="' + ty + '" class="wa"/><polygon points="' + tx + "," + ty + " " + a1[0] + "," + a1[1] + " " + a2[0] + "," + a2[1] + '" class="wah"/>';
+    }
+    g += '<text x="' + c + '" y="' + (c + 4) + '" class="ws">' + (W ? (W.vrb ? "VRB" : p3(W.d0)) + "\xB0" + (mag ? "M" : "T") + " " + W.s + (W.g ? "G" + W.g : "") + "kt" : "\uBC14\uB78C \uC5C6\uC74C") + "</text></svg>";
+    return g;
   }, tWD2 = function() {
-    const lim = LS.get("fb_wlim", { x: "", t: 10 }), A = S ? legs2() : [], ex = LS.get("fb_wd_x", []);
-    const L2 = [...A, ...ex.filter((ic) => !A.some((l) => l.ic === ic)).map((ic) => ({ r: "\uCD94\uAC00", ic, t: S ? etaEff2() : Date.now() }))];
-    const cards = L2.map((l) => {
-      const R = (RWY[l.ic] || [])[1] || [], sv = LS.get("fb_wd_" + l.ic, {}), x = apWx2(l.ic, l.t), vr = rwyVar2(R);
-      const mag = sv.m === 1, raw = sv.w != null && sv.w !== "" ? sv.w : x && x.wind ? windTxt(x.wind) : "";
-      const mw = /^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT)?$/.exec(raw.replace(/\s|\//g, "").toUpperCase());
-      let tb = "";
+    const F = acFam2(), ph = LS.get("fb_wph", "plan"), L2 = S ? windLegs2() : [], ex = LS.get("fb_wd_x", []);
+    const all = [...L2, ...ex.filter((ic) => !L2.some((l) => l.ic === ic)).map((ic) => ({ r: "\uCD94\uAC00", ic, t: S ? etaEff2() : Date.now(), ph: "LD" }))];
+    const cards = all.map((l) => {
+      const R = (RWY[l.ic] || [])[1] || [], sv = LS.get("fb_wd_" + l.ic, {}), x = apWx2(l.ic, l.t), vr = rwyVar2(R), mag = sv.m === 1, brk = sv.b != null ? +sv.b : 0, pha = sv.ph || l.ph;
+      const raw = sv.w != null && sv.w !== "" ? sv.w : x && x.wind ? windTxt(x.wind) + (x.vv ? " " + x.vv : "") : "";
+      const mw = /^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(?:KT)?(?:\s*(\d{3})V(\d{3}))?$/.exec(raw.replace(/\//g, "").toUpperCase().trim());
+      const lim = (WLIM[F.fam] || WLIM.A350)[pha][brk], useG = ph === "flight" || l.edto && pha === "LD";
+      let W = null, tb = "", best = null;
+      if (mw) W = { vrb: mw[1] === "VRB", d0: mw[1] === "VRB" ? null : +mw[1], d: mw[1] === "VRB" ? null : (+mw[1] + (mag ? vr : 0) + 360) % 360, s: +mw[2], g: mw[3] ? +mw[3] : null, v: mw[4] ? [(+mw[4] + (mag ? vr : 0) + 360) % 360, (+mw[5] + (mag ? vr : 0) + 360) % 360] : null };
+      const sn = x ? x.wx.join(" ") : "", hint = /SN|FZ|PL|GS|SG/.test(sn) ? "\uB208\xB7\uACB0\uBE59 \uAC15\uC218 \u2014 \uD65C\uC8FC\uB85C \uC0C1\uD0DC(RWYCC)\xB7Braking Action \uD655\uC778" : "";
       if (!R.length) tb = '<div class="muted">\uC774 \uACF5\uD56D\uC758 \uD65C\uC8FC\uB85C \uC790\uB8CC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.</div>';
-      else if (!mw) tb = '<div class="muted">\uBC14\uB78C\uC744 \uB123\uC73C\uBA74 \uD65C\uC8FC\uB85C\uBCC4 \uC815\uD48D\xB7\uCE21\uD48D\uC744 \uACC4\uC0B0\uD569\uB2C8\uB2E4 (\uC608: 31015G25).</div>';
-      else if (mw[1] === "VRB") tb = '<div class="muted">VRB(\uBC14\uB78C \uBC29\uD5A5 \uC77C\uC815\uCE58 \uC54A\uC74C) ' + +mw[2] + "kt \u2014 \uBC29\uD5A5\uC774 \uC5C6\uC5B4 \uC131\uBD84 \uACC4\uC0B0 \uC548 \uD568</div>";
+      else if (!W) tb = '<div class="muted">\uBC14\uB78C\uC744 \uB123\uC73C\uBA74 \uD65C\uC8FC\uB85C\uBCC4 \uC131\uBD84\uACFC \uD55C\uACC4\uB97C \uACC4\uC0B0\uD569\uB2C8\uB2E4 (\uC608: 31015G25, 32012G22 300V030).</div>';
       else {
-        const wd = +mw[1] + (mag ? vr : 0), ws = +mw[2], wg = mw[3] ? +mw[3] : null, ends = [];
+        const ends = [];
         R.forEach((r) => {
           ends.push({ id: r[0], h: r[1], L: r[3] });
           ends.push({ id: r[2], h: (r[1] + 180) % 360, L: r[3] });
         });
         ends.forEach((e) => {
-          e.c = wComp2(e.h, wd, ws);
-          e.g = wg ? wComp2(e.h, wd, wg) : null;
+          e.c = windEval2(e, W, useG);
+          e.cx = lim ? e.c.x > lim[0] : true;
+          e.ct = lim ? lim[1] == null ? e.c.h < 0 : -e.c.h > lim[1] : true;
+          e.ok = !e.cx && !e.ct;
         });
-        ends.sort((a, b) => b.c.h - a.c.h);
-        tb = '<div class="scroll"><table class="ttab"><tr><th>\uD65C\uC8FC\uB85C</th><th class="n">\uC9C4\uBC29\uC704</th><th class="n">\uAE38\uC774</th><th class="n">\uC815\uD48D(+)/\uBC30\uD48D(\u2212)</th><th class="n">\uCE21\uD48D</th>' + (wg ? '<th class="n">\uB3CC\uD48D \uC2DC</th>' : "") + "</tr>" + ends.map((e, i) => {
-          const tw = Math.min(e.c.h, e.g ? e.g.h : 99), xw = Math.max(Math.abs(e.c.x), e.g ? Math.abs(e.g.x) : 0);
-          const bad = lim.t !== "" && -tw > +lim.t || lim.x !== "" && xw > +lim.x;
-          const sd = (v) => v.x === 0 ? "0" : Math.abs(v.x) + (v.x > 0 ? " R" : " L");
-          return '<tr class="' + (bad ? "wbad" : i === 0 ? "wbest" : "") + '"><td class="mono"><b>' + esc(e.id) + "</b>" + (i === 0 ? " \u2605" : "") + '</td><td class="n">' + p3(e.h) + '\xB0T</td><td class="n">' + e.L.toLocaleString("en-US") + 'ft</td><td class="n">' + (e.c.h >= 0 ? "+" : "") + e.c.h + '</td><td class="n">' + sd(e.c) + "</td>" + (wg ? '<td class="n">' + (e.g.h >= 0 ? "+" : "") + e.g.h + " / " + sd(e.g) + "</td>" : "") + "</tr>";
-        }).join("") + "</table></div>";
+        ends.sort((a, b) => b.ok - a.ok || b.c.h - a.c.h);
+        best = ends[0] && ends[0].ok ? ends[0].id : null;
+        const al = AUTOL[F.al];
+        tb = '<div class="scroll"><table class="ttab"><tr><th>RWY</th><th class="n">\uC9C4\uBC29\uC704</th><th class="n">\uAE38\uC774</th><th class="n">\uC815\uD48D(+)/\uBC30\uD48D(\u2212)</th><th class="n">\uCE21\uD48D</th><th class="n">\uD55C\uACC4 X/T</th><th>\uD310\uC815</th>' + (pha === "LD" && al ? '<th class="n">Autoland CAT I \xB7 II/III</th>' : "") + "</tr>" + ends.map((e, i) => {
+          const tw = -e.c.h, alc = al ? al.map((a) => e.c.h <= a[0] && e.c.x <= a[1] && tw <= a[2]) : null;
+          return '<tr class="' + (e.ok ? i === 0 ? "wbest" : "" : "wbad") + '"><td class="mono"><b>' + esc(e.id) + "</b>" + (i === 0 && e.ok ? " \u2605" : "") + '</td><td class="n">' + p3(e.h) + '\xB0T</td><td class="n">' + e.L.toLocaleString("en-US") + 'ft</td><td class="n">' + (e.c.h >= 0 ? "+" : "") + e.c.h + '</td><td class="n">' + e.c.x + (e.c.xs ? e.c.xs > 0 ? " R" : " L" : "") + '</td><td class="n">' + (lim ? lim[0] + " / " + (lim[1] == null ? "NA" : lim[1]) : "NA") + "</td><td>" + (e.ok ? "\u2714 \uAC00\uB2A5" + (tw > 10 ? ' \xB7 <b class="amb">\uBC30\uD48D 10kt \uCD08\uACFC \u2192 \uAE30\uC7A5 \uC774\uCC29\uB959</b>' : "") : "\u2716 " + [e.cx ? "\uCE21\uD48D" : "", e.ct ? "\uBC30\uD48D" : ""].filter(Boolean).join("\xB7") + " \uCD08\uACFC") + "</td>" + (pha === "LD" && alc ? '<td class="n">' + alc.map((v) => v ? "\u2714" : "\u2716").join(" \xB7 ") + "</td>" : "") + "</tr>";
+        }).join("") + "</table></div>" + (ends[0] && ends[0].c.note ? '<div class="muted small">' + esc(ends[0].c.note) + "</div>" : "");
       }
-      return '<div class="apcard"><div class="aph"><span class="tag">' + l.r + '</span> <b class="mono">' + esc(l.ic) + '</b> <span class="muted">' + esc(koName(l.ic)) + " \xB7 " + hhmm(l.t) + "Z</span>" + (l.r === "\uCD94\uAC00" ? ' <button class="btn copy" data-wddel="' + esc(l.ic) + '">\uBE7C\uAE30</button>' : "") + '</div><div class="row tin"><label>\uBC14\uB78C <input type="text" class="mono" data-wdw="' + esc(l.ic) + '" value="' + esc(raw) + '" placeholder="31015G25" style="width:120px" autocapitalize="characters"></label><div class="seg2"><button data-wdm="' + esc(l.ic) + '" data-v="0" class="' + (mag ? "" : "on") + '">\uC9C4\uBD81 (METAR\xB7TAF)</button><button data-wdm="' + esc(l.ic) + '" data-v="1" class="' + (mag ? "on" : "") + '">\uC790\uBD81 (ATIS\xB7\uAD00\uC81C)</button></div><span class="muted small">' + esc(sv.w != null && sv.w !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? x.src : "\uAE30\uC0C1 \uC5C6\uC74C") + (mag ? " \xB7 \uC790\uAE30 \uD3B8\uCC28 \uC57D " + (vr >= 0 ? "E" : "W") + Math.abs(vr) + "\xB0 \uC801\uC6A9" : "") + "</span></div>" + tb + "</div>";
+      return '<div class="apcard"><div class="aph"><span class="tag">' + l.r + (l.edto && l.r !== "EDTO" ? "\xB7EDTO" : "") + '</span> <b class="mono">' + esc(l.ic) + '</b> <span class="muted">' + esc(koName(l.ic)) + " \xB7 " + hhmm(l.t) + "Z</span>" + (l.r === "\uCD94\uAC00" ? ' <button class="btn copy" data-wddel="' + esc(l.ic) + '">\uBE7C\uAE30</button>' : "") + '</div><div class="wgrid"><div>' + windSvg2(R, W, mag, vr, best) + '</div><div><div class="row tin"><label>\uBC14\uB78C <input type="text" class="mono" data-wdw="' + esc(l.ic) + '" value="' + esc(raw) + '" placeholder="31015G25" style="width:150px" autocapitalize="characters"></label><div class="seg2"><button data-wdm="' + esc(l.ic) + '" data-v="0" class="' + (mag ? "" : "on") + '">\uC9C4\uBD81 (METAR\xB7TAF)</button><button data-wdm="' + esc(l.ic) + '" data-v="1" class="' + (mag ? "on" : "") + '">\uC790\uBD81 (ATIS\xB7Tower)</button></div></div><div class="row tin"><div class="seg2">' + ["TO", "LD"].map((p) => '<button data-wph2="' + esc(l.ic) + '" data-v="' + p + '" class="' + (pha === p ? "on" : "") + '">' + (p === "TO" ? "\uC774\uB959" : "\uCC29\uB959") + "</button>").join("") + '</div><label>Braking Action <select data-wbk="' + esc(l.ic) + '">' + BRK.map((b, i) => '<option value="' + i + '"' + (i === brk ? " selected" : "") + ">" + b[0] + "</option>").join("") + '</select></label></div><div class="muted small">' + esc(sv.w != null && sv.w !== "" ? "\uC9C1\uC811 \uC785\uB825" : x ? x.src : "\uAE30\uC0C1 \uC5C6\uC74C") + (mag ? " \xB7 \uC790\uAE30 \uD3B8\uCC28 \uC57D " + (vr >= 0 ? "E" : "W") + Math.abs(vr) + "\xB0 \uC801\uC6A9" : "") + " \xB7 \uC801\uC6A9 \uBC14\uB78C: " + (useG ? "Gust/Max Wind \uC911 \uD070 \uAC12" : "Steady Wind") + (l.edto && pha === "LD" && ph !== "flight" ? " (EDTO \uAD50\uCCB4\uACF5\uD56D \u2192 Gust \uC801\uC6A9)" : "") + (hint ? '<br><b class="amb">' + hint + "</b>" : "") + "</div>" + tb + "</div></div></div>";
     }).join("");
-    return '<h3>Wind \xB7 \uD65C\uC8FC\uB85C\uBCC4 \uC815\uD48D\xB7\uCE21\uD48D <small class="muted">\uCD9C\uBC1C\uC740 ETD, \uB3C4\uCC29\xB7\uAD50\uCCB4\uB294 ETA \uC2DC\uAC01\uC758 \uBC14\uB78C</small></h3><div class="row tin"><span class="muted small">\uAC15\uC870 \uAE30\uC900</span><label>\uCE21\uD48D <input type="text" inputmode="numeric" id="wlX" value="' + esc(lim.x) + '" placeholder="kt" style="width:64px"> kt \uCD08\uACFC</label><label>\uBC30\uD48D <input type="text" inputmode="numeric" id="wlT" value="' + esc(lim.t) + '" style="width:64px"> kt \uCD08\uACFC</label><span class="muted small">\uBE68\uAC04 \uC904 = \uAE30\uC900 \uB118\uC74C \xB7 \u2605 = \uC815\uD48D\uC774 \uAC00\uC7A5 \uC13C \uCABD</span></div>' + (cards || '<div class="muted">PDF\uB97C \uC5F4\uAC70\uB098 \uC544\uB798\uC5D0 \uACF5\uD56D\uC744 \uCD94\uAC00\uD558\uC138\uC694.</div>') + '<div class="row tin"><input type="text" id="wdAdd" maxlength="4" placeholder="ICAO" autocapitalize="characters" style="width:90px"><button class="btn copy" id="wdAddB">\uACF5\uD56D \uCD94\uAC00</button></div><div class="tipbox"><ul><li>METAR\xB7TAF\uC758 \uBC14\uB78C\uC740 <b>\uC9C4\uBD81</b> \uAE30\uC900, ATIS\xB7\uAD00\uC81C\uAC00 \uBD88\uB7EC \uC8FC\uB294 \uBC14\uB78C\uC740 <b>\uC790\uBD81</b> \uAE30\uC900\uC785\uB2C8\uB2E4. ATIS \uBC14\uB78C\uC744 \uB123\uC744 \uB54C\uB294 \u201C\uC790\uBD81\u201D\uC744 \uACE0\uB974\uC138\uC694 (\uD65C\uC8FC\uB85C \uBC88\uD638\uC640 \uC9C4\uBC29\uC704\uB85C \uCD94\uC815\uD55C \uC790\uAE30 \uD3B8\uCC28\uB97C \uB354\uD574 \uACC4\uC0B0).</li><li>\uD65C\uC8FC\uB85C \uBC29\uC704\xB7\uAE38\uC774\uB294 \uACF5\uAC1C \uC790\uB8CC(OurAirports)\uC774\uBA70 \uC2E4\uC81C \uC6B4\uC601 \uD65C\uC8FC\uB85C\xB7\uBCC0\uC704 \uC2DC\uB2E8\uC740 \uCC28\uD2B8\uC640 NOTAM\uC744 \uD655\uC778\uD558\uC138\uC694.</li><li>\uCE21\uD48D\xB7\uBC30\uD48D \uD55C\uACC4\uB294 \uD68C\uC0AC FCOM \uAC12\uC73C\uB85C \uB123\uC5B4 \uB450\uBA74 \uB118\uB294 \uD65C\uC8FC\uB85C\uAC00 \uBE68\uAC1B\uAC8C \uD45C\uC2DC\uB429\uB2C8\uB2E4. \uD65C\uC8FC\uB85C \uC0C1\uD0DC(\uC816\uC74C\xB7\uC624\uC5FC)\uC5D0 \uB530\uB978 \uD55C\uACC4\uB3C4 \uD568\uAED8 \uD655\uC778\uD558\uC138\uC694.</li></ul></div>';
+    const T = WLIM[F.fam] || WLIM.A350;
+    return '<h3>Wind Limitation <small class="muted">OM 4.5 \xB7 FCRM 1.17 \xB7 \uAE30\uC885 ' + esc(F.fam) + (F.t ? " (" + esc(F.t) + ")" : "") + '</small></h3><div class="row tin"><div class="seg2"><button data-wph="plan" class="' + (ph === "plan" ? "on" : "") + '">\uBE44\uD589 \uACC4\uD68D \uB2E8\uACC4</button><button data-wph="flight" class="' + (ph === "flight" ? "on" : "") + '">\uBE44\uD589 \uB2E8\uACC4</button></div><label>\uAE30\uC885 <select id="wFam">' + ["", ...Object.keys(WLIM)].map((k) => '<option value="' + k + '"' + (LS.get("fb_wfam", "") === k ? " selected" : "") + ">" + (k || "\uC790\uB3D9 (OFP)") + "</option>").join("") + "</select></label></div>" + (cards || '<div class="muted">PDF\uB97C \uC5F4\uAC70\uB098 \uC544\uB798\uC5D0 \uACF5\uD56D\uC744 \uCD94\uAC00\uD558\uC138\uC694.</div>') + '<div class="row tin"><input type="text" id="wdAdd" maxlength="4" placeholder="ICAO" autocapitalize="characters" style="width:90px"><button class="btn copy" id="wdAddB">\uACF5\uD56D \uCD94\uAC00</button></div><details class="sub"><summary><b>' + esc(F.fam) + ' Wind Limit (Cross / Tail, kt)</b></summary><div class="scroll"><table class="ttab"><tr><th></th>' + BRK.map((b) => '<th class="n">' + b[0] + "</th>").join("") + "</tr>" + ["TO", "LD"].map((p) => "<tr><td>" + (p === "TO" ? "Takeoff" : "Landing") + "</td>" + T[p].map((v) => '<td class="n">' + (v ? v[0] + " / " + (v[1] == null ? "NA" : v[1]) : "NA") + "</td>").join("") + "</tr>").join("") + "</table>" + (AUTOL[F.al] ? '<table class="ttab"><tr><th>Auto Land (' + esc(F.al) + ')</th><th class="n">Head</th><th class="n">Cross</th><th class="n">Tail</th></tr>' + ["CAT I or better", "CAT II / CAT III"].map((n, i) => "<tr><td>" + n + "</td>" + AUTOL[F.al][i].map((v) => '<td class="n">' + v + "</td>").join("") + "</tr>").join("") + "</table>" : "") + '</div></details><div class="tipbox"><b>\uADFC\uAC70 (OM 4.5 Wind Limitations \xB7 FCRM 1.17)</b><ul><li>Wind Limits\uB294 <b>Tower\uC5D0\uC11C \uC81C\uACF5\uD55C Wind</b>\uB97C \uC801\uC6A9. \uD55C\uACC4 \uC774\uB0B4\uB77C\uB3C4 \uCC29\uB959\uC758 \uCD5C\uC885 \uACB0\uC815\uC740 \uAE30\uC7A5 \uD310\uB2E8. <b>\uBC30\uD48D 10kt \uCD08\uACFC \uC2DC \uAE30\uC7A5\uC774 \uC774\uCC29\uB959</b>.</li><li><b>\uBE44\uD589 \uACC4\uD68D \uB2E8\uACC4</b>: Steady Wind \uC801\uC6A9 \u2014 \uB2E8, <b>EDTO Alternate</b>\uB294 Max Wind(Gust) \uC801\uC6A9.</li><li><b>\uBE44\uD589 \uB2E8\uACC4</b>: \uC774\uB959 \uACF5\uD56D\uC740 \uC774\uB959 \uC2DC\uC810 \uAE30\uC900, \uCC29\uB959 \uACF5\uD56D\uC740 Tower Contact\uBD80\uD130 1,000ft(HAT/HAA) \uC804\uAE4C\uC9C0 Tower Wind \uAE30\uC900\uC73C\uB85C <b>Gust \uB610\uB294 Max Wind \uC911 \uD070 \uAC12</b>.</li><li>Gust \uBC29\uD5A5\uC774 \uD1B5\uBCF4\uB418\uC9C0 \uC54A\uC73C\uBA74 Steady Wind\uC640 \uAC19\uC740 \uBC29\uD5A5. \uBC29\uD5A5\uC774 Variable\uB85C \uD1B5\uBCF4\uB418\uBA74 \uCE21\uD48D\xB7\uBC30\uD48D \uAC01\uAC01 <b>\uAC00\uC7A5 \uBD88\uB9AC\uD55C \uBC29\uD5A5</b> \uC801\uC6A9 (VRB 4kt \uBBF8\uB9CC \uC81C\uC678).</li><li>Required Field Length \uAD6C\uC5ED \uC911 <b>\uAC00\uC7A5 \uB098\uC05C Braking Action</b> \uC801\uC6A9. \uD65C\uC8FC\uB85C \uC0C1\uD0DC\uC640 Braking Action\uC774 \uB2E4\uB974\uBA74 \uBCF4\uC218\uC801\uC778 \uD55C\uACC4 \uC801\uC6A9. NA = Not Authorized.</li><li>METAR\xB7TAF \uBC14\uB78C\uC740 \uC9C4\uBD81, ATIS\xB7Tower \uBC14\uB78C\uC740 \uC790\uBD81\uC785\uB2C8\uB2E4. \uD65C\uC8FC\uB85C \uBC29\uC704\uB294 \uACF5\uAC1C \uC790\uB8CC(\uC9C4\uBC29\uC704)\uC774\uBA70 \uADF8\uB9BC\uC758 \uAD75\uC740 \uD65C\uC8FC\uB85C = \uAC00\uB2A5\uD55C \uD65C\uC8FC\uB85C \uC911 \uC815\uD48D\uC774 \uAC00\uC7A5 \uC13C \uCABD.</li></ul></div>';
   }, bWD2 = function(B) {
     const re = () => {
       const y = $("#toolB").scrollTop;
@@ -2851,8 +3155,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     };
     B.querySelectorAll("[data-wdw]").forEach((i) => i.onchange = () => sv(i.dataset.wdw, (o) => o.w = i.value.trim().toUpperCase()));
     B.querySelectorAll("[data-wdm]").forEach((b) => b.onclick = () => sv(b.dataset.wdm, (o) => o.m = +b.dataset.v));
-    B.querySelector("#wlX").onchange = B.querySelector("#wlT").onchange = () => {
-      LS.set("fb_wlim", { x: B.querySelector("#wlX").value.replace(/\D/g, ""), t: B.querySelector("#wlT").value.replace(/\D/g, "") });
+    B.querySelectorAll("[data-wph2]").forEach((b) => b.onclick = () => sv(b.dataset.wph2, (o) => o.ph = b.dataset.v));
+    B.querySelectorAll("[data-wbk]").forEach((s) => s.onchange = () => sv(s.dataset.wbk, (o) => o.b = +s.value));
+    B.querySelectorAll("[data-wph]").forEach((b) => b.onclick = () => {
+      LS.set("fb_wph", b.dataset.wph);
+      re();
+    });
+    B.querySelector("#wFam").onchange = (e) => {
+      LS.set("fb_wfam", e.target.value);
       re();
     };
     B.querySelectorAll("[data-wddel]").forEach((b) => b.onclick = () => {
@@ -2912,6 +3222,29 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       put(D);
       chkPaint2();
     });
+  }, goEl2 = function(sel) {
+    const a = document.querySelector('.top nav a[href="' + sel + '"]');
+    if (a) {
+      a.click();
+      return;
+    }
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const c = el.closest(".card");
+    if (c && c.classList.contains("closed")) {
+      c.classList.remove("closed");
+      const fb = c.querySelector(".fold");
+      if (fb) fb.textContent = "\uC811\uAE30";
+      LS.set("fb_cards", [...document.querySelectorAll(".card.closed")].map((x) => x.id));
+    }
+    if (el.tagName === "DETAILS") el.open = true;
+    const go = () => {
+      const y = el.getBoundingClientRect().top + window.pageYOffset - hdrH2() - 10;
+      window.scrollTo(0, Math.max(0, y));
+    };
+    go();
+    setTimeout(go, 250);
+    setTimeout(go, 700);
   }, chkItems2 = function() {
     return CHK.filter((c) => c[0] !== "edto" || S && S.ofp.edto);
   }, chkHint2 = function(id) {
@@ -2974,10 +3307,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     el.querySelectorAll("[data-go2]").forEach((b) => b.onclick = () => {
       const g = b.dataset.go2;
       if (g.startsWith("tool:")) toolOpen2(g.slice(5));
-      else {
-        const a = document.querySelector('.top nav a[href="' + g + '"]');
-        if (a) a.click();
-      }
+      else goEl2(g);
     });
     $("#bSum").onclick = (e) => copyText2(briefText2(), e.currentTarget);
     $("#bLog").onclick = () => {
@@ -3044,10 +3374,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     saveCsvFile("flight_log.csv", [["\uB0A0\uC9DC(UTC)", "\uD3B8\uBA85", "\uCD9C\uBC1C", "\uB3C4\uCC29", "\uAE30\uC885", "\uB4F1\uB85D\uBD80\uD638", "\uCD9C\uBC1C(Z)", "\uB3C4\uCC29 \uC608\uC815(Z)", "\uAE30\uC900", "\uBE44\uD589\uC2DC\uAC04", "\uC57C\uAC04", "EDTO", "\uC6B4\uD56D\uC2B9\uBB34\uC6D0"]].concat(L2.map((r) => [r.date, r.fl, r.dep, r.dest, r.type, r.reg, r.off, r.on, r.atd, r.blk, r.night, r.edto, r.crew])), L2.length + "\uD3B8\uC744 \uC800\uC7A5\uD588\uC2B5\uB2C8\uB2E4");
   };
-  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2, memoFk = memoFk2, memoTk = memoTk2, memoIk = memoIk2, memoSync = memoSync2, memoBuild = memoBuild2, memoTop = memoTop2, memoOpen = memoOpen2, memoSaveTxt = memoSaveTxt2, inkSave = inkSave2, inkBar = inkBar2, inkCol = inkCol2, inkDraw = inkDraw2, inkStroke = inkStroke2, inkInit = inkInit2, legs = legs2, wxTok = wxTok2, tafGroups = tafGroups2, tafAt = tafAt2, apWx = apWx2, wxKo = wxKo2, wxEn = wxEn2, sunEl = sunEl2, routeTrack = routeTrack2, sunInfo = sunInfo2, apSun = apSun2, llTxt = llTxt2, sunLine = sunLine2, progUpd = progUpd2, toolOpen = toolOpen2, wxSum = wxSum2, jbText = jbText2, tJB = tJB2, bJB = bJB2, paVals = paVals2, paTexts = paTexts2, tPA = tPA2, bPA = bPA2, icing = icing2, tAI = tAI2, ctCorr = ctCorr2, tCT = tCT2, bCT = bCT2, wComp = wComp2, rwyVar = rwyVar2, tWD = tWD2, bWD = bWD2, tDG = tDG2, bDG = bDG2, chkItems = chkItems2, chkHint = chkHint2, chkPaint = chkPaint2, logAll = logAll2, renderBchk = renderBchk2, briefText = briefText2, logSave = logSave2, logExport = logExport2;
+  var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, pacotsInfo = pacotsInfo2, renderInfo = renderInfo2, atdKey = atdKey2, atdMs = atdMs2, depMs = depMs2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoType = edtoType2, edtoDist = edtoDist2, geoCircle = geoCircle2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, chkKey = chkKey2, chks = chks2, setChk = setChk2, keyChkPaint = keyChkPaint2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, placeIdx = placeIdx2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, csvCell = csvCell2, csvParse = csvParse2, knRows = knRows2, knImport = knImport2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2, memoFk = memoFk2, memoTk = memoTk2, memoIk = memoIk2, memoSync = memoSync2, memoBuild = memoBuild2, memoTop = memoTop2, memoOpen = memoOpen2, memoSaveTxt = memoSaveTxt2, inkSave = inkSave2, inkBar = inkBar2, inkCol = inkCol2, inkDraw = inkDraw2, inkStroke = inkStroke2, inkInit = inkInit2, legs = legs2, wxTok = wxTok2, tafGroups = tafGroups2, tafAt = tafAt2, apWx = apWx2, wxKo = wxKo2, wxEn = wxEn2, sunEl = sunEl2, routeTrack = routeTrack2, sunInfo = sunInfo2, apSun = apSun2, llTxt = llTxt2, sunLine = sunLine2, progUpd = progUpd2, toolOpen = toolOpen2, wxSum = wxSum2, jbText = jbText2, tJB = tJB2, bJB = bJB2, icing = icing2, wComp = wComp2, rwyVar = rwyVar2, paWxAuto = paWxAuto2, paState = paState2, paBuild = paBuild2, tPA = tPA2, bPA = bPA2, snowInt = snowInt2, pcpAuto = pcpAuto2, hotCalc = hotCalc2, hotAfter = hotAfter2, aiRows = aiRows2, hotForm = hotForm2, tAI = tAI2, bAI = bAI2, ctTab = ctTab2, tCT = tCT2, bCT = bCT2, acFam = acFam2, windLegs = windLegs2, windEval = windEval2, windSvg = windSvg2, tWD = tWD2, bWD = bWD2, tDG = tDG2, bDG = bDG2, goEl = goEl2, chkItems = chkItems2, chkHint = chkHint2, chkPaint = chkPaint2, logAll = logAll2, renderBchk = renderBchk2, briefText = briefText2, logSave = logSave2, logExport = logExport2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v4.5";
+  const APP_VER = "v4.6";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
@@ -3331,7 +3661,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     else $("#map").innerHTML = '<div style="padding:20px" class="muted">\uC9C0\uB3C4 \uC5D4\uC9C4\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uC778\uD130\uB137 \uC5F0\uACB0 \uD6C4 \uB2E4\uC2DC \uC5F4\uC5B4 \uC8FC\uC138\uC694.</div>';
   }
   const WD = ["\uC77C", "\uC6D4", "\uD654", "\uC218", "\uBAA9", "\uAE08", "\uD1A0"];
-  const koName = (i) => window.KO_OFF && KO_OFF[i] && KO_OFF[i][0] || window.KO_AP && KO_AP[i] || AP[i] && AP[i][5] || i;
+  const koName = (i) => window.KO_OFF && KO_OFF[i] && KO_OFF[i][0] || window.KO_AP && KO_AP[i] && KO_AP[i].replace(/([^\s])(국제공항|공항)$/, "$1 $2") || AP[i] && AP[i][5] || i;
   const enName = (i) => window.KO_OFF && KO_OFF[i] && KO_OFF[i][1] || "";
   const ltFull = (ms, off) => {
     const d = new Date(ms + off * 6e4);
@@ -3599,6 +3929,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   let STARS = null;
   const isStar = (n) => stars2().has(n.key);
   window.addEventListener("resize", () => setStk2());
+  const SECRANK = ["DEP", "DEST", "ALTN", "REFILE", "FIR", "EDTO", "ETOPS", "ERA"];
+  const secRank = (sec) => {
+    const i = SECRANK.indexOf(sec);
+    return i < 0 ? 50 : i;
+  };
   const AMM_SEC = ["DEP", "DEST", "ALTN", "REFILE", "ERA"];
   const AMM = { cache: {}, map: null, icao: null, sel: null, lay: null, retries: 0 };
   const STOP = /* @__PURE__ */ new Set(["CL", "ON", "OF", "TO", "AT", "IS", "IN", "BY", "FM", "AND", "BTN", "LTD", "FOR", "NR", "U", "S", "AS", "OR", "NO", "THE", "WI", "DUE", "MAX", "EXC", "ALL", "PPR", "CLSD", "AVBL"]);
@@ -4083,6 +4418,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   const WXRE = /^(\+|-|VC)?(MI|BC|PR|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)+$|^(TS|SH)$/;
   const windTxt = (w) => !w ? "\u2014" : (w.d == null ? "VRB" : p3(w.d)) + p2(w.s) + (w.g ? "G" + w.g : "") + "KT";
   const p3 = (n) => String(n).padStart(3, "0");
+  const isNight = (t, lat, lon) => sunEl2(t, lat, lon) < -0.833 && sunEl2(t - 30 * 6e4, lat, lon) < -0.833 && sunEl2(t + 30 * 6e4, lat, lon) < -0.833;
   setInterval(progUpd2, 3e4);
   const TOOL = { tab: LS.get("fb_tool_tab", "jb") };
   const TABS = [["jb", "Joint Brief"], ["pa", "PA"], ["ai", "Anti-Ice"], ["ct", "Cold Temp"], ["wd", "Wind"], ["dg", "\uC704\uD5D8\uBB3C(DG)"]];
@@ -4093,6 +4429,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("#toolSub").textContent = S ? S.fl + " " + S.ofp.dep + "\u2192" + S.ofp.dest + " \xB7 " + dmy(S.ofp.etd.getTime()) : "PDF\uB97C \uC5F4\uBA74 \uBE44\uD589 \uC815\uBCF4\uAC00 \uCC44\uC6CC\uC9D1\uB2C8\uB2E4";
     $("#toolWx").hidden = !S;
     await rwyLoad();
+    await hotLoad();
     const f = { jb: tJB2, pa: tPA2, ai: tAI2, ct: tCT2, wd: tWD2, dg: tDG2 }[TOOL.tab] || tJB2;
     try {
       B.innerHTML = '<div class="tpad">' + f() + "</div>";
@@ -4103,20 +4440,82 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const t = B.querySelector("#" + b.dataset.cp);
       copyText2(t.value != null && t.tagName === "TEXTAREA" ? t.value : t.innerText, b);
     });
-    ({ jb: bJB2, pa: bPA2, ct: bCT2, wd: bWD2, dg: bDG2 }[TOOL.tab] || (() => {
+    ({ jb: bJB2, pa: bPA2, ai: bAI2, ct: bCT2, wd: bWD2, dg: bDG2 }[TOOL.tab] || (() => {
     }))(B);
   }
   const needS = () => '<div class="warnbox">\uBE0C\uB9AC\uD551 PDF\uB97C \uBA3C\uC800 \uC5F4\uC5B4 \uC8FC\uC138\uC694.</div>';
   const tzTxt = (m) => "UTC" + (m >= 0 ? "+" : "\u2212") + Math.floor(Math.abs(m) / 60) + (Math.abs(m) % 60 ? ":" + p2(Math.abs(m) % 60) : "");
-  const koAmPm = (ms, off) => {
-    const d = new Date(ms + off * 6e4), h = d.getUTCHours(), m = d.getUTCMinutes();
-    return (h < 12 ? "\uC624\uC804 " : "\uC624\uD6C4 ") + (h % 12 || 12) + "\uC2DC" + (m ? " " + m + "\uBD84" : "");
-  };
-  const enAmPm = (ms, off) => {
-    const d = new Date(ms + off * 6e4), h = d.getUTCHours(), m = d.getUTCMinutes();
-    return (h % 12 || 12) + ":" + p2(m) + (h < 12 ? " a.m." : " p.m.");
-  };
   const KDAY = ["\uC77C", "\uC6D4", "\uD654", "\uC218", "\uBAA9", "\uAE08", "\uD1A0"], EDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], EMON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const PAWX = [["\uB9D1\uC73C\uBA70", "clear"], ["\uB300\uCCB4\uB85C \uB9D1\uC73C\uBA70", "mostly clear"], ["\uB2E4\uC18C \uD750\uB9AC\uBA70", "partly cloudy"], ["\uD750\uB9AC\uBA70", "cloudy"], ["\uC774\uC2AC\uBE44\uAC00 \uB0B4\uB9AC\uBA70", "drizzling"], ["\uBE44\uAC00 \uB0B4\uB9AC\uBA70", "raining"], ["\uC18C\uB098\uAE30\uAC00 \uB0B4\uB9AC\uBA70", "raining"], ["\uB208\uC774 \uC624\uACE0 \uC788\uC73C\uBA70", "snowing"], ["\uC548\uAC1C\uAC00 \uB07C\uC5B4 \uC788\uC73C\uBA70", "foggy"], ["\uD669\uC0AC\uAC00 \uC788\uC73C\uBA70", "hazy or smoggy"], ["\uBC14\uB78C\uC774 \uBD88\uACE0 \uC788\uC73C\uBA70", "windy"]];
+  const josa = (w, a, b) => {
+    const c = (w || "").trim().slice(-1).charCodeAt(0);
+    return w + (c >= 44032 && c <= 55203 && (c - 44032) % 28 ? a : b);
+  };
+  const enAp = (ic) => (enName(ic) || ((AP[ic] || [])[5] || ic)).replace(/Int['’]l/g, "International");
+  let HOT = null;
+  async function hotLoad() {
+    if (HOT) return HOT;
+    try {
+      HOT = await (await fetch("data/hot.json")).json();
+    } catch (e) {
+      HOT = [];
+    }
+    return HOT;
+  }
+  const PCP = [["NONE", "\uAC15\uC218 \uC5C6\uC74C"], ["FROST", "Active Frost (\uC11C\uB9AC)"], ["FZFG", "Freezing Fog / Freezing Mist / Ice Crystals"], ["SN_FZFG", "Snow mixed with Freezing Fog"], ["VLSN", "Very Light Snow (SN\xB7SG\xB7GS)"], ["LSN", "Light Snow"], ["MSN", "Moderate Snow"], ["FZDZ", "Freezing Drizzle"], ["LFZRA", "Light Freezing Rain"], ["SNRA", "Moderate Snow mixed with Rain"], ["ROCSW", "Rain on Cold Soaked Wing"], ["OTHER", "Heavy Snow \xB7 Ice Pellets \xB7 Mod/Heavy FZRA \xB7 Hail"]];
+  const PCPK = Object.fromEntries(PCP);
+  const FROST = [
+    [-1, 99, { II: { "100/0": 480, "75/25": 300, "50/50": 120 }, IV: { "100/0": 720, "75/25": 300, "50/50": 180 } }],
+    [-3, -1, { II: { "100/0": 480, "75/25": 300, "50/50": 90 }, IV: { "100/0": 720, "75/25": 300, "50/50": 180 } }],
+    [-10, -3, { II: { "100/0": 480, "75/25": 240 }, IV: { "100/0": 600, "75/25": 300 } }],
+    [-14, -10, { II: { "100/0": 360, "75/25": 60 }, IV: { "100/0": 360, "75/25": 60 } }],
+    [-21, -14, { II: { "100/0": 180 }, IV: { "100/0": 360 } }],
+    [-25, -21, { II: { "100/0": 120 }, IV: { "100/0": 240 } }]
+  ];
+  const composite = () => S && /A35|B78|A22|BCS/.test(S.ofp.acType || S.ofp.type || "");
+  const hmm = (m) => Math.floor(m / 60) + ":" + p2(m % 60);
+  setInterval(() => {
+    const e = $("#hotLeft");
+    if (!e) return;
+    const a = +e.dataset.a, b = +e.dataset.b, now = Date.now();
+    e.className = "hotleft " + (now < a ? "ok" : now < b ? "mid" : "bad");
+    e.textContent = now < a ? "\uC9E7\uC740 \uC2DC\uAC04\uAE4C\uC9C0 " + hmm(Math.round((a - now) / 6e4)) + " \uB0A8\uC74C" : now < b ? "\uC9E7\uC740 \uC2DC\uAC04 \uC9C0\uB0A8 \xB7 \uAE34 \uC2DC\uAC04\uAE4C\uC9C0 " + hmm(Math.round((b - now) / 6e4)) + " \uB0A8\uC74C" : "Holdover Time \uCD08\uACFC";
+  }, 2e4);
+  const CTH = [200, 300, 400, 500, 600, 700, 800, 900, 1e3, 1500, 2e3, 3e3, 4e3, 5e3];
+  const CTT = { 0: [20, 20, 30, 30, 40, 40, 50, 50, 60, 90, 120, 170, 230, 280], "-10": [20, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 290, 390, 490], "-20": [30, 50, 60, 70, 90, 100, 120, 130, 140, 210, 280, 420, 570, 710], "-30": [40, 60, 80, 100, 120, 140, 150, 170, 190, 280, 380, 570, 760, 950], "-40": [50, 80, 100, 120, 150, 170, 190, 220, 240, 360, 480, 720, 970, 1210], "-50": [60, 90, 120, 150, 180, 210, 240, 270, 300, 450, 590, 890, 1190, 1500] };
+  const ctRow = (t) => t > 0 ? null : t < -50 ? "X" : String(-Math.ceil(-t / 10) * 10 || 0);
+  const BRK = [["Good", "Good"], ["Good to Medium", "Good to Medium"], ["Medium", "Medium"], ["Medium to Poor", "Medium to Poor"], ["Poor", "Poor"], ["Nil", "Nil"]];
+  const L5 = [[30, 10], [20, 5], [20, 5], [10, null], [10, null], null];
+  const WLIM = {
+    A350: { TO: L5, LD: L5 },
+    A380: { TO: L5, LD: L5 },
+    A321: { TO: L5, LD: L5 },
+    A330: { TO: L5, LD: [[30, 10], [27, 5], [20, 5], [20, null], [10, null], null] },
+    B747: { TO: L5, LD: L5 },
+    B777: { TO: L5, LD: L5 },
+    B787: { TO: [[30, 15], [20, 5], [20, 5], [10, null], [10, null], null], LD: [[30, 15], [20, 5], [20, 5], [10, null], [10, null], null] },
+    B737: { TO: [[30, 10], [20, 5], [20, 5], [8, null], [8, null], null], LD: L5 },
+    A220: { TO: [[30, 10], [20, 5], [20, 5], [10, null], [10, null], null], LD: [[29, 10], [20, 5], [20, 5], [10, null], [10, null], null] }
+  };
+  const AUTOL = {
+    A350: [[40, 30, 10], [40, 15, 10]],
+    A380: [[38, 30, 10], [38, 15, 10]],
+    A330: [[35, 20, 10], [35, 15, 10]],
+    A321: [[15, 10, 10], [15, 10, 10]],
+    A220: [[29, 24, 10], [25, 15, 10]],
+    "B747-8": [[34, 30, 10], [25, 15, 10]],
+    "B747-400": [[31, 26, 10], [25, 15, 10]],
+    "B777-200": [[33, 27, 10], [25, 15, 10]],
+    "B777-300": [[29, 28, 10], [25, 15, 10]],
+    "B777-300ER": [[40, 28, 10], [25, 15, 10]],
+    B777F: [[30, 27, 10], [25, 15, 10]],
+    "B787-8": [[39, 24, 10], [25, 15, 10]],
+    B787: [[33, 28, 15], [25, 15, 10]],
+    "B737-700/800": [[25, 24, 10], [25, 15, 10]],
+    "B737-900": [[32, 24, 10], [25, 15, 10]],
+    "B737-900ER": [[32, 27, 10], [25, 15, 10]],
+    "B737-8": [[39, 24, 10], [25, 15, 10]]
+  };
   const DGCLS = [["1", "\uD3ED\uBC1C\uC131 \uBB3C\uC9C8", "Explosives (1.1~1.6, \uC5EC\uAC1D\uAE30\uB294 \uBCF4\uD1B5 1.4S\uB9CC)"], ["2.1", "\uC778\uD654\uC131 \uAC00\uC2A4", "Flammable gas"], ["2.2", "\uBE44\uC778\uD654\uC131\xB7\uBE44\uB3C5\uC131 \uAC00\uC2A4", "Non-flammable gas"], ["2.3", "\uB3C5\uC131 \uAC00\uC2A4", "Toxic gas"], ["3", "\uC778\uD654\uC131 \uC561\uCCB4", "Flammable liquid"], ["4.1", "\uC778\uD654\uC131 \uACE0\uCCB4", "Flammable solid"], ["4.2", "\uC790\uC5F0\uBC1C\uD654\uC131 \uBB3C\uC9C8", "Spontaneously combustible"], ["4.3", "\uBB3C\uACFC \uBC18\uC751\uD558\uB294 \uBB3C\uC9C8", "Dangerous when wet"], ["5.1", "\uC0B0\uD654\uC131 \uBB3C\uC9C8", "Oxidizer"], ["5.2", "\uC720\uAE30\uACFC\uC0B0\uD654\uBB3C", "Organic peroxide"], ["6.1", "\uB3C5\uC131 \uBB3C\uC9C8", "Toxic"], ["6.2", "\uAC10\uC5FC\uC131 \uBB3C\uC9C8", "Infectious"], ["7", "\uBC29\uC0AC\uC131 \uBB3C\uC9C8", "Radioactive"], ["8", "\uBD80\uC2DD\uC131 \uBB3C\uC9C8", "Corrosive"], ["9", "\uAE30\uD0C0 \uC704\uD5D8\uBB3C", "Misc. (\uB9AC\uD2AC \uBC30\uD130\uB9AC, \uB4DC\uB77C\uC774\uC544\uC774\uC2A4, \uC790\uC131 \uBB3C\uC9C8 \uB4F1)"]];
   const DGIMP = [["RCX/RGX/RXB/RXC/RXD/RXE/RXG/RXS", "\uD3ED\uBC1C\uBB3C (Class 1, \uB05D \uAE00\uC790 = \uD63C\uC7AC \uADF8\uB8F9)"], ["RFG", "\uC778\uD654\uC131 \uAC00\uC2A4"], ["RNG", "\uBE44\uC778\uD654\uC131 \uAC00\uC2A4"], ["RCL", "\uADF9\uC800\uC628 \uC561\uCCB4"], ["RPG", "\uB3C5\uC131 \uAC00\uC2A4"], ["RFL", "\uC778\uD654\uC131 \uC561\uCCB4"], ["RFS", "\uC778\uD654\uC131 \uACE0\uCCB4"], ["RSC", "\uC790\uC5F0\uBC1C\uD654\uC131"], ["RFW", "\uBB3C \uBC18\uC751\uC131"], ["ROX", "\uC0B0\uD654\uC131 \uBB3C\uC9C8"], ["ROP", "\uC720\uAE30\uACFC\uC0B0\uD654\uBB3C"], ["RPB", "\uB3C5\uC131 \uBB3C\uC9C8"], ["RIS", "\uAC10\uC5FC\uC131 \uBB3C\uC9C8"], ["RRW", "\uBC29\uC0AC\uC131 Category I (\uD770\uC0C9)"], ["RRY", "\uBC29\uC0AC\uC131 Category II\xB7III (\uB178\uB780\uC0C9)"], ["RRE", "\uBC29\uC0AC\uC131 Excepted package"], ["RCM", "\uBD80\uC2DD\uC131 \uBB3C\uC9C8"], ["RMD", "\uAE30\uD0C0 \uC704\uD5D8\uBB3C (Class 9)"], ["ICE", "\uB4DC\uB77C\uC774\uC544\uC774\uC2A4"], ["MAG", "\uC790\uC131 \uBB3C\uC9C8"], ["RBI / RBM", "\uB9AC\uD2AC \uC774\uC628 / \uB9AC\uD2AC \uBA54\uD0C8 \uBC30\uD130\uB9AC \uB2E8\uB3C5 (UN3480 / UN3090, \uC644\uC804 \uADDC\uC81C)"], ["RLI / RLM", "\uB9AC\uD2AC \uC774\uC628 / \uB9AC\uD2AC \uBA54\uD0C8 \uBC30\uD130\uB9AC, \uC7A5\uBE44 \uB0B4\uC7A5\xB7\uB3D9\uBD09 (UN3481 / UN3091)"], ["ELI / ELM", "\uB9AC\uD2AC \uBC30\uD130\uB9AC Section II (\uC18C\uB7C9, \uADDC\uC815 \uC77C\uBD80 \uBA74\uC81C)"], ["RSB", "\uD3F4\uB9AC\uBA38 \uBE44\uB4DC (Class 9)"], ["CAO", "\uD654\uBB3C\uAE30 \uC804\uC6A9 (Cargo Aircraft Only) \u2014 \uC5EC\uAC1D\uAE30 \uD0D1\uC7AC \uAE08\uC9C0"]];
   const DGNON = [["AVI", "\uC0B4\uC544\uC788\uB294 \uB3D9\uBB3C"], ["HUM", "\uC720\uD574(\uC2DC\uC2E0)"], ["PER", "\uBD80\uD328\uC131 \uD654\uBB3C"], ["EAT", "\uC2DD\uD488"], ["VAL", "\uADC0\uC911\uD488"], ["DIP", "\uC678\uAD50 \uD589\uB0AD"]];
@@ -4129,12 +4528,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   };
   const CHK = [
     ["ofp", "OFP \xB7 \uB514\uC2A4\uD328\uCE58 \uB9B4\uB9AC\uC988", "#s2"],
-    ["fuel", "\uC5F0\uB8CC \xB7 \uC911\uB7C9 (TOW\xB7LDW \uD55C\uACC4)", "#s2"],
-    ["mel", "MEL / CDL", "#s2"],
-    ["wx", "\uAE30\uC0C1 (\uCD9C\uBC1C\xB7\uB3C4\uCC29\xB7\uAD50\uCCB4\xB7ERA)", "#s2"],
+    ["fuel", "\uC5F0\uB8CC \xB7 \uC911\uB7C9 (TOW\xB7LDW \uD55C\uACC4)", "#i_fw"],
+    ["mel", "MEL / CDL", "#melPart"],
+    ["wx", "\uAE30\uC0C1 (\uCD9C\uBC1C\xB7\uB3C4\uCC29\xB7\uAD50\uCCB4\xB7ERA)", "#i_wx"],
     ["notam", "NOTAM \uD575\uC2EC \uCCB4\uD06C", "#s3"],
-    ["edto", "EDTO", "#s2"],
-    ["fir", "FIR \uD1B5\uACFC \xB7 \uC2A4\uD0C0\uB9C1\uD06C", "#s2"],
+    ["edto", "EDTO", "#i_edto"],
+    ["fir", "FIR \uD1B5\uACFC \xB7 \uC2A4\uD0C0\uB9C1\uD06C", "#i_fir"],
     ["map", "ROUTE MAP", "#s4"],
     ["crew", "CREW REST \uAD50\uB300\uD45C", "#s5"],
     ["ai", "Anti-Ice \xB7 Cold Temp", "tool:ai"],
