@@ -312,18 +312,21 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     };
     const firs = fe.map((e) => "<tr" + (e.sl ? ' class="hl-o slno"' : "") + '><td class="mono">' + esc(e.fir) + "</td><td>" + esc(e.name) + '</td><td class="firko">' + esc(e.rg || "\u2014") + (e.sl ? ' <b class="sltag">\uC2A4\uD0C0\uB9C1\uD06C \uBD88\uAC00</b>' : "") + '</td><td class="mono">' + esc(e.pt) + '</td><td class="n">' + String(Math.floor(e.el / 60)).padStart(2, "0") + ":" + String(e.el % 60).padStart(2, "0") + '</td><td class="n">' + hhmm(t0 + e.el * 6e4) + 'Z</td><td class="n">' + hhmm(t0 + e.el * 6e4, 540) + '</td><td class="n muted">' + eetOf(e) + "</td></tr>").join("");
     const pax = o.pax ? (o.pax.F[0] ? "F " + o.pax.F[0] + "/" + o.pax.F[1] + " \xB7 " : "") + "C " + o.pax.C[0] + "/" + o.pax.C[1] + " \xB7 Y " + o.pax.Y[0] + "/" + o.pax.Y[1] + " (\uCD1D " + (o.pax.F[0] + o.pax.C[0] + o.pax.Y[0]) + ")" : "\u2013";
+    const rifH = o.rifPoint ? { h: '<span class="rifrow"><b class="mono">' + esc(o.rifPoint) + "</b>" + (o.rifRqrd ? '<span>RQRD <b class="mono">' + fmtN(o.rifRqrd.v) + '</b> <span class="muted">(' + esc(o.rifRqrd.t.replace(".", ":")) + ")</span></span>" : "") + (o.rifPlan ? '<span>\uC608\uC0C1 \uC5F0\uB8CC <b class="mono">' + fmtN(o.rifPlan) + "</b>" + (o.rifRqrd ? ' <span style="color:' + (o.rifPlan - o.rifRqrd.v >= 0 ? "var(--grn)" : "var(--red,#ff5a5a)") + '">(\uC5EC\uC720 ' + fmtN(o.rifPlan - o.rifRqrd.v) + ")</span>" : "") + "</span>" : "") + "</span>" } : "\u2013";
+    const rifA = o.rifApt ? { h: '<span class="rifrow"><span>' + apLine2(o.rifApt) + "</span>" + (o.rifAlt ? '<span><span class="muted">\uAD50\uCCB4</span> ' + apLine2(o.rifAlt) + "</span>" : "") + "</span>" } : "\u2013";
     const kv = [
       ["\uD56D\uACF5\uAE30", (o.acType || o.type) + " \xB7 " + o.reg],
-      ["\uC5D4\uC9C4", o.engine],
       ["SELCAL", o.selcal],
-      ["\uD68C\uC0AC \uACBD\uB85C", o.route],
-      ["CFP PLAN", o.plan],
-      ["\uAC70\uB9AC GND/AIR", fmtN(o.gnd) + " / " + fmtN(o.nam) + " NM"],
+      ["CFP PLAN", { h: '<span class="cfpno">' + esc(o.plan || "\u2013") + "</span>" }],
+      ["\uAC70\uB9AC GND/AIR (NM)", fmtN(o.gnd) + " / " + fmtN(o.nam)],
       ["APMS", o.apms ? (o.apms.s === "P" ? "+" : "\u2212") + o.apms.v.toFixed(1) + " %" : "\u2013"],
-      ["REFILE POINT", o.rifPoint ? { h: '<b class="mono">' + esc(o.rifPoint) + "</b>" + (o.rifRqrd || o.rifPlan ? '<div class="rifl">' + (o.rifRqrd ? "RQRD " + fmtN(o.rifRqrd.v) + ' <span class="muted">(' + esc(o.rifRqrd.t.replace(".", ":")) + ")</span>" : "") + (o.rifPlan ? "<br>\uC608\uC0C1 \uC5F0\uB8CC " + fmtN(o.rifPlan) + (o.rifRqrd ? ' <span style="color:' + (o.rifPlan - o.rifRqrd.v >= 0 ? "var(--grn)" : "var(--red,#ff5a5a)") + '">(\uC5EC\uC720 ' + fmtN(o.rifPlan - o.rifRqrd.v) + ")</span>" : "") : "") + "</div>" : "") } : "\u2013"],
-      ["REFILE \uACF5\uD56D", o.rifApt ? { h: apLine2(o.rifApt) + (o.rifAlt ? '<div class="rifl">\uAD50\uCCB4 ' + apLine2(o.rifAlt) + "</div>" : "") } : "\u2013"],
       ["\uC2B9\uAC1D", pax],
-      ["\uD654\uBB3C", o.cargoWt ? o.cargoWt + " LBS" : "\u2013"]
+      ["\uD654\uBB3C (LBS/KG)", o.cargoWt ? (() => {
+        const lb = +String(o.cargoWt).replace(/,/g, ""), kg = lb * 0.45359237;
+        return Math.round(lb).toLocaleString("en-US") + " / " + Math.round(kg).toLocaleString("en-US");
+      })() : "\u2013"],
+      ["REFILE POINT", rifH],
+      ["REFILE \uACF5\uD56D", rifA]
     ];
     const el = (id) => {
       const w = o.wpts.find((x) => x.id === id || x.id === "FIR" && "FIR(" + x.firEntry + ")" === id);
@@ -349,7 +352,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       ${apRow2("\uB3C4\uCC29", o.dest, t1, { gate: true })}
       ${altRows}
     </div>
-    <div class="rcol"><div class="live" id="live"></div><div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : "") + "><span>" + k + "</span><b>" + (v && v.h ? v.h : esc(v)) + "</b></div>").join("")}</div></div>
+    <div class="rcol"><div class="live" id="live"></div><div class="kv">${kv.map(([k, v]) => "<div" + (k === "\uC2B9\uAC1D" ? ' class="w2"' : /^REFILE/.test(k) ? ' class="wfull"' : "") + "><span>" + k + "</span><b>" + (v && v.h ? v.h : esc(v)) + "</b></div>").join("")}</div></div>
   </div>
   <div class="grid2">
     <div class="sub"><h3>\uC5F0\uB8CC (${esc(o.unit || "LBS")})</h3><table><tr><th>\uD56D\uBAA9</th><th class="n">\uC5F0\uB8CC</th><th class="n">\uC2DC\uAC04</th></tr>${fuel}</table></div>
@@ -1814,7 +1817,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var loadDB = loadDB2, offMin = offMin2, tzOf = tzOf2, offOf = offOf2, hdrH = hdrH2, keepDetails = keepDetails2, foldKey = foldKey2, saveFold = saveFold2, openCard = openCard2, loadScript = loadScript2, getPdfjs = getPdfjs2, getLeaflet = getLeaflet2, applyTheme = applyTheme2, msg = msg2, flOf = flOf2, lvSummary = lvSummary2, metricFt = metricFt2, gateKey = gateKey2, apRow = apRow2, tafDate = tafDate2, tafHtml = tafHtml2, wxHi = wxHi2, xfKey = xfKey2, xfGet = xfGet2, xfBurn = xfBurn2, renderInfo = renderInfo2, briefKey = briefKey2, briefMin = briefMin2, etaEff = etaEff2, toast = toast2, briefBind = briefBind2, edtoRows = edtoRows2, edtoHtml = edtoHtml2, eraListHtml = eraListHtml2, apLine = apLine2, wxHead = wxHead2, wxEntry = wxEntry2, wxBind = wxBind2, renderWxOnly = renderWxOnly2, renderAtis = renderAtis2, atisGuruParse = atisGuruParse2, copyText = copyText2, gateTags = gateTags2, liveRender = liveRender2, melType = melType2, cdlOpt = cdlOpt2, openMel = openMel2, vText = vText2, ntCard = ntCard2, abbrHtml = abbrHtml2, starKey = starKey2, stars = stars2, toggleStar = toggleStar2, renderNotam = renderNotam2, backBtn = backBtn2, stkPx = stkPx2, setStk = setStk2, order = order2, renderNList = renderNList2, ammRefs = ammRefs2, ammNeeded = ammNeeded2, ammPaneHtml = ammPaneHtml2, ammInit = ammInit2, ammWifiMsg = ammWifiMsg2, ammDragInit = ammDragInit2, showAmm = showAmm2, ammLabels = ammLabels2, styleWorld = styleWorld2, ensureMap = ensureMap2, renderMap = renderMap2, gpsBtn = gpsBtn2, gpsToggle = gpsToggle2, gpsDraw = gpsDraw2, zoomLabels = zoomLabels2, showOnMap = showOnMap2, rosterParse = rosterParse2, rosterMatch = rosterMatch2, rosterApply = rosterApply2, rosterKeep2 = rosterKeep22, rosterMonths = rosterMonths2, rosterPanel = rosterPanel2, crewFromOfp = crewFromOfp2, crewPlan = crewPlan2, renderCrew = renderCrew2, basisOff = basisOff2, renderCrewOut = renderCrewOut2, crewCanvas = crewCanvas2, showCrewImg = showCrewImg2, crewText = crewText2, openHelp = openHelp2;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const APP_VER = "v3.8";
+  const APP_VER = "v3.9";
   const SLNO = (f) => /^(Z[^M]|VH|VM|VA|VE|VI|VO|OP|OA|OS|UM|U[EHILNORSUW])/.test(f || "");
   const KEEP = ["fb_adb_key", "fb_wx_key", "fb_atis_px", "fb_kname"];
   const IDB = {
